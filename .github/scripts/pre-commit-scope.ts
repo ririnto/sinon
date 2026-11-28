@@ -49,6 +49,14 @@ const scopes = [
     ]
   },
   {
+    checks: ["check:plugin-versions"],
+    patterns: [
+      /^\.github\/scripts\/check-plugin-versions\.ts$/u,
+      /^(?:\.agents\/plugins|\.claude-plugin)\/marketplace\.json$/u,
+      /^plugins\/[^/]+\/\.(?:claude|codex)-plugin\/plugin\.json$/u
+    ]
+  },
+  {
     checks: ["check:yaml-sequences"],
     patterns: [
       /^(?!.*(?:^|\/)pnpm-lock\.yaml$).*\.ya?ml$/u,
@@ -98,6 +106,10 @@ const scopes = [
 ] satisfies readonly CheckScope[];
 
 const testScopes = [
+  {
+    tests: [".github/scripts/check-plugin-versions.test.ts"],
+    patterns: [/^\.github\/scripts\/check-plugin-versions(?:\.test)?\.ts$/u]
+  },
   {
     tests: [".github/scripts/pre-commit-scope.test.ts"],
     patterns: [

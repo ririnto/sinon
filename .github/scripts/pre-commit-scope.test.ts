@@ -24,6 +24,21 @@ test("an empty staged set selects no checks", () => {
   expect(selectChecks([])).toEqual([]);
 });
 
+test("plugin metadata changes select the plugin version check", () => {
+  for (const file of [
+    ".agents/plugins/marketplace.json",
+    ".claude-plugin/marketplace.json",
+    "plugins/java/.claude-plugin/plugin.json",
+    "plugins/java/.codex-plugin/plugin.json",
+    ".github/scripts/check-plugin-versions.ts"
+  ]) {
+    expect(selectChecks([file])).toContain("check:plugin-versions");
+  }
+  expect(selectChecks([".github/scripts/check-plugin-versions.ts"])).toContain(
+    "check:test:unit --exclude=plugins/harness/** .github/scripts/check-plugin-versions.test.ts"
+  );
+});
+
 test("source and configuration changes select affected checks and tests", () => {
   expect(selectChecks([".github/scripts/pre-commit-scope.ts"])).toEqual([
     "check:typescript",

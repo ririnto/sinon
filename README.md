@@ -379,7 +379,11 @@ Keep a local `.claude-plugin/plugin.json` manifest's identity fields aligned wit
 External `git-subdir` sources use matching URLs and subdirectories in both catalogs.
 Omit Git revision selectors from external sources, including `ref` values such as `main` and `sha` commit pins.
 Keep external release metadata in the upstream plugin manifest.
-Keep each local plugin's release version aligned between its Claude catalog entry and native manifests.
+Use `yyyy.MM.dd-seq` for each local plugin's release version, such as `2026.11.28-1`.
+Pad the year, month, and day to four, two, and two digits, respectively.
+Start each day's sequence at `1` and increment it without leading zeros.
+Keep each local plugin's release version aligned across both catalog entries and its native manifests.
+Run `pnpm run check:plugin-versions` to validate the format.
 Validate the Claude catalog with `claude plugin validate .` after catalog edits.
 
 ## License
