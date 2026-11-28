@@ -230,48 +230,62 @@ test("a failed copy settles a started sibling copy before the materializer rejec
   });
 });
 
-test("a failed copy reports the original error when copies are serialized", async () => {
-  const fixture = await createCommandFixture("sinon-sample-serial-");
-  const { directory } = fixture;
-  const failedTarget = path.join(directory, "README.md");
-  const failure = Object.assign(new Error("Cannot copy the sample entry"), {
-    code: "EACCES"
-  });
-  let turn: Promise<unknown> = Promise.resolve();
-  let writesAfterRemoval = 0;
-  using mock = vi.doMock("node:fs/promises", async (importOriginal) => {
-    const fs = await importOriginal<typeof import("node:fs/promises")>();
-    return {
-      ...fs,
-      cp: vi.fn<typeof fs.cp>(async (source, destination, options) => {
-        const writing = (async () => {
-          await Promise.allSettled([turn]);
-          const present = await stat(directory)
-            .then(() => true)
-            .catch(() => false);
-          if (!present) {
-            writesAfterRemoval += 1;
-          }
-          if (destination === failedTarget) {
-            throw failure;
-          }
-          await fs.cp(source, destination, options);
-        })();
-        turn = writing;
-        await writing;
-      })
-    };
-  });
-  vi.resetModules();
-  const { materializeSample: materialize } =
-    await import("../scripts/materialize-sample.js");
-  const materializing = (async () => {
-    await using ownedFixture = fixture;
-    await materialize("go-workspace", ownedFixture.directory);
-  })();
-  await expect(materializing).rejects.toBe(failure);
-  expect(writesAfterRemoval).toBe(0);
-  await expect(stat(fixture.directory)).rejects.toMatchObject({
-    code: "ENOENT"
-  });
-});
+test.each([
+  { probe: ".", missing: 0 },
+  { probe: "missing", missing: 1 }
+])(
+  "a failed copy reports the original error when copies are serialized (probe: $probe)",
+  async ({ probe, missing }) => {
+    const fixture = await createCommandFixture("sinon-sample-serial-");
+    const { directory } = fixture;
+    const failedTarget = path.join(directory, "README.md");
+    const failure = Object.assign(new Error("Cannot copy the sample entry"), {
+      code: "EACCES"
+    });
+    let turn: Promise<unknown> = Promise.resolve();
+    let writesAfterRemoval = 0;
+    using mock = vi.doMock("node:fs/promises", async (importOriginal) => {
+      const fs = await importOriginal<typeof import("node:fs/promises")>();
+      return {
+        ...fs,
+        cp: vi.fn<typeof fs.cp>(async (source, destination, options) => {
+          const writing = (async () => {
+            await Promise.allSettled([turn]);
+            const present = await (async () => {
+              try {
+                return await stat(
+                  destination === failedTarget
+                    ? path.join(directory, probe)
+                    : directory
+                ).then(() => true);
+              } catch {
+                return false;
+              }
+            })();
+            if (!present) {
+              writesAfterRemoval += 1;
+            }
+            if (destination === failedTarget) {
+              throw failure;
+            }
+            await fs.cp(source, destination, options);
+          })();
+          turn = writing;
+          await writing;
+        })
+      };
+    });
+    vi.resetModules();
+    const { materializeSample: materialize } =
+      await import("../scripts/materialize-sample.js");
+    const materializing = (async () => {
+      await using ownedFixture = fixture;
+      await materialize("go-workspace", ownedFixture.directory);
+    })();
+    await expect(materializing).rejects.toBe(failure);
+    expect(writesAfterRemoval).toBe(missing);
+    await expect(stat(fixture.directory)).rejects.toMatchObject({
+      code: "ENOENT"
+    });
+  }
+);
