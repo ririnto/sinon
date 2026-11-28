@@ -322,40 +322,39 @@ const addNativeConfigurations = async (
   root: string,
   profile: BaselineProfile
 ): Promise<void> => {
-  if (profile !== "rust" && profile !== "shell") {
-    return;
-  }
-  const configurationNames =
-    profile === "rust"
-      ? ([
-          [".editorconfig"],
-          ["rustfmt.toml", ".rustfmt.toml"],
-          ["clippy.toml", ".clippy.toml"],
-          ["rust-toolchain.toml", "rust-toolchain"]
-        ] as const)
-      : ([[".editorconfig"]] as const);
-  const configurations = await Promise.all(
-    configurationNames.map(async (names) => {
-      const entries = await Promise.all(
-        names.map(async (relative) => {
-          const target = path.join(root, relative);
-          const entry = await inspect(target);
-          if (entry && (!entry.isFile() || entry.isSymbolicLink())) {
-            throw new Error(`Unsafe destination ${relative}.`);
-          }
-          return entry
-            ? ([relative, await readFile(target, "utf-8")] as const)
-            : undefined;
-        })
-      );
-      const existing = entries.filter((entry) => entry !== undefined);
-      return existing.length > 0
-        ? existing
-        : [[names[0], await readSource(`${profile}/${names[0]}`)] as const];
-    })
-  );
-  for (const [relative, content] of configurations.flat()) {
-    sources.set(relative, content);
+  if (profile === "rust" || profile === "shell") {
+    const configurationNames =
+      profile === "rust"
+        ? ([
+            [".editorconfig"],
+            ["rustfmt.toml", ".rustfmt.toml"],
+            ["clippy.toml", ".clippy.toml"],
+            ["rust-toolchain.toml", "rust-toolchain"]
+          ] as const)
+        : ([[".editorconfig"]] as const);
+    const configurations = await Promise.all(
+      configurationNames.map(async (names) => {
+        const entries = await Promise.all(
+          names.map(async (relative) => {
+            const target = path.join(root, relative);
+            const entry = await inspect(target);
+            if (entry && (!entry.isFile() || entry.isSymbolicLink())) {
+              throw new Error(`Unsafe destination ${relative}.`);
+            }
+            return entry
+              ? ([relative, await readFile(target, "utf-8")] as const)
+              : undefined;
+          })
+        );
+        const existing = entries.filter((entry) => entry !== undefined);
+        return existing.length > 0
+          ? existing
+          : [[names[0], await readSource(`${profile}/${names[0]}`)] as const];
+      })
+    );
+    for (const [relative, content] of configurations.flat()) {
+      sources.set(relative, content);
+    }
   }
 };
 
