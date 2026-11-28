@@ -318,51 +318,66 @@ test("a configurator write failure leaves the fixture alive through a late write
   });
 });
 
-test("a configurator write failure reports its failure within the bound when writes are serialized", async () => {
-  const fixture = await createCommandFixture("sinon-configure-serial-");
-  const { directory } = fixture;
-  const failedTarget = path.join(fixture.directory, "package.json");
-  const failure = Object.assign(new Error("Cannot write the manifest"), {
-    code: "EACCES"
-  });
-  let turn: Promise<unknown> = Promise.resolve();
-  let writesAfterRemoval = 0;
-  using mock = vi.doMock("node:fs/promises", async (importOriginal) => {
-    const fs = await importOriginal<typeof import("node:fs/promises")>();
-    return {
-      ...fs,
-      writeFile: vi.fn<typeof fs.writeFile>(async (file, data, options) => {
-        const writing = (async () => {
-          await Promise.allSettled([turn]);
-          const present = await stat(directory)
-            .then(() => true)
-            .catch(() => false);
-          if (!present) {
-            writesAfterRemoval += 1;
-          }
-          if (file === failedTarget) {
-            throw failure;
-          }
-          await fs.writeFile(file, data, options);
-        })();
-        turn = writing;
-        await writing;
-      })
-    };
-  });
-  vi.resetModules();
-  const { configureBaseline } = await import("../scripts/configure.js");
-  const configuration = (async () => {
-    await using ownedFixture = fixture;
-    await configureBaseline(ownedFixture.directory, "node", "eligible");
-  })();
-  const outcome = await settleWithin(failureResultBoundMs, configuration).catch(
-    (error: unknown) => error
-  );
-  await drainWithin(failureResultBoundMs, configuration);
-  expect(outcome).toBe(failure);
-  expect(writesAfterRemoval).toBe(0);
-  await expect(stat(fixture.directory)).rejects.toMatchObject({
-    code: "ENOENT"
-  });
-});
+test.each([
+  { probe: ".", missing: 0 },
+  { probe: "missing", missing: 1 }
+])(
+  "a configurator write failure reports its failure within the bound when writes are serialized (probe: $probe)",
+  async ({ probe, missing }) => {
+    const fixture = await createCommandFixture("sinon-configure-serial-");
+    const { directory } = fixture;
+    const failedTarget = path.join(fixture.directory, "package.json");
+    const failure = Object.assign(new Error("Cannot write the manifest"), {
+      code: "EACCES"
+    });
+    let turn: Promise<unknown> = Promise.resolve();
+    let writesAfterRemoval = 0;
+    using mock = vi.doMock("node:fs/promises", async (importOriginal) => {
+      const fs = await importOriginal<typeof import("node:fs/promises")>();
+      return {
+        ...fs,
+        writeFile: vi.fn<typeof fs.writeFile>(async (file, data, options) => {
+          const writing = (async () => {
+            await Promise.allSettled([turn]);
+            const present = await (async () => {
+              try {
+                return await stat(
+                  file === failedTarget
+                    ? path.join(directory, probe)
+                    : directory
+                ).then(() => true);
+              } catch {
+                return false;
+              }
+            })();
+            if (!present) {
+              writesAfterRemoval += 1;
+            }
+            if (file === failedTarget) {
+              throw failure;
+            }
+            await fs.writeFile(file, data, options);
+          })();
+          turn = writing;
+          await writing;
+        })
+      };
+    });
+    vi.resetModules();
+    const { configureBaseline } = await import("../scripts/configure.js");
+    const configuration = (async () => {
+      await using ownedFixture = fixture;
+      await configureBaseline(ownedFixture.directory, "node", "eligible");
+    })();
+    const outcome = await settleWithin(
+      failureResultBoundMs,
+      configuration
+    ).catch((error: unknown) => error);
+    await drainWithin(failureResultBoundMs, configuration);
+    expect(outcome).toBe(failure);
+    expect(writesAfterRemoval).toBe(missing);
+    await expect(stat(fixture.directory)).rejects.toMatchObject({
+      code: "ENOENT"
+    });
+  }
+);
