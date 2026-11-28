@@ -19,7 +19,7 @@ const run = (directory: string, args: string[]): void => {
 };
 const sample = path.join(root, "plugins/harness/samples/pnpm-workspace");
 run(sample, ["install", "--frozen-lockfile"]);
-run(sample, ["run", "check:ultracite"]);
+run(sample, ["check:ultracite"]);
 const source: unknown = JSON.parse(
   await readFile(path.join(root, "package.json"), "utf-8")
 );
@@ -58,8 +58,8 @@ const checkRenderer = async (renderer: "html" | "react"): Promise<void> => {
       path.join(directory, "src/button.stories.js")
     );
     run(directory, ["install"]);
-    run(directory, ["run", "check:ultracite"]);
-    run(directory, ["run", "check:storybook"]);
+    run(directory, ["check:ultracite"]);
+    run(directory, ["check:storybook"]);
     const boundary = path.join("src", "type-aware-boundary.ts");
     await writeFile(
       path.join(directory, boundary),
@@ -69,7 +69,6 @@ const checkRenderer = async (renderer: "html" | "react"): Promise<void> => {
       spawnSync("pnpm", [
         "--dir",
         directory,
-        "run",
         "check:ultracite",
         "--format",
         "json"

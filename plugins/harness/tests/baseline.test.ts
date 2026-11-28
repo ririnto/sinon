@@ -721,11 +721,7 @@ describe("fresh-root baseline", () => {
         path.join(directory, "node_modules"),
         "dir"
       );
-      const preparation = await fixture.run(
-        "pnpm",
-        ["run", "prepare"],
-        options
-      );
+      const preparation = await fixture.run("pnpm", ["prepare"], options);
       check(preparation.status).toBe(0);
       if (typescriptProfile === "node") {
         const build = await fixture.run("pnpm", ["exec", "tsc"], options);
@@ -752,7 +748,7 @@ describe("fresh-root baseline", () => {
       check(git("ls-files", "--", ".husky/_").stdout.toString()).toBe("");
       const commit =
         entrypoint === "pnpm"
-          ? await fixture.run("pnpm", ["run", "pre-commit"], options)
+          ? await fixture.run("pnpm", ["pre-commit"], options)
           : await fixture.run(
               "git",
               [...identity, "commit", "-m", "Configure Node baseline"],
@@ -764,7 +760,7 @@ describe("fresh-root baseline", () => {
       ).toBe(0);
       check(
         (entrypoint === "pnpm"
-          ? await fixture.run("pnpm", ["run", "pre-push"], options)
+          ? await fixture.run("pnpm", ["pre-push"], options)
           : await fixture.run(
               "git",
               [...identity, "push", "origin", "main"],
@@ -779,7 +775,7 @@ describe("fresh-root baseline", () => {
       check(git("add", "bad.ts").status).toBe(0);
       const rejectedCommit =
         entrypoint === "pnpm"
-          ? await fixture.run("pnpm", ["run", "pre-commit"], options)
+          ? await fixture.run("pnpm", ["pre-commit"], options)
           : await fixture.run(
               "git",
               [...identity, "commit", "-m", "Invalid source"],
@@ -787,7 +783,7 @@ describe("fresh-root baseline", () => {
             );
       const rejectedPush =
         entrypoint === "pnpm"
-          ? await fixture.run("pnpm", ["run", "pre-push"], options)
+          ? await fixture.run("pnpm", ["pre-push"], options)
           : await fixture.run(
               "git",
               [...identity, "push", "origin", "main"],
@@ -897,11 +893,7 @@ describe("Maven and Go hook entrypoints", () => {
           );
         })
       );
-      const preparation = await fixture.run(
-        "pnpm",
-        ["run", "prepare"],
-        options
-      );
+      const preparation = await fixture.run("pnpm", ["prepare"], options);
       check(preparation.status).toBe(0);
       await writeFile(
         path.join(directory, "README.md"),

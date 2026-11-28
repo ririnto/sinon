@@ -161,9 +161,7 @@ const profileTest = test
                 );
               })
             );
-            expect(spawnSync("pnpm", ["run", "prepare"], options).status).toBe(
-              0
-            );
+            expect(spawnSync("pnpm", ["prepare"], options).status).toBe(0);
           })
         );
       } catch (error) {

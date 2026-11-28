@@ -16,8 +16,8 @@ for renderer in html react; do
   mkdir -p "$target/src"
   cp "plugins/harness/tests/fixtures/storybook/$renderer/button.stories.js" "$target/src/"
   pnpm --dir "$target" install
-  pnpm --dir "$target" run check:storybook
-  pnpm --dir "$target" run check:ultracite
+  pnpm --dir "$target" check:storybook
+  pnpm --dir "$target" check:ultracite
   rm -r "$target"
 done
 ```

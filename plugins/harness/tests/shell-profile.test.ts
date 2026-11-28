@@ -50,7 +50,7 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
     expect(install.status, install.output).toBe(0);
     const module = run("go", ["mod", "init", "example.invalid/shell-profile"]);
     expect(module.status, module.output).toBe(0);
-    const tools = run("pnpm", ["run", "shell:tools"]);
+    const tools = run("pnpm", ["shell:tools"]);
     expect(tools.status, tools.output).toBe(0);
     const job: unknown = parse(
       await readFile(
@@ -62,7 +62,7 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       stringValue
     );
     const gates = [
-      () => run("pnpm", ["run", "check:shell:format"]),
+      () => run("pnpm", ["check:shell:format"]),
       () => run("git", ["hook", "run", "pre-commit"]),
       () => run("git", ["hook", "run", "pre-push"]),
       () => run("sh", ["-e", "-c", commands.join("\n")])

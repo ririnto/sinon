@@ -12,9 +12,9 @@
     "pre-commit": "run-s check",
     "pre-push": "run-s check",
     "prepare": "husky",
-    "build": "pnpm --filter @sample/invoice run build",
+    "build": "pnpm --filter @sample/invoice build",
     "check:test": "run-s build check:test:packages",
-    "check:test:packages": "pnpm -r --if-present run check:test"
+    "check:test:packages": "pnpm -r --if-present check:test"
   },
   "devDependencies": {
     "@oxlint/plugins": "catalog:",
