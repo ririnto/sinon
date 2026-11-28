@@ -389,7 +389,7 @@ Run `pnpm fix` within the authorized source-edit scope.
 The `fix:ultracite` task runs `ultracite fix --type-aware` once.
 The custom style policies remain diagnostic-only while supported native fixes and formatting run through the same command.
 The `fix:markdownlint-cli2` task applies Markdownlint fixes.
-Run `pnpm run test` only when the target owns that native test command.
+Run `pnpm test` only when the target owns that native test command.
 The source profile uses `vitest run` for non-watching tests.
 Omit the test command when the target has no native test owner rather than creating a dummy suite or relying on an empty-suite flag.
 Run `pnpm exec tsc --noEmit` only when the target has TypeScript sources, a compiler configuration, and compiler dependencies.
@@ -413,7 +413,7 @@ Adapt working directories and image pins to the target's existing CI requirement
 Each catalog runs one `pnpm install --frozen-lockfile` followed by the target's `pnpm check` script.
 Require a committed lockfile for a frozen installation.
 Replace the install mode only for an authorized dependency update job or an explicit target requirement.
-CI must run `pnpm run test` only when the target has a native test owner.
+CI must run `pnpm test` only when the target has a native test owner.
 CI must run `pnpm exec tsc --noEmit` only when TypeScript is selected and a target compiler configuration exists.
 Existing CI jobs and package scripts take precedence over these catalog entries.
 

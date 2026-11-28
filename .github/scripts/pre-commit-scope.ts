@@ -273,18 +273,17 @@ const runCli = (): void => {
       checks.push("check:formal-layout");
     }
   }
-  if (checks.length === 0) {
-    return;
+  if (checks.length > 0) {
+    const result = spawnSync(
+      "pnpm",
+      ["exec", "run-p", "--node-run", "--print-name", ...checks],
+      { stdio: "inherit" }
+    );
+    if (result.error) {
+      throw result.error;
+    }
+    process.exitCode = result.status ?? 1;
   }
-  const result = spawnSync(
-    "pnpm",
-    ["exec", "run-p", "--node-run", "--print-name", ...checks],
-    { stdio: "inherit" }
-  );
-  if (result.error) {
-    throw result.error;
-  }
-  process.exitCode = result.status ?? 1;
 };
 
 if (
