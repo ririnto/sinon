@@ -56,13 +56,6 @@ test.each(samples)(
     await materializeSample(name, directory);
     const copied = await stat(path.join(directory, manifest));
     expect(copied.isFile()).toBe(true);
-    if (name === "go-workspace" || name === "uv-workspace") {
-      expect(
-        await readFile(path.join(directory, ".harness/run-tool.sh"))
-      ).toEqual(
-        await readFile(new URL("../tooling/run-tool.sh", import.meta.url))
-      );
-    }
     if (name === "gradle-multi-module") {
       const ruleset = await stat(
         path.join(

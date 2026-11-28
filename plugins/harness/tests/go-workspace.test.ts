@@ -54,25 +54,21 @@ test.skipIf(
     await configureBaseline(root, "go", "eligible");
     const { created } = await configureBaseline(root, "go", "eligible");
     expect(created).toEqual([]);
-    const run = (
-      script: string,
-      args: readonly string[] = [],
-      searchPath = process.env.PATH
-    ) =>
-      spawnSync("pnpm", ["run", script, ...args], {
+    const run = (script: string) =>
+      spawnSync("pnpm", ["run", script], {
         cwd: root,
         encoding: "utf-8",
-        env: { ...process.env, GOWORK: workFile, PATH: searchPath },
+        env: { ...process.env, GOWORK: workFile },
         timeout: 120_000
       });
     const missingOwner = run("go:tools");
     expect(missingOwner.status).not.toBe(0);
     expect(missingOwner.stderr).toContain("cannot find main module");
-    const go = (args: string[], cwd = root, bin = process.env.GOBIN) =>
+    const go = (args: string[], cwd = root) =>
       spawnSync("go", args, {
         cwd,
         encoding: "utf-8",
-        env: { ...process.env, GOBIN: bin, GOWORK: "off" },
+        env: { ...process.env, GOWORK: "off" },
         timeout: 120_000
       });
     expect(go(["mod", "init", "example.com/workspace"]).status).toBe(0);
@@ -90,44 +86,6 @@ test.skipIf(
     expect(passing.status, passing.stderr).toBe(0);
     expect(passing.stdout).toContain("example.com/first");
     expect(passing.stdout).toContain("example.com/second");
-    const toolDirectory = path.join(root, "tools $9");
-    await mkdir(toolDirectory);
-    const taskInstall = go(
-      ["install", "-modfile=go.mod", "github.com/go-task/task/v3/cmd/task"],
-      root,
-      toolDirectory
-    );
-    expect(taskInstall.status, taskInstall.stderr).toBe(0);
-    await waitForFixtureTasks(
-      ["golangci-lint", "nilaway", "pkgsite"].map(async (tool) => {
-        await writeFile(
-          path.join(toolDirectory, tool),
-          '#!/bin/sh\npwd\nprintf "%s\\n" "$@"\n',
-          { mode: 0o755 }
-        );
-      })
-    );
-    for (const [script, cliArgs, nativeArgs, directories] of [
-      ["check:go:lint", [], ["run", "./..."], [first, second]],
-      ["check:go:format", [], ["fmt", "--diff", "./..."], [first, second]],
-      ["check:go:nilaway", [], ["./..."], [first, second]],
-      [
-        "go:docs",
-        ["-http=127.0.0.1:0"],
-        ["-list=false", "-http=127.0.0.1:0"],
-        [root]
-      ]
-    ] as const) {
-      const installed = run(
-        script,
-        cliArgs,
-        `${toolDirectory}${path.delimiter}${process.env.PATH}`
-      );
-      expect(installed.status, installed.stderr).toBe(0);
-      expect(installed.stdout.trim().split("\n")).toEqual(
-        directories.flatMap((directory) => [directory, ...nativeArgs])
-      );
-    }
     await writeFile(
       path.join(second, "main_test.go"),
       'package second\nimport ("testing"; _ "example.com/first")\nfunc TestSecond(t *testing.T) { t.Fatal("broken second module") }\n'

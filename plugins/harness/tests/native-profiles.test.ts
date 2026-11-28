@@ -39,17 +39,27 @@ const nativeProfiles = [
     testCalls: [["cargo", "test", "--workspace"]]
   },
   {
-    executables: ["ruff"],
+    executables: ["uv"],
     nativeCalls: [
-      ["ruff", "check", "."],
-      ["ruff", "format", "--check", "."]
+      ["uv", "run", "ruff", "check", "."],
+      ["uv", "run", "ruff", "format", "--check", "."]
     ],
     profile: "uv",
     testCalls: []
   },
   {
-    executables: ["shfmt"],
-    nativeCalls: [["shfmt", "-d", "--", ...trackedScripts]],
+    executables: ["go"],
+    nativeCalls: [
+      [
+        "go",
+        "tool",
+        "-modfile=go.mod",
+        "mvdan.cc/sh/v3/cmd/shfmt",
+        "-d",
+        "--",
+        ...trackedScripts
+      ]
+    ],
     profile: "shell",
     testCalls: []
   }
