@@ -110,18 +110,18 @@ Use the [contribution guide](CONTRIBUTING.md) for issues, pull requests, writing
 
 Use the Node range in `package.json` and the repository's pnpm toolchain.
 Run `pnpm install` after dependency changes.
-Run `pnpm run check` for the local and network-dependent repository checks.
+Run `pnpm check` for the local and network-dependent repository checks.
 Use the [verification map](docs/verification.md) for component commands, consumer smoke checks, and evidence limits.
 The root package commands invoke validation suites owned by their catalog or plugin components.
 Store shared npm dependency versions in `pnpm-workspace.yaml` catalogs and reference them with `catalog:`.
 Follow repository guidance for task-specific checks and package validation.
-Run `pnpm run verify:consumers` to install and verify the workspace and Storybook consumers outside the Git hooks.
-Run `pnpm run verify:promtool-fixtures` for the [Prometheus documentation fixtures](plugins/observability-assets/tests/promtool/README.md).
+Run `pnpm verify:consumers` to install and verify the workspace and Storybook consumers outside the Git hooks.
+Run `pnpm verify:promtool-fixtures` for the [Prometheus documentation fixtures](plugins/observability-assets/tests/promtool/README.md).
 That component verifies and runs the official release executable without a separate Go build graph.
 
 ## Promtool Statecharts
 
-Run `pnpm run statecharts:render` to regenerate both SVGs from the checked-in Mermaid sources.
+Run `pnpm statecharts:render` to regenerate both SVGs from the checked-in Mermaid sources.
 
 ### ChildLifecycle
 
@@ -383,7 +383,7 @@ Use `yyyy.MM.dd-seq` for each local plugin's release version, such as `2026.11.2
 Pad the year, month, and day to four, two, and two digits, respectively.
 Start each day's sequence at `1` and increment it without leading zeros.
 Keep each local plugin's release version aligned across both catalog entries and its native manifests.
-Run `pnpm run check:plugin-versions` to validate the format.
+Run `pnpm check:plugin-versions` to validate the format.
 Validate the Claude catalog with `claude plugin validate .` after catalog edits.
 
 ## License

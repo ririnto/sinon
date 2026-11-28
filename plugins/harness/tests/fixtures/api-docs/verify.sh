@@ -21,7 +21,7 @@ cp "$fixture_root/rust/Cargo.toml" "$test_root/rust/Cargo.toml"
 
 cd "$test_root/node"
 pnpm install
-pnpm run api:docs
+pnpm api:docs
 if [ ! -f build/api-docs/functions/findLabel.html ]; then
   printf '%s\n' 'TypeScript API page was not generated.'
   exit 1
@@ -34,19 +34,19 @@ if [ ! -f build/api-docs/functions/describeKey.html ]; then
 fi
 rg -q "JavaScript API" build/api-docs/functions/describeKey.html
 printf '\n/** Invalid link to {@link MissingApi}. */\nexport function broken(): void {}\n' >> src/index.ts
-if pnpm run api:docs; then
+if pnpm api:docs; then
   printf '%s\n' 'TypeDoc unexpectedly accepted a broken link.'
   exit 1
 fi
 cp "$fixture_root/node/src/index.ts" src/index.ts
-pnpm run api:docs
+pnpm api:docs
 
 cd "$test_root/python"
 pnpm install --ignore-scripts
 uv sync --group docs
 LC_ALL=C PYTHONCOERCECLOCALE=0 PYTHONUTF8=0 uv run --group docs python docs/conf.py
 uv run --group docs sphinx-apidoc -o docs/api src/sample_api
-pnpm run uv:doc
+pnpm uv:doc
 if [ ! -f build/api-docs/api/sample_api.html ]; then
   printf '%s\n' 'Python API page was not generated.'
   exit 1
@@ -62,14 +62,14 @@ uv run --group docs sphinx-build -n -W -E -b html docs build/api-docs
 
 cd "$test_root/rust"
 pnpm install --ignore-scripts
-pnpm run rust:doc
+pnpm rust:doc
 rg -q "label for a key" target/doc/sample_api/fn.find_label.html
-RUSTDOCFLAGS="--document-private-items" pnpm run rust:doc
+RUSTDOCFLAGS="--document-private-items" pnpm rust:doc
 rg -q "private_helper" target/doc/sample_api/index.html
 printf '\n/// Broken link to [`MissingApi`].\npub fn broken() {}\n' >> src/lib.rs
-if pnpm run rust:doc; then
+if pnpm rust:doc; then
   printf '%s\n' 'Rustdoc unexpectedly accepted a broken link.'
   exit 1
 fi
 cp "$fixture_root/rust/src/lib.rs" src/lib.rs
-pnpm run rust:doc
+pnpm rust:doc

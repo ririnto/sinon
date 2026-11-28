@@ -8,4 +8,4 @@ Run `pnpm install --frozen-lockfile` to install the baseline checks and Git hook
 
 Run `./mvnw verify` from the project root to check formatting, Checkstyle, compilation, and tests for the entire reactor.
 Run `./mvnw -pl checkout -am test` to build and test checkout with its reactor dependencies.
-Run `pnpm run pre-commit` for Markdown and Maven lint checks, or `pnpm run pre-push` for Markdown and the complete reactor verification.
+Run `pnpm pre-commit` for Markdown and Maven lint checks, or `pnpm pre-push` for Markdown and the complete reactor verification.

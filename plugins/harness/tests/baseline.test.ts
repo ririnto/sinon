@@ -196,14 +196,14 @@ describe("fresh-root baseline", () => {
           package_json_file: "package.json"
         });
         expect(valueAt(steps, 3, "run")).toBe("pnpm install --frozen-lockfile");
-        expect(valueAt(steps, 4, "run")).toBe("pnpm run check");
+        expect(valueAt(steps, 4, "run")).toBe("pnpm check");
       } else {
         expect(valueAt(ci, "pnpm", "before_script")).toEqual(
           expect.arrayContaining([expect.stringContaining("packageManager")])
         );
         expect(valueAt(ci, "pnpm", "script")).toEqual([
           "pnpm install --frozen-lockfile",
-          "pnpm run check"
+          "pnpm check"
         ]);
       }
     }

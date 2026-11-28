@@ -109,7 +109,7 @@ for (const base of [
   if (check) {
     if (!expected.equals(readFileSync(output))) {
       console.error(
-        `references/${base}.svg is stale. Run pnpm run statecharts:render.`
+        `references/${base}.svg is stale. Run pnpm statecharts:render.`
       );
       process.exitCode = 1;
     }

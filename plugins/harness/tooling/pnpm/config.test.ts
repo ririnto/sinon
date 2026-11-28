@@ -175,7 +175,7 @@ describe("pnpm profile configuration", () => {
                 }
               );
               expect(result.status, result.stdout + result.stderr).toBe(status);
-              expect(await readFile(trace, "utf-8")).toBe(`run\n${hook}\n`);
+              expect(await readFile(trace, "utf-8")).toBe(`${hook}\n`);
             })
           )
         );

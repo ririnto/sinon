@@ -124,7 +124,7 @@ Generate Sphinx API source files for the actual public package directory, then b
 
 ```sh
 uv run --group docs sphinx-apidoc -o docs/api src/example_package
-pnpm run uv:doc
+pnpm uv:doc
 ```
 
 Replace `src/example_package` with the target's real package path.

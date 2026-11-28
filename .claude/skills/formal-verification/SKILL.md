@@ -13,11 +13,11 @@ Use this skill for changes to the [Promtool runner](../../../plugins/observabili
 From the repository root, use the installed workspace dependencies and Java.
 
 ```sh
-pnpm run check:formal-layout
-pnpm run check:promtool
-pnpm run check:statecharts
+pnpm check:formal-layout
+pnpm check:promtool
+pnpm check:statecharts
 ```
 
 Use pstack `/statechart` to interpret a TLC counterexample or update a Mermaid projection.
-Regenerate both SVGs from their Mermaid sources with `pnpm run statecharts:render`.
+Regenerate both SVGs from their Mermaid sources with `pnpm statecharts:render`.
 The models bound the modeled interleavings and do not replace the runner's process and archive tests.

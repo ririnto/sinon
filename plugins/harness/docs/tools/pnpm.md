@@ -147,7 +147,7 @@ TypeDoc discovers entry points from `exports` or `main` in `package.json` when t
 Otherwise set `entryPoints` in the target's `typedoc.json`, or pass the actual public entry points after `pnpm exec typedoc`.
 For JavaScript, configure TypeScript's `allowJs` and include the source in the target's `tsconfig.json`.
 For a monorepo, choose the package entry points or TypeDoc's packages strategy according to the target's exports.
-Run `pnpm run api:docs` after installing dependencies and inspecting the selected entry points.
+Run `pnpm api:docs` after installing dependencies and inspecting the selected entry points.
 Fix invalid links and other emitted warnings in the source or target configuration.
 Do not enable blanket missing-comment diagnostics that require text on every trivial symbol.
 The generated site reflects only the selected public entry points; review the output for missing public modules.
@@ -159,7 +159,7 @@ The `prepare` script runs `husky` to install its Git dispatchers.
 Copy `.husky/pre-commit` and `.husky/pre-push` from the selected profile's tooling directory to the selected Git root.
 Use `tooling/pnpm/.husky` for Node, frontend, and React, and `tooling/gradle/.husky` for Kotlin.
 Copy `.husky/.gitignore` from the pnpm tooling source for every profile.
-The Husky hook files invoke `pnpm run pre-commit` or `pnpm run pre-push`.
+The Husky hook files invoke `pnpm pre-commit` or `pnpm pre-push`.
 The matching package scripts define the sequential `run-s` check configurations.
 Git and manual pnpm runs execute the same configurations.
 Each configuration runs the target's `check` gate before the profile's selected native tasks.
@@ -170,7 +170,7 @@ Merge an existing lifecycle command explicitly and preserve its behavior.
 Resolve an existing hook manager's ownership before installing Husky instead of creating competing dispatchers or overwriting hooks.
 In a monorepo, keep one hook owner at the Git root and compose the selected package checks through that owner's scripts.
 Do not install independent Git dispatchers in each package.
-After merging, run `pnpm install` and `pnpm run prepare` at the selected root.
+After merging, run `pnpm install` and `pnpm prepare` at the selected root.
 Verify actual Git commit and push invocations in a disposable repository, including a failing check that blocks each operation.
 Manual script execution alone does not prove hook installation.
 
@@ -235,7 +235,7 @@ Both resolve configuration and globs from the config file.
 
 Use `sinon/rules/no-sensitive-content` for the opt-in, diagnostic-only Markdownlint rule.
 The private Sinon package exports JavaScript generated from `tooling/pnpm/rules/no-sensitive-content.ts`.
-Run `pnpm run rules:sync` after changing the canonical rule.
+Run `pnpm rules:sync` after changing the canonical rule.
 The packaged rule loads as native ESM without a TypeScript loader or runtime dependency.
 Node.js 24 does not strip types from a regular installation under `node_modules`.
 The root's `0.0.0` version enables packaging and does not identify an npm registry release.
@@ -381,11 +381,11 @@ Recursive includes cover source files and hidden tooling directories without lis
 ## Commands
 
 Run `pnpm install` after a dependency change.
-Run `pnpm run check` for read-only lint and formatting checks owned by the target package.
+Run `pnpm check` for read-only lint and formatting checks owned by the target package.
 The `check:ultracite` task runs `ultracite check --type-aware` once.
 That invocation reports core, React, documentation, and custom style diagnostics without writing source changes.
 The `check:markdownlint-cli2` task lints Markdown files at the project root without writing changes.
-Run `pnpm run fix` within the authorized source-edit scope.
+Run `pnpm fix` within the authorized source-edit scope.
 The `fix:ultracite` task runs `ultracite fix --type-aware` once.
 The custom style policies remain diagnostic-only while supported native fixes and formatting run through the same command.
 The `fix:markdownlint-cli2` task applies Markdownlint fixes.
@@ -410,7 +410,7 @@ It reads the pnpm version from `packageManager`, installs it into a temporary di
 The bootstrap uses npm's registry integrity metadata for the download and discards any integrity suffix from `packageManager`.
 The job checks `pnpm --version` against the manifest before installing workspace dependencies.
 Adapt working directories and image pins to the target's existing CI requirements.
-Each catalog runs one `pnpm install --frozen-lockfile` followed by the target's `pnpm run check` script.
+Each catalog runs one `pnpm install --frozen-lockfile` followed by the target's `pnpm check` script.
 Require a committed lockfile for a frozen installation.
 Replace the install mode only for an authorized dependency update job or an explicit target requirement.
 CI must run `pnpm run test` only when the target has a native test owner.

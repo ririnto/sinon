@@ -5,8 +5,8 @@ Install the stable Rust toolchain with rustfmt and Clippy, then run:
 
 ```sh
 pnpm install
-pnpm run check
-pnpm run rust:doc
+pnpm check
+pnpm rust:doc
 cargo run -p greeter -- Ada
 ```
 

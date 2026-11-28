@@ -10,5 +10,5 @@ On failure, the runner must signal cancellation, wait for both requests to settl
 - [Mermaid source](DownloadLifecycle.mmd)
 - [Statechart view](../../scripts/download-lifecycle/view.ts)
 
-Run `pnpm run check:promtool:download` from the repository root.
+Run `pnpm check:promtool:download` from the repository root.
 The [shared model notes](../../../../../plugins/observability-assets/tests/promtool/model/README.md#download-lifecycle) describe the two-asset bound and why the model does not prove network cancellation.

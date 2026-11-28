@@ -39,7 +39,7 @@ Go needs this root module to store tool directives.
 Run the following from the root to add the profile's recommended tool versions:
 
 ```sh
-pnpm run go:tools
+pnpm go:tools
 ```
 
 The script runs `go get -tool` with workspace mode disabled and writes the root `go.mod` and `go.sum`.

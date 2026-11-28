@@ -7,11 +7,11 @@ The Promtool lifecycle models use Java and the TLC distribution bundled with the
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run check
+pnpm check
 ```
 
 The root `package.json` owns the Node.js engine range and pnpm pin, and `pnpm-workspace.yaml` owns dependency ranges.
-Run `pnpm run versions:sync` after changing these values to update the self-contained plugin snapshots.
+Run `pnpm versions:sync` after changing these values to update the self-contained plugin snapshots.
 The complete gate checks those snapshots for drift.
 Each installed target owns its resulting manifest and catalog independently.
 The API documentation profile uses the named catalog for its compatible TypeScript peer.
@@ -24,7 +24,7 @@ Pre-commit selects checks from staged paths and runs no checks when nothing is s
 Package manifests, pnpm lockfiles, and the root pnpm workspace file select all `check:*` scripts.
 Harness paths select the Harness test suites.
 The Harness tests and the Harness pnpm tooling tests run in pre-push and the complete repository check.
-Run them on demand with `pnpm run check:test:unit plugins/harness/tooling/pnpm plugins/harness/tests`.
+Run them on demand with `pnpm check:test:unit plugins/harness/tooling/pnpm plugins/harness/tests`.
 The complete `check` command also runs the two network-dependent checks.
 `verify:promtool-fixtures` downloads the official release binary and runs the Prometheus rule examples.
 `verify:consumers` installs the independent workspace sample from its lockfile and materializes fresh HTML and React projects.
@@ -43,23 +43,23 @@ Start with the row matching the changed behavior, then run the complete gate bef
 
 | Changed surface | Command | Observable evidence |
 | --- | --- | --- |
-| Java launcher and Lombok discovery | `pnpm run check:test:unit plugins/java/tests` | Shell probes exercise project discovery, and compiled JVM agents verify launcher arguments and options. |
-| Harness installation, profiles, and custom lint rules | `pnpm run check:test:unit rules plugins/harness/tooling/pnpm plugins/harness/tests` | Materialized configurations, hook entry points, and lint diagnostics run against temporary consumer projects. |
-| Specification commands | `pnpm run check:test:unit plugins/spec-driven-development/tests` | Command fixtures exercise frontmatter queries, validation, links, filtering, and diagram generation. |
-| Promtool release verification and process handling | `pnpm run check:test:unit plugins/observability-assets/tests/promtool` | Local archive and process fixtures test integrity checks and child-process behavior. |
-| Promtool lifecycle models | `pnpm run check:promtool` | TLC checks bounded download and child lifecycle models. |
-| Prometheus rule examples | `pnpm run verify:promtool-fixtures` | The verified official executable checks the rules and runs their expected alert cases. |
-| TypeScript source | `pnpm run check:typescript` | The repository compiler configuration passes with emission disabled. |
-| Source lint, formatting, and React effect policy | `pnpm run check:ultracite` | Root source and Harness tooling pass their configured lint and formatting checks, including the React effect policy. |
-| Independent workspace and Storybook consumers | `pnpm run verify:consumers` | Installed consumers pass type-aware lint and build real HTML-Vite and React-Vite stories without rewriting the source fixtures. |
-| Markdown and skill prose | `pnpm run check:markdownlint-cli2` | Markdown files satisfy the configured prose and structure rules. |
+| Java launcher and Lombok discovery | `pnpm check:test:unit plugins/java/tests` | Shell probes exercise project discovery, and compiled JVM agents verify launcher arguments and options. |
+| Harness installation, profiles, and custom lint rules | `pnpm check:test:unit rules plugins/harness/tooling/pnpm plugins/harness/tests` | Materialized configurations, hook entry points, and lint diagnostics run against temporary consumer projects. |
+| Specification commands | `pnpm check:test:unit plugins/spec-driven-development/tests` | Command fixtures exercise frontmatter queries, validation, links, filtering, and diagram generation. |
+| Promtool release verification and process handling | `pnpm check:test:unit plugins/observability-assets/tests/promtool` | Local archive and process fixtures test integrity checks and child-process behavior. |
+| Promtool lifecycle models | `pnpm check:promtool` | TLC checks bounded download and child lifecycle models. |
+| Prometheus rule examples | `pnpm verify:promtool-fixtures` | The verified official executable checks the rules and runs their expected alert cases. |
+| TypeScript source | `pnpm check:typescript` | The repository compiler configuration passes with emission disabled. |
+| Source lint, formatting, and React effect policy | `pnpm check:ultracite` | Root source and Harness tooling pass their configured lint and formatting checks, including the React effect policy. |
+| Independent workspace and Storybook consumers | `pnpm verify:consumers` | Installed consumers pass type-aware lint and build real HTML-Vite and React-Vite stories without rewriting the source fixtures. |
+| Markdown and skill prose | `pnpm check:markdownlint-cli2` | Markdown files satisfy the configured prose and structure rules. |
 
 The root [package scripts](../package.json) own command composition.
 See [Copy Markdownlint rules](copy-markdown-rules.md) for the copyable sources and loader checks.
 The [Harness pnpm reference](../plugins/harness/docs/tools/pnpm.md) explains differences between root checks and installed profile checks.
 The [state-machine inventory](state-machines.md) maps maintained lifecycles to their source and verification.
 The [Promtool model reference](../.claude/skills/formal-verification/SKILL.md) records model assumptions and source mappings.
-Run `pnpm run check:promtool` to check both models, or use the root `check:promtool:download` and `check:promtool:child` scripts individually.
+Run `pnpm check:promtool` to check both models, or use the root `check:promtool:download` and `check:promtool:child` scripts individually.
 The [formal verification package](../.claude/skills/formal-verification/package.json) owns the model and chart commands and their dependencies.
 The [Observability Assets manifest](../plugins/observability-assets/package.json) owns the fixture command and the Promtool release pin.
 TLC checks the finite models without network access and removes its temporary state files after each run.
