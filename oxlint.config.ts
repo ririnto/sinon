@@ -7,7 +7,6 @@ import core from "ultracite/oxlint/core";
 export default defineConfig({
   env: core.env,
   extends: [core],
-  ignorePatterns: core.ignorePatterns,
   jsPlugins: [
     { name: "react-hooks-js", specifier: "eslint-plugin-react-hooks" },
     "./plugins/harness/tooling/pnpm/plugins/no-direct-use-effect.ts"
