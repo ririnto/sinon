@@ -11,10 +11,10 @@ The locked `tla-chaos-loop` dependency supplies TLC.
 Each command creates and removes its own temporary metadata directory.
 
 ```sh
-pnpm run check:promtool
+pnpm check:promtool
 ```
 
-From the plugin directory, run `pnpm run check:model ChildLifecycle` or `pnpm run check:model DownloadLifecycle` to check one model.
+From the plugin directory, run `pnpm check:model ChildLifecycle` or `pnpm check:model DownloadLifecycle` to check one model.
 Extra TLC arguments are forwarded and relative paths use the directory from which pnpm was invoked.
 
 ## Download lifecycle

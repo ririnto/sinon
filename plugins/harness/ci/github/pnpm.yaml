@@ -19,4 +19,4 @@ jobs:
         with:
           package_json_file: package.json
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run check
+      - run: pnpm check

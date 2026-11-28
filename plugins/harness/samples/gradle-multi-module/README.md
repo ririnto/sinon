@@ -16,8 +16,8 @@ Use Node 24.22.3 and pnpm 12.21.0 to install the optional Markdown checks and Gi
 
 ```sh
 pnpm install
-pnpm run pre-commit
-pnpm run pre-push
+pnpm pre-commit
+pnpm pre-push
 ```
 
 Both hooks run Markdown and the full root and buildSrc checks.

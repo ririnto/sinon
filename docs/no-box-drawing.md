@@ -34,4 +34,4 @@ The ASCII and neighboring Unicode fixture exits 0.
 The box-drawing fixture exits 1 with one diagnostic from your existing rule ID at line 3, column 6.
 Run your repository's normal Markdown check after verifying the fixtures.
 
-In Sinon, run `pnpm run check:test:unit rules/markdownlint-cli2.test.ts` for the complete range, both diagnostic forms, and the HTML comment and inline suppression fixtures.
+In Sinon, run `pnpm check:test:unit rules/markdownlint-cli2.test.ts` for the complete range, both diagnostic forms, and the HTML comment and inline suppression fixtures.

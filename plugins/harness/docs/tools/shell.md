@@ -33,7 +33,7 @@ For a Go project, reuse its root module and keep its existing module path, requi
 Run the setup command from the repository root after the baseline supplies the package scripts:
 
 ```sh
-pnpm run shell:tools
+pnpm shell:tools
 ```
 
 The command adds shfmt to the root module with `go get -tool`.
@@ -60,7 +60,7 @@ The hooks in `tooling/shell/.husky/` run the shared Markdown check before the sh
 Run at the repository root, over git-tracked scripts only:
 
 ```sh
-pnpm run check:shell:format
+pnpm check:shell:format
 ```
 
 The check resolves shfmt from the root module with Go workspace mode disabled.

@@ -6,9 +6,9 @@ Install Python 3.12 or later and uv, then run:
 ```sh
 pnpm install
 uv sync --all-packages
-pnpm run check:uv
-pnpm run check:test:uv
-pnpm run uv:doc
+pnpm check:uv
+pnpm check:test:uv
+pnpm uv:doc
 uv run --package workspace-greeter greeter Ada
 uv build --all-packages
 ```

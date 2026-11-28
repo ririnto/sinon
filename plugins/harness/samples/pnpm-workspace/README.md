@@ -10,10 +10,10 @@ Run these commands from the sample root.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run check
+pnpm check
 node packages/invoice/dist/invoice.js '[{"unitCents":199,"quantity":3}]'
 ```
 
 The CLI prints `597`, the total in cents.
 The root owns the Harness lint configuration, catalog, lockfile, and Git hooks.
-After initializing Git, run `pnpm run prepare` to install the hooks.
+After initializing Git, run `pnpm prepare` to install the hooks.

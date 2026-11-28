@@ -23,7 +23,7 @@ metadata:
 Run from the repository root:
 
 ```sh
-pnpm run verify:promtool-fixtures
+pnpm verify:promtool-fixtures
 ```
 
 The runner checks the rule file and then runs its unit test fixture.
@@ -41,22 +41,22 @@ The release selection supports Node.js hosts on macOS, Linux, and Windows with x
 Pass native Promtool arguments when checking another fixture:
 
 ```sh
-pnpm run verify:promtool-fixtures --version
-pnpm run verify:promtool-fixtures check rules plugins/observability-assets/tests/promtool/alerts/api-errors.rules.yaml
-pnpm run verify:promtool-fixtures test rules plugins/observability-assets/tests/promtool/alerts/api-errors.test.yaml
+pnpm verify:promtool-fixtures --version
+pnpm verify:promtool-fixtures check rules plugins/observability-assets/tests/promtool/alerts/api-errors.rules.yaml
+pnpm verify:promtool-fixtures test rules plugins/observability-assets/tests/promtool/alerts/api-errors.test.yaml
 ```
 
-From the plugin directory, use `pnpm run promtool` with the same arguments and paths relative to that directory.
+From the plugin directory, use `pnpm promtool` with the same arguments and paths relative to that directory.
 
 Run the bounded lifecycle models without downloading a release:
 
 ```sh
-pnpm run check:promtool
+pnpm check:promtool
 ```
 
 The [model reference](model/README.md) describes the checked properties, source mappings, and limits.
 The model commands require Java and a POSIX shell with `mktemp`.
-Run `pnpm run check:test:unit plugins/observability-assets/tests/promtool` for the runtime regression tests alone.
+Run `pnpm check:test:unit plugins/observability-assets/tests/promtool` for the runtime regression tests alone.
 
 The rule and tests adapt the examples in `plugins/observability-assets/skills/prometheus-alert-rules/SKILL.md` and `plugins/observability-assets/skills/alert-rule-testing/SKILL.md`.
 These files verify the documentation examples.

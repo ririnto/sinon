@@ -80,9 +80,9 @@ These support directories do not introduce competing root manifests.
 The frontend selections require their matching Storybook renderer and real component stories.
 Other frontend frameworks use [frontend guidance](frontend.md) and a compatible target-owned renderer through a bounded merge.
 
-Run `pnpm install` and `pnpm run prepare` after reviewing the generated files.
+Run `pnpm install` and `pnpm prepare` after reviewing the generated files.
 Verify `core.hooksPath` and actual Git commit and push operations through the shared [Husky integration](pnpm.md#git-hook-integration).
-Run the root `pnpm run check` and the selected native gate.
+Run the root `pnpm check` and the selected native gate.
 Verify both pnpm hook entrypoints and prove a disposable violation blocks the matching Git operation.
 Verify each independently deliverable unit before integrating its successor.
 Check the actual target artifacts and native outcomes rather than inferring success from copied files or script names.

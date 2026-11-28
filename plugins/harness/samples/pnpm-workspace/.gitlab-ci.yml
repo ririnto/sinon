@@ -13,4 +13,4 @@ pnpm:
     - test "$(pnpm --version)" = "${pnpm_spec#pnpm@}"
   script:
     - pnpm install --frozen-lockfile
-    - pnpm run check
+    - pnpm check
