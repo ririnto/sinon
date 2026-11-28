@@ -264,9 +264,11 @@ const runCli = (): void => {
   if (checks.length === 0) {
     return;
   }
-  const result = spawnSync("pnpm", ["exec", "run-p", ...checks], {
-    stdio: "inherit"
-  });
+  const result = spawnSync(
+    "pnpm",
+    ["exec", "run-p", "--node-run", "--print-name", ...checks],
+    { stdio: "inherit" }
+  );
   if (result.error) {
     throw result.error;
   }
