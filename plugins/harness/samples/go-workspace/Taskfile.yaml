@@ -34,9 +34,9 @@ tasks:
   docs:
     vars:
       PKGSITE:
-        sh: sh "$HARNESS_GO_MODULE/.harness/run-tool.sh" go-path pkgsite golang.org/x/pkgsite/cmd/pkgsite
+        sh: GOWORK=off go -C "$HARNESS_GO_MODULE" tool -modfile=go.mod -n golang.org/x/pkgsite/cmd/pkgsite
     cmds:
-      - 'GOWORK="${HARNESS_GOWORK-${GOWORK-}}" {{.PKGSITE | shellQuote}} -list=false {{.CLI_ARGS}}'
+      - 'GOWORK="${HARNESS_GOWORK-${GOWORK-}}" "{{.PKGSITE}}" -list=false {{.CLI_ARGS}}'
 
   modules:
     internal: true
@@ -53,27 +53,27 @@ tasks:
     dir: "{{.MODULE}}"
     vars:
       GOLANGCI:
-        sh: sh "$HARNESS_GO_MODULE/.harness/run-tool.sh" go-path golangci-lint github.com/golangci/golangci-lint/v2/cmd/golangci-lint
+        sh: GOWORK=off go -C "$HARNESS_GO_MODULE" tool -modfile=go.mod -n github.com/golangci/golangci-lint/v2/cmd/golangci-lint
     cmds:
-      - 'GOWORK="${HARNESS_GOWORK-${GOWORK-}}" {{.GOLANGCI | shellQuote}} run ./...'
+      - 'GOWORK="${HARNESS_GOWORK-${GOWORK-}}" "{{.GOLANGCI}}" run ./...'
 
   format-module:
     internal: true
     dir: "{{.MODULE}}"
     vars:
       GOLANGCI:
-        sh: sh "$HARNESS_GO_MODULE/.harness/run-tool.sh" go-path golangci-lint github.com/golangci/golangci-lint/v2/cmd/golangci-lint
+        sh: GOWORK=off go -C "$HARNESS_GO_MODULE" tool -modfile=go.mod -n github.com/golangci/golangci-lint/v2/cmd/golangci-lint
     cmds:
-      - 'GOWORK="${HARNESS_GOWORK-${GOWORK-}}" {{.GOLANGCI | shellQuote}} fmt --diff ./...'
+      - 'GOWORK="${HARNESS_GOWORK-${GOWORK-}}" "{{.GOLANGCI}}" fmt --diff ./...'
 
   nilaway-module:
     internal: true
     dir: "{{.MODULE}}"
     vars:
       NILAWAY:
-        sh: sh "$HARNESS_GO_MODULE/.harness/run-tool.sh" go-path nilaway go.uber.org/nilaway/cmd/nilaway
+        sh: GOWORK=off go -C "$HARNESS_GO_MODULE" tool -modfile=go.mod -n go.uber.org/nilaway/cmd/nilaway
     cmds:
-      - 'GOWORK="${HARNESS_GOWORK-${GOWORK-}}" {{.NILAWAY | shellQuote}} ./...'
+      - 'GOWORK="${HARNESS_GOWORK-${GOWORK-}}" "{{.NILAWAY}}" ./...'
 
   test-module:
     internal: true

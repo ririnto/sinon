@@ -144,8 +144,7 @@ The configuration writes HTML to `build/api-docs` and makes warnings fail the co
 Ignore that generated directory in version control.
 
 TypeDoc discovers entry points from `exports` or `main` in `package.json` when those resolve to the source.
-Otherwise set `entryPoints` in the target's `typedoc.json`, or pass the actual public entry points after `sh .harness/run-tool.sh pnpm typedoc`.
-Copy `tooling/run-tool.sh` to `.harness/run-tool.sh` if the target does not yet have the resolver.
+Otherwise set `entryPoints` in the target's `typedoc.json`, or pass the actual public entry points after `pnpm exec typedoc`.
 For JavaScript, configure TypeScript's `allowJs` and include the source in the target's `tsconfig.json`.
 For a monorepo, choose the package entry points or TypeDoc's packages strategy according to the target's exports.
 Run `pnpm run api:docs` after installing dependencies and inspecting the selected entry points.
@@ -267,7 +266,7 @@ Merge these entries into the consumer's existing `.markdownlint-cli2.jsonc`, pre
 ```
 
 Keep the consumer's existing Markdownlint CLI2 dependency and check command.
-Run `sh .harness/run-tool.sh pnpm markdownlint-cli2` through its normal configuration.
+Run `pnpm exec markdownlint-cli2` through its normal configuration.
 Package subpath loading and CLI2 diagnostics were verified with Markdownlint CLI2 `0.24.2` and Markdownlint `0.42.2`.
 Keep an existing consumer implementation until the exported rule passes its complete applicable current Markdown corpus and security controls.
 Remove the superseded local implementation and loader entry together during the consumer's authorized migration.
@@ -375,7 +374,7 @@ Install the target framework and required framework types separately, and verify
 For an existing TypeScript configuration, inspect its effective compiler settings and consumers, then migrate `extends` to the selected base.
 Preserve required target behavior with justified overrides, including source paths, module and runtime settings, and types.
 Merge missing flags from `tsconfig.fragment.json` after checking their compatibility with the target and chosen base, and report genuine conflicts.
-Each flag can introduce new compiler errors in existing code, so run `sh .harness/run-tool.sh pnpm tsc --noEmit` after merging and report the new errors instead of fixing unrelated source.
+Each flag can introduce new compiler errors in existing code, so run `pnpm exec tsc --noEmit` after merging and report the new errors instead of fixing unrelated source.
 Use the generated JavaScript project configuration for a JavaScript-only target.
 Recursive includes cover source files and hidden tooling directories without listing individual files.
 
@@ -393,7 +392,7 @@ The `fix:markdownlint-cli2` task applies Markdownlint fixes.
 Run `pnpm run test` only when the target owns that native test command.
 The source profile uses `vitest run` for non-watching tests.
 Omit the test command when the target has no native test owner rather than creating a dummy suite or relying on an empty-suite flag.
-Run `sh .harness/run-tool.sh pnpm tsc --noEmit` only when the target has TypeScript sources, a compiler configuration, and compiler dependencies.
+Run `pnpm exec tsc --noEmit` only when the target has TypeScript sources, a compiler configuration, and compiler dependencies.
 Provide the selected test runner's declarations when compiler inputs include its tests.
 Do not run a TypeScript compile check for a JavaScript-only target.
 
@@ -415,7 +414,7 @@ Each catalog runs one `pnpm install --frozen-lockfile` followed by the target's 
 Require a committed lockfile for a frozen installation.
 Replace the install mode only for an authorized dependency update job or an explicit target requirement.
 CI must run `pnpm run test` only when the target has a native test owner.
-CI must run `sh .harness/run-tool.sh pnpm tsc --noEmit` only when TypeScript is selected and a target compiler configuration exists.
+CI must run `pnpm exec tsc --noEmit` only when TypeScript is selected and a target compiler configuration exists.
 Existing CI jobs and package scripts take precedence over these catalog entries.
 
 ## Source Profile Version Evidence

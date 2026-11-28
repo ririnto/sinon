@@ -39,7 +39,7 @@ pnpm run shell:tools
 The command adds shfmt to the root module with `go get -tool`.
 If the module already selects a compatible shfmt version, use that version in the `go get -tool` arguments.
 Review the changes and commit `go.mod` and `go.sum` together.
-For an existing profile installation, copy `tooling/run-tool.sh` to `.harness/run-tool.sh` and update the shell package scripts and selected CI job together.
+For an existing profile installation, update the shell package scripts and the selected CI job together.
 
 ## Native Configuration Sources
 
@@ -63,9 +63,8 @@ Run at the repository root, over git-tracked scripts only:
 pnpm run check:shell:format
 ```
 
-The check runs `shfmt` from `PATH` when available and uses the root module tool otherwise.
-Both paths run with Go workspace mode disabled.
-Run `GOWORK=off sh .harness/run-tool.sh go-shfmt-default shfmt -w -- <path>` to apply approved formatting fixes in place.
+The check resolves shfmt from the root module with Go workspace mode disabled.
+Run `GOWORK=off go tool mvdan.cc/sh/v3/cmd/shfmt -w -- <path>` to apply approved formatting fixes in place.
 Read the [shell path-handling rules](../languages/shell.md#files-and-paths) when adapting these pipelines.
 
 ## Dialect Selection
@@ -79,6 +78,6 @@ When a script's shebang and its syntax disagree, fix the shebang or the syntax a
 
 The GitHub catalog `ci/github/shell.yaml` selects Go from the root `go.mod`.
 The GitLab catalog `ci/gitlab/shell.gitlab-ci.yaml` uses the `golang:1.27` image.
-Both jobs use the same resolver and check the same Git-tracked `*.sh` files as the package script.
+Both jobs use the root module's shfmt version and check the same Git-tracked `*.sh` files as the package script.
 The GitLab job declares `stage: validate`.
 Add that stage to the target's pipeline stages when it does not exist.

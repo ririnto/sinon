@@ -50,7 +50,7 @@ Go can raise the minimum Go version and change shared dependency versions to res
 If the root is a workspace member and its minimum Go version increases past the workspace version, review the corresponding `go.work` version update while preserving its module list and replacements.
 Commit the reviewed module and checksum files together.
 
-For an existing Harness installation, copy `tooling/run-tool.sh` to `.harness/run-tool.sh` and merge the updated Taskfile, package scripts, and CI commands.
+For an existing Harness installation, merge the updated Taskfile, package scripts, and CI commands.
 Verify them against the root module before removing the old generated tool module.
 
 ## Toolchain
@@ -95,7 +95,7 @@ These checks enforce Go-specific contracts rather than multiline comment delimit
 Use the [project baseline](baseline.md) for the root pnpm manifest, Markdownlint configuration, catalog, and real Husky hooks.
 The hooks in `tooling/go/.husky/` run the shared check before native lint, formatting, and NilAway on commit.
 Both hooks run the race-enabled test gate after Markdown validation and the Go checks.
-The hooks run installed tools from `PATH` and fall back to the tools declared in the root `go.mod`.
+The hooks use the tools declared in the root `go.mod`.
 
 Run at the root that owns the tools:
 
@@ -107,8 +107,7 @@ pnpm check:test:go
 ```
 
 The scripts capture the active `GOWORK` before launching Task with workspace mode disabled.
-The Taskfile prefers installed binaries and uses the root module when a binary is absent.
-It restores the captured workspace for project checks.
+The Taskfile resolves its tools from the root module and restores the captured workspace for project checks.
 It enumerates the active main modules and runs each check from its module root.
 NilAway receives each module's own path while analysis retains workspace dependency selection.
 Place a golangci-lint configuration where each module can discover it, including modules outside the workspace root.
@@ -129,7 +128,7 @@ The documentation server does not report every missing or unclear contract, so r
 ## CI Behavior
 
 The GitHub catalog `ci/github/go.yaml` and GitLab catalog `ci/gitlab/go.gitlab-ci.yaml` run the same four checks in one job.
-Both use the same resolver as the package scripts and keep application module downloads read-only through the config.
+Both use the versions declared in the root module and keep application module downloads read-only through the config.
 Before adopting the catalog's `golang:1.27` image or GitHub actions, check their official releases against the target's `go.mod` and CI policy.
 Keep compatible target pins.
 The GitLab job declares `stage: validate`.

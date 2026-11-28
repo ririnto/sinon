@@ -12,7 +12,6 @@
 | `<target-root>/oxfmt.config.ts` | `<plugin-root>/tooling/pnpm/oxfmt.config.ts` when pnpm is selected |
 | `<target-root>/plugins/<name>.ts` | `<plugin-root>/tooling/pnpm/plugins/<name>.ts`, excluding `*.test.ts`, when pnpm is selected |
 | `<target-root>/typedoc.json` | `<plugin-root>/tooling/pnpm/typedoc.json` for a Node API profile |
-| `<target-root>/.harness/run-tool.sh` | `<plugin-root>/tooling/run-tool.sh` for Go, shell, uv, and Node-side Oxc profiles |
 | `<target-root>/docs/conf.py` and `docs/index.rst` | `<plugin-root>/tooling/uv/docs/` when uv is selected |
 | `<target-root>/buildSrc/src/` | `<plugin-root>/tooling/kotlin/src/` for Kotlin Gradle targets |
 | `<target-tooling>/kotlin/` | `<plugin-root>/tooling/kotlin/` for supported Kotlin Maven targets |
@@ -50,7 +49,6 @@ Otherwise report the integration gap.
 Do not install the Kotlin rules when Kotlin is unselected.
 
 Install CI catalogs only when explicitly selected, retaining least-privilege read permissions.
-Copy the resolver to `.harness/run-tool.sh` at the project root when adopting the Go, shell, or uv catalog.
 Adapt working directories, versions, stages, and test ownership to the target's existing jobs.
 When no test owner exists, omit that test task and report it as not applicable.
 
