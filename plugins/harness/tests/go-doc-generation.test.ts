@@ -43,7 +43,7 @@ test.skipIf(
       recursive: true
     });
     await configureBaseline(directory, "go", "eligible");
-    const setup = spawnSync("pnpm", ["run", "go:tools"], {
+    const setup = spawnSync("pnpm", ["go:tools"], {
       cwd: directory,
       encoding: "utf-8"
     });
@@ -59,7 +59,7 @@ test.skipIf(
     await once(server, "close");
     const child = spawn(
       "pnpm",
-      ["run", "go:docs", `-http=127.0.0.1:${address.port}`],
+      ["go:docs", `-http=127.0.0.1:${address.port}`],
       {
         cwd: directory,
         detached: true,

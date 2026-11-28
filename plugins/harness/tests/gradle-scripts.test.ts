@@ -181,11 +181,7 @@ describe("Gradle Node-side script integration", () => {
           recursive: true
         }
       );
-      const preparation = await fixture.run(
-        "pnpm",
-        ["run", "prepare"],
-        options
-      );
+      const preparation = await fixture.run("pnpm", ["prepare"], options);
       check(preparation.status).toBe(0);
       check(
         git("config", "--get", "core.hooksPath").stdout.toString().trim()
