@@ -3,7 +3,7 @@
     "check": "run-s check:markdownlint-cli2 check:shell",
     "check:markdownlint-cli2": "markdownlint-cli2",
     "check:shell": "run-p check:shell:*",
-    "check:shell:format": "git ls-files -z -- '*.sh' | GOWORK=off xargs -0 -r go tool -modfile=go.mod mvdan.cc/sh/v3/cmd/shfmt -d --",
+    "check:shell:format": "git ls-files -z -- '*.sh' | GOWORK=off xargs -0 -r sh .harness/run-tool.sh go-shfmt shfmt -d --",
     "fix": "run-p fix:*",
     "fix:markdownlint-cli2": "markdownlint-cli2 --fix",
     "pre-commit": "run-s check",

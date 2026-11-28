@@ -53,7 +53,11 @@ When a classic example includes `schemaVersion`, treat it as an example/export v
 Validate edited JSON before treating it as a Git-owned asset, using the actual path:
 
 ```sh
-uv run -m json.tool grafana/dashboards/api-overview.json
+if python=$(command -v python3); then
+  "$python" -m json.tool grafana/dashboards/api-overview.json
+else
+  uv run -m json.tool grafana/dashboards/api-overview.json
+fi
 ```
 
 ## Dashboard Examples

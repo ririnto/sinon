@@ -10,8 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.0
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
+      - run: sh .harness/run-tool.sh uv ruff check .
+      - run: sh .harness/run-tool.sh uv ruff format --check .
 
 permissions:
   contents: read

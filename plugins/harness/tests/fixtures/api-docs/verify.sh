@@ -27,7 +27,7 @@ if [ ! -f build/api-docs/functions/findLabel.html ]; then
   exit 1
 fi
 rg -q "matching label" build/api-docs/functions/findLabel.html
-pnpm exec typedoc src/legacy.js
+sh .harness/run-tool.sh pnpm typedoc src/legacy.js
 if [ ! -f build/api-docs/functions/describeKey.html ]; then
   printf '%s\n' 'JavaScript API page was not generated.'
   exit 1
@@ -45,7 +45,7 @@ cd "$test_root/python"
 pnpm install --ignore-scripts
 uv sync --group docs
 LC_ALL=C PYTHONCOERCECLOCALE=0 PYTHONUTF8=0 uv run --group docs python docs/conf.py
-uv run --group docs sphinx-apidoc -o docs/api src/sample_api
+sh .harness/run-tool.sh uv-docs sphinx-apidoc -o docs/api src/sample_api
 pnpm run uv:doc
 if [ ! -f build/api-docs/api/sample_api.html ]; then
   printf '%s\n' 'Python API page was not generated.'
@@ -53,12 +53,12 @@ if [ ! -f build/api-docs/api/sample_api.html ]; then
 fi
 rg -q "matching label" build/api-docs/api/sample_api.html
 printf '\n\ndef broken():\n    """Link to :class:`MissingApi`."""\n' >> src/sample_api/__init__.py
-if uv run --group docs sphinx-build -n -W -E -b html docs build/api-docs; then
+if sh .harness/run-tool.sh uv-docs sphinx-build -n -W -E -b html docs build/api-docs; then
   printf '%s\n' 'Sphinx unexpectedly accepted a broken link.'
   exit 1
 fi
 cp "$fixture_root/python/src/sample_api/__init__.py" src/sample_api/__init__.py
-uv run --group docs sphinx-build -n -W -E -b html docs build/api-docs
+sh .harness/run-tool.sh uv-docs sphinx-build -n -W -E -b html docs build/api-docs
 
 cd "$test_root/rust"
 pnpm install --ignore-scripts

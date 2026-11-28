@@ -84,14 +84,10 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       expect(result.output).toContain("+  printf");
     }
     expect(
-      run("env", [
-        "GOWORK=off",
-        "go",
-        "tool",
-        "-modfile=go.mod",
-        "mvdan.cc/sh/v3/cmd/shfmt",
-        "-w",
-        "--",
+      run("sh", [
+        "-c",
+        'GOWORK=off sh .harness/run-tool.sh go-shfmt shfmt -w -- "$1"',
+        "sh",
         "tracked script.sh"
       ]).status
     ).toBe(0);
