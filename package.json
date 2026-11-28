@@ -10,6 +10,7 @@
     "check": "run-p pre-push verify:*",
     "check:formal-layout": "pnpm --filter @sinon/formal-verification run check:layout",
     "check:markdownlint-cli2": "markdownlint-cli2 \"**/*.md\"",
+    "check:plugin-versions": "node .github/scripts/check-plugin-versions.ts",
     "check:promtool": "pnpm --filter @sinon/formal-verification run check:model",
     "check:promtool:child": "pnpm --filter @sinon/formal-verification run check:model ChildLifecycle",
     "check:promtool:download": "pnpm --filter @sinon/formal-verification run check:model DownloadLifecycle",
