@@ -98,15 +98,16 @@ Use the [project baseline](baseline.md) for the root pnpm manifest, catalog, Mar
 The hooks in `tooling/uv/.husky/` run the shared check before Ruff lint and format checks on both commit and push.
 Retain the target's own Python test owner when composing an additional push gate.
 
-Run inside the project root after `uv sync`:
+Run inside the project root after `uv sync`.
+The resolver tries the named executable on `PATH` before running the original uv command:
 
 ```sh
-uv run ruff check .
-uv run ruff format --check .
+sh .harness/run-tool.sh uv ruff check .
+sh .harness/run-tool.sh uv ruff format --check .
 ```
 
 `ruff format --check` never rewrites files.
-`uv run ruff check --fix` applies safe lint fixes.
+`sh .harness/run-tool.sh uv ruff check --fix` applies safe lint fixes.
 There is no bundled Python test runner.
 Use the target's own test command when it has one.
 
@@ -118,12 +119,13 @@ The supplied configuration reads the project name from `pyproject.toml`.
 Merge the `docs` dependency group from the uv fragment into the target manifest, retaining its Python version and existing constraints.
 The conditional `tomli` dependency supplies TOML parsing on Python versions before 3.11.
 Select a Sphinx release compatible with the target Python version and lock it with `uv sync --group docs`.
-Sphinx autodoc imports the documented package, so make the package and its dependencies importable in the uv environment and account for import-time side effects.
+Sphinx autodoc imports the documented package.
+Make the package and its dependencies importable in the Python environment of the selected Sphinx binary and account for import-time side effects.
 
 Generate Sphinx API source files for the actual public package directory, then build the HTML site:
 
 ```sh
-uv run --group docs sphinx-apidoc -o docs/api src/example_package
+sh .harness/run-tool.sh uv-docs sphinx-apidoc -o docs/api src/example_package
 pnpm run uv:doc
 ```
 
@@ -131,7 +133,7 @@ Replace `src/example_package` with the target's real package path.
 For multiple public packages, generate each package's sources and compose the target's toctree without overwriting existing authored pages.
 Inspect `docs/api/modules.rst` and generated module directives to ensure they cover the intended API.
 The shipped index expects that file.
-The `uv:doc` script runs `uv run --group docs sphinx-build -n -W -b html docs build/api-docs`.
+The `uv:doc` script runs `sh .harness/run-tool.sh uv-docs sphinx-build -n -W -b html docs build/api-docs`.
 `-n` reports unresolved references and `-W` fails on warnings.
 Fix reported docstrings, imports, or references and rerun generation.
 The generated HTML belongs in ignored build output; generated source ownership follows the target's documentation convention.
@@ -141,6 +143,7 @@ The generated HTML belongs in ignored build output; generated source ownership f
 The GitHub catalog `ci/github/uv.yaml` and GitLab catalog `ci/gitlab/uv.gitlab-ci.yaml` run the same two checks in one job against the project root.
 Before adopting catalog action or image versions, check their official releases against the target's Python baseline and CI policy.
 Keep compatible target pins.
+Copy `tooling/run-tool.sh` to `.harness/run-tool.sh` when updating an existing profile.
 A working-directory adjustment is required when the project is not at the repository root.
 Set the job's working directory instead of changing the commands.
 The GitLab job declares `stage: validate`.

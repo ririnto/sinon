@@ -322,6 +322,9 @@ const addNativeConfigurations = async (
   root: string,
   profile: BaselineProfile
 ): Promise<void> => {
+  if (["go", "shell", "uv", "node", "frontend", "react"].includes(profile)) {
+    sources.set(".harness/run-tool.sh", await readSource("run-tool.sh"));
+  }
   if (profile !== "rust" && profile !== "shell") {
     return;
   }

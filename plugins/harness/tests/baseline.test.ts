@@ -728,7 +728,11 @@ describe("fresh-root baseline", () => {
       );
       check(preparation.status).toBe(0);
       if (typescriptProfile === "node") {
-        const build = await fixture.run("pnpm", ["exec", "tsc"], options);
+        const build = await fixture.run(
+          "sh",
+          [".harness/run-tool.sh", "pnpm", "tsc"],
+          options
+        );
         check(
           build.status,
           build.stdout.toString() + build.stderr.toString()
@@ -808,10 +812,7 @@ describe("fresh-root baseline", () => {
 
 describe("Maven and Go hook entrypoints", () => {
   const goTaskCalls = ["lint", "format", "nilaway", "test"]
-    .map(
-      (task) =>
-        `go tool -modfile=go.mod github.com/go-task/task/v3/cmd/task ${task}`
-    )
+    .map((task) => `task ${task}`)
     .join("\n");
   test.concurrent.for(
     (
@@ -885,14 +886,14 @@ describe("Maven and Go hook entrypoints", () => {
       check(git("remote", "add", "origin", remote).status).toBe(0);
       await configureBaseline(directory, profile, "eligible");
       await mkdir(path.join(directory, ".bin"));
-      const stubs = profile === "maven" ? ["mvnw"] : ["go"];
+      const stubs = profile === "maven" ? ["mvnw"] : ["go", "task"];
       await waitForFixtureTasks(
         stubs.map(async (name) => {
           await writeFile(
             path.join(directory, name === "mvnw" ? name : `.bin/${name}`),
             name === "go"
               ? `#!/usr/bin/env sh\nif [ "$1" = env ]; then\n  echo off\nelse\n  printf 'go %s\\n' "$*" >> '${path.join(directory, "native-calls.txt")}'\nfi\n`
-              : `#!/usr/bin/env sh\nprintf 'mvnw %s\\n' "$*" >> '${path.join(directory, "native-calls.txt")}'\n`,
+              : `#!/usr/bin/env sh\nprintf '${name} %s\\n' "$*" >> '${path.join(directory, "native-calls.txt")}'\n`,
             { mode: 0o755 }
           );
         })
