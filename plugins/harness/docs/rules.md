@@ -182,6 +182,8 @@ Preserve optional groups, selected matches, flags, Unicode, offsets, iteration, 
 Exclude third-party, vendored, and generated code from this convention's migration scope.
 
 Document public contracts in English using the language's documentation syntax.
+Put each documentation comment sentence on its own source line when possible.
+Keep documentation comment rules in the source language's linter.
 Explain behavior and meaningful parameter, return, error, and link details where they help callers.
 Do not add comments that merely repeat a trivial declaration's name or type.
 Keep function bodies free of blank lines.
@@ -229,15 +231,26 @@ For a single Boolean condition in Kotlin, prefer a subject-taking `when (conditi
 Put Markdown document titles in a body H1 and omit the frontmatter `title` field.
 When a document cannot carry a body H1, keep its frontmatter `title` as its only title.
 
-Put each complete Markdown sentence on its own source line.
+Put each complete Markdown sentence on its own source line, including in tables.
+Use one sentence per list item.
 Do not join separate sentences with semicolons or substitute punctuation.
 Keep conditions with the actions they qualify.
 Preserve code, metadata, URLs, and exact quotations.
-Keep each table cell to one sentence and use separate rows for independent requirements.
+Put each additional sentence for a table cell in a continuation row with the preceding cells empty.
+Use separate rows for independent requirements.
+Use continuation rows in place of `<br>` between sentences.
+
+| Behavior | Evidence |
+| --- | --- |
+| File selection | The command lists each selected path once. |
+| | The check verifies stable ordering. |
+
 Avoid em dashes in authored prose.
 Use skill names instead of relative links to another `SKILL.md` file.
 The Micromark checks report supported prose and destination patterns without rewriting text, resolving files, or invoking skills.
 Do not reflow prose to a fixed column width.
+Scope formatters and linters to files in their own language.
+Run Markdown prose checks through Markdown tooling.
 
 ## YAML Authoring
 

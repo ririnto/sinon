@@ -29,6 +29,7 @@ Document fields when their meaning or constraints are not evident from the decla
 Describe parameters, results, errors, and links when they clarify the contract.
 Follow the target's documentation language and state the contract, constraints, or reason.
 Keep documentation at declaration level instead of placing explanatory comments inside method bodies.
+Put each Javadoc sentence on its own source line when possible.
 
 ## Structure
 
