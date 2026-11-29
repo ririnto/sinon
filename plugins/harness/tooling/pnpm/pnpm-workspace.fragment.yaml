@@ -5,7 +5,7 @@ catalog:
   "@tsconfig/node24": ^24.0.6
   "@tsconfig/react-native": ^3.0.10
   "@tsconfig/vite-react": ^8.1.2
-  "@types/node": ^24.19.2
+  "@types/node": ^24.19.4
   "@vue/tsconfig": ^0.9.1
   eslint-plugin-react-hooks: ^7.1.1
   husky: ^9.1.7
@@ -17,4 +17,4 @@ catalog:
   oxlint: ^1.95.0
   oxlint-tsgolint: ^7.0.2008
   ultracite: ^8.3.1
-  vitest: ^5.1.1
+  vitest: ^5.1.2
