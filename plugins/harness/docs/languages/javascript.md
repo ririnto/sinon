@@ -22,6 +22,7 @@ Do not add a type tag when the JavaScript syntax already expresses the type thro
 Keep JSDoc type annotations that tools use to check JavaScript.
 Use multiline JSDoc in maintained source and code samples.
 Put the opening `/**` and closing `*/` delimiters on separate lines.
+Put each JSDoc sentence on its own source line when possible.
 
 ## Bindings And Control Flow
 

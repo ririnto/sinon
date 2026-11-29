@@ -83,6 +83,7 @@ Use doc-comment examples for non-trivial APIs.
 Verify them through the target's documentation-test gate.
 Keep module-level `//!` prose to one short paragraph.
 Rustdoc syntax owns the format.
+Put each doc comment sentence on its own source line when possible.
 Do not import Javadoc conventions.
 
 ## Unsafe And Recursion

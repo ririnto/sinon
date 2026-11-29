@@ -55,6 +55,7 @@ Include parameter semantics, return behavior, and raised errors when those detai
 Do not add boilerplate to trivial declarations merely to satisfy a missing-docstring rule.
 Use multiline docstrings, including one-sentence docstrings.
 Put opening and closing triple quotes on separate lines.
+Put each docstring sentence on its own source line when possible.
 One short paragraph states the contract.
 Add parameters and return descriptions only when they clarify semantics.
 Do not restate the type hints in prose.

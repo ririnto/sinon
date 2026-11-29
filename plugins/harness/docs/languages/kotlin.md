@@ -72,6 +72,7 @@ Describe parameters, results, errors, and links when they clarify the contract.
 Write KDoc in English with multiple lines.
 Put the opening `/**` and closing `*/` delimiters on separate lines, including for one-sentence KDoc.
 Write meaningful English sentences on lines beginning with `*`.
+Put each KDoc sentence on its own source line when possible.
 Use ASCII tree markers in KDoc instead of Unicode box-drawing characters.
 The `harness:multiline-kdoc` rule reports the first box-drawing character on each KDoc line without an automatic fix.
 Concise KDoc states the contract, not a restatement of the name.

@@ -58,6 +58,7 @@ Start a declaration's doc comment with its name.
 Package comments state the package's single responsibility.
 Comments stay grammatical English prose with no restatement of the signature.
 Go doc syntax owns the format.
+Put each sentence in a Go doc comment on its own source line when possible.
 Do not force Kotlin KDoc or Javadoc tags onto it.
 
 ## Testing

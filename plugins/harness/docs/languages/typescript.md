@@ -21,7 +21,18 @@ Comments on exported functions, type aliases, other variables, and selected publ
 For a locally declared identifier exported through a list, default export, or export assignment, the configured check accepts documentation on either the declaration or the export.
 External re-exports inherit documentation from their originating declarations.
 The check does not inspect non-identifier default or assignment expressions, so review their public contracts manually.
-Write TSDoc in English in the multiline form: an opening `/**` line, meaningful English sentences on lines that begin with an asterisk, and a closing `*/` line.
+Write TSDoc in English using the multiline form.
+Put the opening `/**` and closing `*/` delimiters on separate lines.
+Put each TSDoc sentence on its own source line beginning with `*` when possible.
+
+```ts
+/**
+ * Reports whether rendering should reduce prefetching.
+ * A null value leaves the configured prefetch limit in effect.
+ */
+export type PressureSignal = (() => boolean) | null
+```
+
 Concise TSDoc states the contract, not a restatement of the name.
 Add `@param` only when it clarifies a constraint, unit, nullability, or other meaning beyond the identifier and type.
 Add `@return` only when it clarifies result meaning, constraints, units, or nullability beyond the signature.
