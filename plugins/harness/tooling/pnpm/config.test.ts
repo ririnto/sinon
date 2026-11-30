@@ -270,6 +270,19 @@ describe("pnpm profile configuration", () => {
     );
   });
 
+  test("pnpm profile declares the shared box-drawing setting", async () => {
+    const parseConfiguration: (text: string) => {
+      config: Record<string, unknown>;
+    } = JSON.parse;
+    const { config } = parseConfiguration(
+      await readFile(
+        path.join(profileDirectory, ".markdownlint-cli2.jsonc"),
+        "utf-8"
+      )
+    );
+    expect(config["docs/no-box-drawing"]).toBe(true);
+  });
+
   test.each([
     path.resolve(profileDirectory, "../../../..", ".markdownlint-cli2.jsonc"),
     path.join(profileDirectory, ".markdownlint-cli2.jsonc")
