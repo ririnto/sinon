@@ -38,9 +38,40 @@ The second exits 1 and reports `docs/prose-format` on line 3.
 Run your repository's regular Markdown check before replacing an existing rule with the same ID.
 In Sinon, run `pnpm check:test:unit rules/markdownlint-cli2.test.ts` for the copied-source probe.
 
+## Character rules
+
+Copy the files for each rule you adopt into your repository's `rules/` directory.
+
+| Rule | Files |
+| --- | --- |
+| `docs/no-box-drawing` | [Rule](../rules/no-box-drawing.ts), [test](../rules/no-box-drawing.test.ts), and [license](../rules/no-box-drawing.LICENSE) |
+| `docs/no-em-dash` | [Rule](../rules/no-em-dash.ts), [prose helper](../rules/markdown-prose.ts), [test](../rules/no-em-dash.test.ts), and [license](../rules/no-em-dash.LICENSE) |
+
+Merge these entries into `.markdownlint-cli2.jsonc` for both rules.
+
+```json
+{
+  "config": {
+    "docs/no-box-drawing": true,
+    "docs/no-em-dash": true
+  },
+  "customRules": ["rules/no-box-drawing.ts", "rules/no-em-dash.ts"]
+}
+```
+
+For U+2500 through U+257F diagnostics and fixtures, see the [box-drawing guide](no-box-drawing.md).
+`docs/no-em-dash` reports U+2014 in paragraphs, list items, and GitHub alerts.
+It skips headings, literal quotations, ordinary block quotes, Markdown code spans and blocks, links and images, frontmatter, license files, and documents marked as generated.
+It checks the contents of inline HTML `<code>` as prose.
+
+Run your repository's Markdown check and use Vitest to run the copied tests.
+
+```sh
+pnpm exec vitest run rules/no-box-drawing.test.ts rules/no-em-dash.test.ts
+```
+
 ## Other Markdown checks
 
-Follow the [box-drawing guide](no-box-drawing.md) for the local source and configuration.
 Keep `markdownlint-rule-relative-links` for path and heading resolution.
 Keep skill link and frontmatter rules tied to the repository's package layout.
 The [Harness pnpm profile](../plugins/harness/docs/tools/pnpm.md) describes its authored-prose and table rules.
