@@ -274,13 +274,14 @@ describe("pnpm profile configuration", () => {
     const parseConfiguration: (text: string) => {
       config: Record<string, unknown>;
     } = JSON.parse;
-    const { config } = parseConfiguration(
-      await readFile(
-        path.join(profileDirectory, ".markdownlint-cli2.jsonc"),
-        "utf-8"
-      )
-    );
-    expect(config["docs/no-box-drawing"]).toBe(true);
+    expect(
+      parseConfiguration(
+        await readFile(
+          path.join(profileDirectory, ".markdownlint-cli2.jsonc"),
+          "utf-8"
+        )
+      ).config["docs/no-box-drawing"]
+    ).toBe(true);
   });
 
   test.each([
