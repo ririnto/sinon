@@ -34,7 +34,7 @@ const runMarkdownlint = (directory: string, ...files: string[]) => {
   return { output: result.stderr + result.stdout, status: result.status };
 };
 
-test("root Markdownlint entry points load canonical rules and preserve scope", async () => {
+test("root Markdownlint checks character rules and preserves skill-link scope", async () => {
   const directory = await mkdtemp(
     path.join(tmpdir(), "sinon-root-markdownlint-")
   );
@@ -96,7 +96,7 @@ test("root Markdownlint entry points load canonical rules and preserve scope", a
       ),
       writeFile(
         path.join(otherDirectory, "scoped.md"),
-        "# Other plugin\n\nAn em dash \u2014 and a [skill](../skills/example/SKILL.md).\n"
+        "# Other plugin\n\nRead the guide \u2014 then check [the skill](../skills/example/SKILL.md).\n"
       )
     ]);
     const generalRules = runMarkdownlint(directory, "plugins/harness/rules.md");
@@ -113,6 +113,17 @@ test("root Markdownlint entry points load canonical rules and preserve scope", a
     expect(harnessScope.output).toContain("docs/no-em-dash");
     expect(harnessScope.output).toContain("docs/no-relative-skill-links");
     await rm(path.join(harnessDirectory, "scoped.md"));
+    const otherScope = runMarkdownlint(
+      directory,
+      "plugins/spec-driven-development/scoped.md"
+    );
+    expect(otherScope.status, otherScope.output).toBe(1);
+    expect(otherScope.output).toContain("docs/no-em-dash");
+    expect(otherScope.output).not.toContain("docs/no-relative-skill-links");
+    await writeFile(
+      path.join(otherDirectory, "scoped.md"),
+      "# Other plugin\n\nRead the guide, then check [the skill](../skills/example/SKILL.md).\n"
+    );
     const skillDirectory = path.join(otherDirectory, "skills/example");
     const fixtureDirectory = path.join(
       directory,
@@ -129,13 +140,13 @@ test("root Markdownlint entry points load canonical rules and preserve scope", a
       writeFile(skillFile, metadata),
       writeFile(path.join(fixtureDirectory, "SKILL.md"), "# Local fixture\n")
     ]);
-    const otherScope = runMarkdownlint(
+    const valid = runMarkdownlint(
       directory,
       "plugins/spec-driven-development/scoped.md",
       "fixtures/plugins/vendor/skills/example/SKILL.md",
       path.relative(directory, skillFile)
     );
-    expect(otherScope.status, otherScope.output).toBe(0);
+    expect(valid.status, valid.output).toBe(0);
     await waitForFixtureTasks(
       Object.entries({
         duplicate: metadata.replace(
@@ -200,20 +211,20 @@ test("a copied local box drawing rule preserves its diagnostics through CLI2", a
   try {
     await waitForFixtureTasks([
       cp(
-        path.join(
-          repositoryRoot,
-          "plugins/harness/tooling/pnpm/rules/no-box-drawing.ts"
-        ),
+        path.join(repositoryRoot, "rules/no-box-drawing.ts"),
         path.join(directory, "no-box-drawing.ts")
       ),
       writeFile(
         path.join(directory, ".markdownlint-cli2.jsonc"),
-        JSON.stringify({ customRules: ["no-box-drawing.ts"] })
+        JSON.stringify({
+          config: { "docs/no-box-drawing": true },
+          customRules: ["no-box-drawing.ts"]
+        })
       ),
       writeFile(path.join(directory, "boxes.md"), boxes),
       writeFile(
         path.join(directory, "valid.md"),
-        "# Valid\n\nASCII +-- | \u24FF \u2580\n"
+        "# Valid\n\n```text\n+-- root\n|   child\n```\n\nAdjacent characters \u24FF \u2580.\n"
       )
     ]);
     const valid = runMarkdownlint(directory, "valid.md");
