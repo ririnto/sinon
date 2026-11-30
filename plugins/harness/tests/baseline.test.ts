@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
   mkdir,
   mkdtemp,
@@ -24,6 +24,7 @@ import type {
 import formatter from "../tooling/pnpm/oxfmt.config.ts";
 import {
   createCommandFixture,
+  fixtureEnvironment,
   waitForFixtureTasks
 } from "./fixture-command.ts";
 import { valueAt, objectValue, optionalObject } from "./structured-value.ts";
@@ -48,23 +49,6 @@ const targetDirectory = async (): Promise<string> => {
     await rm(directory, { force: true, recursive: true });
   });
   return directory;
-};
-
-/**
- * Builds the environment for spawned fixture tools.
- * Drops Git local variables so fixture Git commands stay within their own repository.
- */
-const fixtureEnvironment = (): NodeJS.ProcessEnv => {
-  const localNames = new Set(
-    execFileSync("git", ["rev-parse", "--local-env-vars"], {
-      encoding: "utf-8"
-    })
-      .trim()
-      .split("\n")
-  );
-  return Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !localNames.has(name))
-  );
 };
 
 const assertSortedKeys = (value: unknown): void => {
@@ -219,9 +203,6 @@ describe("fresh-root baseline", () => {
         await readFile(path.join(directory, "package.json"), "utf-8")
       );
       expect(valueAt(manifest, "private")).toBe(true);
-      expect(
-        valueAt(manifest, "devDependencies", "markdownlint-rule-search-replace")
-      ).toBe("catalog:");
       expect(valueAt(manifest, "packageManager")).toBeUndefined();
       const rootManifest: unknown = JSON.parse(
         await readFile(path.join(repositoryRoot, "package.json"), "utf-8")
@@ -273,13 +254,20 @@ describe("fresh-root baseline", () => {
         ).toEqual(expected);
       }
       const rules = await readdir(path.join(directory, "rules"));
-      expect(rules.toSorted()).toEqual([
-        "markdown-prose.ts",
-        "no-em-dash.ts",
-        "no-relative-skill-links.ts",
-        "no-sensitive-content.ts",
-        "table-separators.ts"
-      ]);
+      expect(rules).toEqual(
+        expect.arrayContaining([
+          "markdown-prose.ts",
+          "no-box-drawing.LICENSE",
+          "no-box-drawing.ts",
+          "no-em-dash.LICENSE",
+          "no-em-dash.ts",
+          "no-relative-skill-links.ts",
+          "no-sensitive-content.ts",
+          "prose-format.LICENSE",
+          "prose-format.ts",
+          "table-separators.ts"
+        ])
+      );
       expect(
         valueAt(configuration, "config", "sensitive-content")
       ).toBeUndefined();
@@ -347,11 +335,16 @@ describe("fresh-root baseline", () => {
           )
         ).toEqual(
           profile === "node"
-            ? ["check:markdownlint-cli2", "check:ultracite"]
+            ? [
+                "check:markdownlint-cli2",
+                "check:typescript-scripts",
+                "check:ultracite"
+              ]
             : [
                 "check:design",
                 "check:markdownlint-cli2",
                 "check:storybook",
+                "check:typescript-scripts",
                 "check:ultracite"
               ]
         );

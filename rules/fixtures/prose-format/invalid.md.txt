@@ -8,3 +8,9 @@ Read the guide; it has instructions.
 
 Close the file. Save the output
 ---
+
+| One. Two. | Label |
+| --- | --- |
+| First sentence. | Second sentence. Third sentence. |
+
+Save the output; close the window.

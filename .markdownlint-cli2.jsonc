@@ -4,6 +4,7 @@
     "code-block-style": {
       "style": "fenced"
     },
+    "docs/no-box-drawing": true,
     "docs/no-em-dash": {
       "paths": ["plugins/harness/"]
     },
@@ -20,23 +21,12 @@
       "allowed_elements": ["details", "summary", "kbd", "img", "code"],
       "table_allowed_elements": ["br"]
     },
-    "search-replace": {
-      "rules": [
-        {
-          "message": "Use ASCII tree markers such as +-- and | instead.",
-          "name": "no-box-drawing",
-          "replace": null,
-          "searchPattern": "/(?<![\\u2500-\\u257F][^\\n]*)[\\u2500-\\u257F]/gu",
-          "searchScope": "all"
-        }
-      ]
-    },
     "table-column-style": {
       "style": "compact"
     }
   },
   "customRules": [
-    "markdownlint-rule-search-replace",
+    "plugins/harness/tooling/pnpm/rules/no-box-drawing.ts",
     "rules/no-em-dash.ts",
     "rules/no-relative-skill-links.ts",
     "rules/skill-frontmatter.ts",

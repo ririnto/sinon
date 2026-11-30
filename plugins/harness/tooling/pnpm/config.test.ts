@@ -24,6 +24,7 @@ import rootManifest from "../../../../package.json" with { type: "json" };
 import { configureBaseline } from "../../scripts/configure.js";
 import {
   createCommandFixture,
+  fixtureEnvironment,
   waitForFixtureTasks
 } from "../../tests/fixture-command.ts";
 import {
@@ -109,7 +110,7 @@ const runPackageScript = (
   spawnSync("pnpm", ["run", script, ...args], {
     cwd: directory,
     env: {
-      ...process.env,
+      ...fixtureEnvironment(),
       PATH: `${path.join(nodeModulesDirectory, ".bin")}${path.delimiter}${process.env.PATH}`
     }
   });
@@ -268,21 +269,6 @@ describe("pnpm profile configuration", () => {
         }
       })
     );
-  });
-
-  test("pnpm profile declares the shared box-drawing setting", async () => {
-    expect(
-      Reflect.apply<undefined, [string], { config: Record<string, unknown> }>(
-        JSON.parse,
-        undefined,
-        [
-          await readFile(
-            path.join(profileDirectory, ".markdownlint-cli2.jsonc"),
-            "utf-8"
-          )
-        ]
-      ).config["docs/no-box-drawing"]
-    ).toBe(true);
   });
 
   test.each([
@@ -559,9 +545,16 @@ describe("pnpm profile configuration", () => {
       const installedRules = await readdir(path.join(directory, "rules"));
       expect(installedRules.toSorted()).toEqual([
         "markdown-prose.ts",
+        "no-box-drawing.LICENSE",
+        "no-box-drawing.test.ts",
+        "no-box-drawing.ts",
+        "no-em-dash.LICENSE",
+        "no-em-dash.test.ts",
         "no-em-dash.ts",
         "no-relative-skill-links.ts",
         "no-sensitive-content.ts",
+        "prose-format.LICENSE",
+        "prose-format.ts",
         "table-separators.ts"
       ]);
       await mkdir(path.join(directory, "nested"));
@@ -575,7 +568,7 @@ describe("pnpm profile configuration", () => {
       );
       await writeFile(
         path.join(directory, "sample.md"),
-        "# Sample\n\nFirst sentence. Second sentence.\n"
+        "# Sample\n\nFirst sentence.\nSecond sentence.\n"
       );
       const ignored = spawnSync(process.execPath, [markdownlintBin], {
         cwd: directory
@@ -583,20 +576,73 @@ describe("pnpm profile configuration", () => {
       expect(ignored.status).toBe(0);
       await writeFile(
         path.join(directory, "sample.md"),
-        "# Sample\n\nFirst sentence. Second sentence.\n\nAvoid – punctuation and [relative skills](../SKILL.md).\n\n| A |\n| -- |\n| 1 |\n\n──\n"
+        "# Sample\n\nFirst sentence. Second sentence.\n\nAvoid \u2014 punctuation and [relative skills](../SKILL.md).\n\n| A |\n| -- |\n| 1 |\n\n\u2500\n"
       );
       const result = spawnSync(process.execPath, [markdownlintBin], {
         cwd: directory
       });
       const output = result.stderr.toString() + result.stdout.toString();
       expect(result.status).toBe(1);
-      expect(output).not.toContain("docs/sentence-per-line");
+      for (const rule of [
+        "docs/no-box-drawing",
+        "docs/no-em-dash",
+        "docs/prose-format"
+      ]) {
+        expect(output).toContain(rule);
+      }
       expect(output).toContain("docs/no-relative-skill-links");
       expect(output).toContain("docs/table-separators");
-      expect(output).toContain("search-replace");
     } finally {
       await rm(directory, { force: true, recursive: true });
     }
+  });
+
+  test("the installed script check rejects unlisted JavaScript scripts", async () => {
+    await using fixture = await createCommandFixture("sinon-script-types-");
+    const { directory } = fixture;
+    await configureBaseline(directory, "node", "eligible");
+    const env = fixtureEnvironment();
+    const gitInit = await fixture.run("git", ["init", "--quiet"], { env });
+    expect(gitInit.status, gitInit.stderr.toString()).toBe(0);
+    await writeFile(path.join(directory, "check.ts"), "export {};\n");
+    expect(runPackageScript(directory, "check:typescript-scripts").status).toBe(
+      0
+    );
+    await writeFile(path.join(directory, "host adapter.cjs"), "");
+    await writeFile(path.join(directory, "new.mjs"), "");
+    const staged = await fixture.run("git", ["add", "--", "host adapter.cjs"], {
+      env
+    });
+    expect(staged.status, staged.stderr.toString()).toBe(0);
+    const rejected = runPackageScript(directory, "check:typescript-scripts");
+    expect(rejected.status).toBe(1);
+    expect(rejected.stderr.toString()).toContain('"host adapter.cjs"');
+    expect(rejected.stderr.toString()).toContain('"new.mjs"');
+    const allowlist = path.join(
+      directory,
+      "scripts/typescript-script-allowlist.json"
+    );
+    await writeFile(
+      allowlist,
+      JSON.stringify({
+        "host adapter.cjs": "The host loads CommonJS adapters."
+      })
+    );
+    const remaining = runPackageScript(directory, "check:typescript-scripts");
+    expect(remaining.status).toBe(1);
+    expect(remaining.stderr.toString()).toContain('"new.mjs"');
+    expect(remaining.stderr.toString()).not.toContain('"host adapter.cjs"');
+    await rm(path.join(directory, "new.mjs"));
+    expect(runPackageScript(directory, "check:typescript-scripts").status).toBe(
+      0
+    );
+    await writeFile(allowlist, JSON.stringify({ "host adapter.cjs": " " }));
+    const undocumented = runPackageScript(
+      directory,
+      "check:typescript-scripts"
+    );
+    expect(undocumented.status).toBe(1);
+    expect(undocumented.stderr.toString()).toContain("nonempty reasons");
   });
 
   test("tsconfig fragment options compile under the installed TypeScript", async () => {

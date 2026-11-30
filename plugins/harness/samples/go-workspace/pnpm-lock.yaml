@@ -182,9 +182,6 @@ catalogs:
     markdownlint-cli2:
       specifier: ^0.24.2
       version: 0.24.2
-    markdownlint-rule-search-replace:
-      specifier: ^1.2.0
-      version: 1.2.0
     npm-run-all2:
       specifier: ^9.1.0
       version: 9.1.0
@@ -202,9 +199,6 @@ importers:
       markdownlint-cli2:
         specifier: 'catalog:'
         version: 0.24.2
-      markdownlint-rule-search-replace:
-        specifier: 'catalog:'
-        version: 1.2.0
       npm-run-all2:
         specifier: 'catalog:'
         version: 9.1.0
@@ -396,18 +390,6 @@ packages:
     resolution: {integrity: sha512-bgxzhJkgR7t2puRgePHZYVqKzC90etPzxOC+9ZNATjAVJB2zs7EAolfF1inVsrkgYN+ykVIHIxk0WypG2VVLZA==}
     engines: {node: '>=22'}
     hasBin: true
-
-  markdownlint-micromark@0.1.2:
-    resolution: {integrity: sha512-jRxlQg8KpOfM2IbCL9RXM8ZiYWz2rv6DlZAnGv8ASJQpUh6byTBnEsbuMZ6T2/uIgntyf7SKg/mEaEBo1164fQ==}
-    engines: {node: '>=14.18.0'}
-
-  markdownlint-rule-helpers@0.21.0:
-    resolution: {integrity: sha512-27WM6H76t79EZjEl3jSabV0ZzXsC5QaSslI/5N1XuXV0mJRA6i3BPMGFrtZUbhlCNgtY6oC9h5JhtpDMv95tKg==}
-    engines: {node: '>=16'}
-
-  markdownlint-rule-search-replace@1.2.0:
-    resolution: {integrity: sha512-l2eeVjb0ijxO+dO1ZrODcht+qnJ0VuiAAdBx1J8oa2kAugXl3NhxAGjfNuTfEJae5OQbdSGT+NjMczyzBXvWMA==}
-    engines: {node: '>=16'}
 
   markdownlint@0.42.2:
     resolution: {integrity: sha512-IhlUBVT+kHBX+u3EjEsQdFB4q0Rl0Hx+JsGsvVkonNut1/n8Kv8yXzwk0pazC9uF35JlwMZ+LxV4CQ9YNAbG8w==}
@@ -776,16 +758,6 @@ snapshots:
       smol-toml: 1.9.1
     transitivePeerDependencies:
       - supports-color
-
-  markdownlint-micromark@0.1.2: {}
-
-  markdownlint-rule-helpers@0.21.0:
-    dependencies:
-      markdownlint-micromark: 0.1.2
-
-  markdownlint-rule-search-replace@1.2.0:
-    dependencies:
-      markdownlint-rule-helpers: 0.21.0
 
   markdownlint@0.42.2:
     dependencies:

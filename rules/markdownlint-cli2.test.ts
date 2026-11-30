@@ -39,6 +39,8 @@ test("root Markdownlint entry points load canonical rules and preserve scope", a
     path.join(tmpdir(), "sinon-root-markdownlint-")
   );
   try {
+    const harnessDirectory = path.join(directory, "plugins/harness");
+    await mkdir(harnessDirectory, { recursive: true });
     await waitForFixtureTasks([
       cp(
         path.join(repositoryRoot, ".markdownlint-cli2.jsonc"),
@@ -57,6 +59,11 @@ test("root Markdownlint entry points load canonical rules and preserve scope", a
         path.join(repositoryRoot, "rules"),
         path.join(directory, "rules"),
         "dir"
+      ),
+      symlink(
+        path.join(repositoryRoot, "plugins/harness/tooling"),
+        path.join(harnessDirectory, "tooling"),
+        "dir"
       )
     ]);
     await writeFile(
@@ -73,15 +80,11 @@ test("root Markdownlint entry points load canonical rules and preserve scope", a
       rm(path.join(directory, "ignored.local.md")),
       rm(path.join(directory, "included.md"))
     ]);
-    const harnessDirectory = path.join(directory, "plugins/harness");
     const otherDirectory = path.join(
       directory,
       "plugins/spec-driven-development"
     );
-    await waitForFixtureTasks([
-      mkdir(harnessDirectory, { recursive: true }),
-      mkdir(otherDirectory, { recursive: true })
-    ]);
+    await mkdir(otherDirectory, { recursive: true });
     await waitForFixtureTasks([
       writeFile(
         path.join(harnessDirectory, "rules.md"),
@@ -98,7 +101,7 @@ test("root Markdownlint entry points load canonical rules and preserve scope", a
     ]);
     const generalRules = runMarkdownlint(directory, "plugins/harness/rules.md");
     expect(generalRules.status).toBe(1);
-    for (const rule of ["search-replace", "docs/table-separators"]) {
+    for (const rule of ["docs/no-box-drawing", "docs/table-separators"]) {
       expect(generalRules.output).toContain(rule);
     }
     await rm(path.join(harnessDirectory, "rules.md"));
@@ -178,9 +181,6 @@ const boxes = [
   "<!-- markdownlint-disable-next-line docs/no-box-drawing -->",
   "\u2500",
   "",
-  "<!-- markdownlint-disable-next-line search-replace -->",
-  "\u257F",
-  "",
   "```text",
   ...Array.from({ length: 128 }, (_, index) =>
     String.fromCodePoint(0x25_00 + index)
@@ -191,63 +191,19 @@ const boxes = [
 ].join("\r\n");
 
 const rangeLocations = Array.from({ length: 128 }, (_, index) => [
-  index + 23,
+  index + 20,
   1
 ]);
-
-test("upstream box drawing configuration preserves Unicode coverage, columns and no fixes", async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-upstream-boxes-"));
-  try {
-    await waitForFixtureTasks([
-      cp(
-        path.join(repositoryRoot, ".markdownlint-cli2.jsonc"),
-        path.join(directory, ".markdownlint-cli2.jsonc")
-      ),
-      cp(
-        path.join(repositoryRoot, ".gitignore"),
-        path.join(directory, ".gitignore")
-      ),
-      symlink(
-        path.join(repositoryRoot, "rules"),
-        path.join(directory, "rules"),
-        "dir"
-      ),
-      symlink(
-        path.join(repositoryRoot, "node_modules"),
-        path.join(directory, "node_modules"),
-        "dir"
-      ),
-      writeFile(path.join(directory, "boxes.md"), boxes)
-    ]);
-    const result = runMarkdownlint(directory, "--fix", "boxes.md");
-    expect(result.status, result.output).toBe(1);
-    const diagnostics = result.output
-      .split("\n")
-      .filter((line) => line.startsWith("boxes.md:"));
-    expect(
-      diagnostics.map((line) => line.split(" error search-replace ")[0])
-    ).toEqual(
-      [[3, 6], [5, 2], [9, 10], [17, 1], ...rangeLocations].map(
-        ([line, column]) => `boxes.md:${line}:${column}`
-      )
-    );
-    expect(diagnostics[0]).toBe(
-      "boxes.md:3:6 error search-replace Custom rule [no-box-drawing: Use ASCII tree markers such as +-- and | instead.] [Context: \"column: 6 text:'\u2500'\"]"
-    );
-    expect(await readFile(path.join(directory, "boxes.md"), "utf-8")).toBe(
-      boxes
-    );
-  } finally {
-    await rm(directory, { force: true, recursive: true });
-  }
-}, 30_000);
 
 test("a copied local box drawing rule preserves its diagnostics through CLI2", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "sinon-copied-boxes-"));
   try {
     await waitForFixtureTasks([
       cp(
-        path.join(repositoryRoot, "rules/no-box-drawing.ts"),
+        path.join(
+          repositoryRoot,
+          "plugins/harness/tooling/pnpm/rules/no-box-drawing.ts"
+        ),
         path.join(directory, "no-box-drawing.ts")
       ),
       writeFile(
@@ -270,15 +226,9 @@ test("a copied local box drawing rule preserves its diagnostics through CLI2", a
     expect(
       diagnostics.map((line) => line.split(" error docs/no-box-drawing ")[0])
     ).toEqual(
-      [
-        [3, 6],
-        [5, 2],
-        [7, 9],
-        [9, 10],
-        [12, 8],
-        [20, 1],
-        ...rangeLocations
-      ].map(([line, column]) => `boxes.md:${line}:${column}`)
+      [[3, 6], [5, 2], [7, 9], [9, 10], [12, 8], ...rangeLocations].map(
+        ([line, column]) => `boxes.md:${line}:${column}`
+      )
     );
     expect(diagnostics[0]).toBe(
       'boxes.md:3:6 error docs/no-box-drawing Unicode box drawing characters are not allowed in Markdown [Use ASCII tree markers such as +-- and | instead.] [Context: "\u{1F600} \u2500\u2501 and \u257F"]'
@@ -296,7 +246,10 @@ test("the copied prose rule reports sentence and clause joins without fixing the
   try {
     await waitForFixtureTasks([
       cp(
-        path.join(repositoryRoot, "rules/prose-format.ts"),
+        path.join(
+          repositoryRoot,
+          "plugins/harness/tooling/pnpm/rules/prose-format.ts"
+        ),
         path.join(directory, "prose-format.ts")
       ),
       writeFile(
@@ -325,9 +278,9 @@ test("the copied prose rule reports sentence and clause joins without fixing the
         .split("\n")
         .filter((line) => line.startsWith("invalid.md:"))
     ).toEqual(
-      [1, 3, 5, 7, 9].map(
+      [1, 3, 5, 7, 9, 12, 14, 16].map(
         (line) =>
-          `invalid.md:${line} error docs/prose-format Prose sentences must be separated by source lines [${line === 7 ? "Do not join prose with semicolons." : "Put each sentence on its own source line."}]`
+          `invalid.md:${line} error docs/prose-format Prose sentences must be separated by source lines [${line === 7 || line === 16 ? "Do not join prose with semicolons." : "Put each sentence on its own source line."}]`
       )
     );
     expect(await readFile(path.join(directory, "invalid.md"), "utf-8")).toBe(

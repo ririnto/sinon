@@ -30,9 +30,6 @@ metadata:
       url:
         - https://raw.githubusercontent.com/DavidAnson/markdownlint/v0.42.0/lib/md060.mjs
         - https://raw.githubusercontent.com/DavidAnson/markdownlint/v0.42.0/doc/CustomRules.md
-    Search-replace:
-      version: 1.2.0
-      url: https://raw.githubusercontent.com/OnkarRuikar/markdownlint-rule-search-replace/main/README.md
     Relative links:
       url: https://raw.githubusercontent.com/theoludwig/markdownlint-rule-relative-links/main/README.md
     KtLint:
@@ -104,14 +101,14 @@ The adopted standards reside in lint configuration instead of duplicate guidance
 
 | Previous custom ID | Upstream comparison | Decision and distinguishing behavior | Pillars | Effective enforcement |
 | --- | --- | --- | --- | --- |
-| `docs/no-box-drawing` | Configured `markdownlint-rule-search-replace` | Replace with `search-replace` because the configured pattern preserves the first box character per line, UTF-16 ranges, code coverage, and diagnostic-only behavior. | Consistency, maintainability | `check:markdownlint-cli2` runs the configured search-replace rule in root and materialized pnpm profiles. |
+| `docs/no-box-drawing` | No built-in rule for this Unicode block | Copy the TypeScript rule for the first box character per line, including code. | Consistency, maintainability | `check:markdownlint-cli2` loads the rule in the root and materialized profiles. |
 | `docs/table-separators` | Built-in `MD060/table-column-style` | Normalize delimiter cells in authored tables and preserve generated documents and license text. | Consistency, maintainability | `check:markdownlint-cli2` runs the configured table rule in root and materialized pnpm profiles. |
 | `docs/no-em-dash` | Text-scoped search-replace and extended-ASCII restrictions | Retain because authored-prose protections permit quotations, headings, and unrelated Unicode. | Consistency, maintainability | The root config scopes this rule to `plugins/harness/`, while the materialized pnpm profile applies it without that path restriction. |
 | `docs/no-relative-skill-links` | `markdownlint-rule-relative-links` | Retain because the policy prohibits selected relative skill destinations even when those files exist. | Consistency, maintainability | The root config scopes this rule to `plugins/harness/`, while the materialized pnpm profile applies it without that path restriction. |
 
 The replacement changes the diagnostic identifier and upstream message wrapper.
 Remove the old configuration key, local implementation, and root re-export together.
-Load `markdownlint-rule-search-replace` by package name in `customRules` and retain the supplied `search-replace` settings.
+Load `rules/no-box-drawing.ts` in `customRules` and enable `docs/no-box-drawing` in `config`.
 Its negative lookbehind limits reporting to the first matching character on each line.
 A plain global character-class search would emit additional diagnostics and would not preserve the contract.
 Use `searchScope: "all"` and `replace: null` to retain code coverage without automatic edits.

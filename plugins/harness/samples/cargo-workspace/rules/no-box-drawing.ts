@@ -7,13 +7,13 @@ export default {
   description: "Unicode box drawing characters are not allowed in Markdown",
   function({ lines }, onError) {
     for (const [index, line] of lines.entries()) {
-      const match = /(?<character>[\u2500-\u257F])/u.exec(line);
-      if (match?.groups?.character !== undefined) {
+      const match = /[\u2500-\u257F]/u.exec(line);
+      if (match !== null) {
         onError({
           context: line.trim(),
           detail: "Use ASCII tree markers such as +-- and | instead.",
           lineNumber: index + 1,
-          range: [match.index + 1, match.groups.character.length]
+          range: [match.index + 1, 1]
         });
       }
     }
