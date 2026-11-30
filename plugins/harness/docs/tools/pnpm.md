@@ -46,9 +46,6 @@ metadata:
       url:
         - https://raw.githubusercontent.com/DavidAnson/markdownlint/v0.42.2/doc/Rules.md
         - https://raw.githubusercontent.com/DavidAnson/markdownlint/v0.42.2/doc/CustomRules.md
-    Search-replace rule:
-      version: 1.2.0
-      url: https://raw.githubusercontent.com/OnkarRuikar/markdownlint-rule-search-replace/main/README.md
     React lint rules:
       version: 7.1.1
       url:
@@ -197,17 +194,14 @@ Merge the canonical `.markdownlint-cli2.jsonc` from this profile into an existin
 The source schema path resolves the installed dependency from the repository root.
 When merging the configuration manually, set `$schema` to `./node_modules/markdownlint-cli2/schema/markdownlint-cli2-config-schema.json` relative to the target root.
 The baseline configurator makes that adjustment when creating the target configuration.
-The profile ships its custom Markdownlint rules under `rules/`.
-The configuration declares `docs/no-box-drawing: true` as a shared setting.
-The profile registers `markdownlint-rule-search-replace` for box-drawing diagnostics.
-Its `search-replace` rule reports the first U+2500 through U+257F character per line, including code, with its UTF-16 source column.
-The profile supplies no replacement text or automatic fix.
-Keep its dependency and catalog entry when merging the shared Markdown configuration.
+The profile registers and enables `docs/prose-format`, `docs/no-box-drawing`, and `docs/no-em-dash` in this configuration.
+`docs/prose-format` reports sentence joins in headings, paragraphs, and table cells.
+`docs/no-box-drawing` reports the first U+2500 through U+257F character per line, including code, with its UTF-16 source column.
+`docs/no-em-dash` reports em dashes in paragraphs, lists, and GitHub alerts.
+See the [Markdown rule copy guide](../../tooling/pnpm/docs/copy-markdown-rules.md) for the source files, exclusions, and verification commands.
 `docs/table-separators` requires exactly three hyphens in the delimiter row that follows a table header, allows alignment colons, and skips fenced code, data rows, licenses, and documents marked as generated.
 The shared Markdown rules recognize generated flags in frontmatter and generated-file HTML comments starting within the first five lines, including `@generated` and `Code generated` headers.
 Exclude unmarked generator output through the target’s Markdownlint ignore configuration.
-Sentence-per-line formatting remains an authoring guideline rather than an enforced Markdownlint rule.
-`docs/no-em-dash` reports em dashes in authored prose in paragraphs, list items, and GitHub alerts.
 `docs/no-relative-skill-links` reports relative `SKILL.md` destinations in authored links and reference definitions.
 Ordinary reference links and absolute URLs remain valid.
 The link rule classifies external targets from the raw destination and removes query or fragment data before comparing paths.
@@ -224,13 +218,14 @@ Copy that directory alongside the config so the `customRules` paths resolve.
 The profile-owned `ignores` entry excludes `node_modules` even when a fresh target has no `.gitignore`.
 Retain the target's existing ignore configuration when merging.
 Do not copy the root-only custom rule paths from other repositories.
-The Sinon repository root loads thin entry points from `rules/`.
-Those entry points re-export the canonical rules from `tooling/pnpm/rules/` inside this package.
+The Sinon repository loads the canonical box-drawing rule across the repository and scopes the em-dash rule to Harness content.
 Add `markdownlint-cli2` as a development dependency and `check:markdownlint-cli2` plus `fix:markdownlint-cli2` script entries through the manifest merge above.
 The `check:markdownlint-cli2` task runs the plain `markdownlint-cli2` command.
 The `fix:markdownlint-cli2` task adds `--fix`.
 The selected target runtime must support loading the profile's TypeScript custom rules natively.
 Both resolve configuration and globs from the config file.
+The `check:typescript-scripts` task runs the TypeScript script `scripts/check-typescript-scripts.ts` and reads its path allowlist.
+The profile test in `tooling/pnpm/config.test.ts` and the two copyable character-rule tests are TypeScript.
 
 ### Sensitive-Content Export
 

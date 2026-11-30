@@ -265,9 +265,6 @@ const addTypeScriptProfile = async (
   }
   const base = typescriptProfiles[typescriptProfile];
   manifest.devDependencies[base.dependency] = "catalog:";
-  if (typescriptProfile === "node") {
-    manifest.devDependencies["@types/node"] = "catalog:";
-  }
   const fragment: unknown = JSON.parse(
     await readSource("pnpm/tsconfig.fragment.json")
   );
@@ -493,6 +490,12 @@ export const configureBaseline = async (
     sources.set("Taskfile.yaml", await readSource("go/Taskfile.yaml"));
   }
   if (profile === "node" || profile === "frontend" || profile === "react") {
+    await Promise.all(
+      ["no-box-drawing.test.ts", "no-em-dash.test.ts"].map(async (file) => {
+        sources.set(`rules/${file}`, await readSource(`pnpm/rules/${file}`));
+      })
+    );
+    await addDirectory(sources, "pnpm/scripts", "scripts");
     sources.set("oxlint.config.ts", await readSource("pnpm/oxlint.config.ts"));
     sources.set("oxfmt.config.ts", await readSource("pnpm/oxfmt.config.ts"));
     await addDirectory(sources, "pnpm/plugins", "plugins");

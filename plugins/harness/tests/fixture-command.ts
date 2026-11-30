@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import type {
   ChildProcess,
   SpawnOptions,
@@ -31,6 +31,22 @@ const drainMs = 400;
 const stopGraceMs = 200;
 const closeMs = 200;
 const ownsGroup = process.platform !== "win32";
+
+/**
+ * Drops Git local variables so fixture commands stay within their own repository.
+ */
+export const fixtureEnvironment = (): NodeJS.ProcessEnv => {
+  const localNames = new Set(
+    execFileSync("git", ["rev-parse", "--local-env-vars"], {
+      encoding: "utf-8"
+    })
+      .trim()
+      .split("\n")
+  );
+  return Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !localNames.has(name))
+  );
+};
 
 /**
  * Signal the process tree of a command. A tree that is already gone is no error.

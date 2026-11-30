@@ -13,11 +13,11 @@ catalog:
   husky: ^9.1.7
   markdownlint: ^0.42.2
   markdownlint-cli2: ^0.24.2
-  markdownlint-rule-search-replace: ^1.2.0
   npm-run-all2: ^9.1.0
   oxfmt: ^0.79.0
   oxlint: ^1.94.0
   oxlint-tsgolint: ^7.0.2008
   typescript: ^7.0.2
   ultracite: ^8.3.1
+  vitest: ^5.1.2
   zod: ^4.6.7

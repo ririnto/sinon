@@ -1,9 +1,11 @@
-import type { Rule } from "markdownlint";
+import type { MicromarkToken, Rule } from "markdownlint";
 
 const proseContainers = new Set([
   "paragraph",
   "atxHeadingText",
-  "setextHeadingText"
+  "setextHeadingText",
+  "tableHeader",
+  "tableData"
 ]);
 const literalInlines = new Set([
   "codeText",
@@ -15,6 +17,28 @@ const literalInlines = new Set([
   "characterReference",
   "characterEscape"
 ]);
+
+const maskLiteral = (
+  lines: Map<number, string>,
+  literal: MicromarkToken,
+  source: readonly string[]
+): void => {
+  for (
+    let lineNumber = literal.startLine;
+    lineNumber <= literal.endLine;
+    lineNumber += 1
+  ) {
+    const line = lines.get(lineNumber) ?? source[lineNumber - 1] ?? "";
+    const start =
+      lineNumber === literal.startLine ? literal.startColumn - 1 : 0;
+    const end =
+      lineNumber === literal.endLine ? literal.endColumn - 1 : line.length;
+    lines.set(
+      lineNumber,
+      `${line.slice(0, start)}${"x".repeat(end - start)}${line.slice(end)}`
+    );
+  }
+};
 
 /**
  * Check sentence joins in Markdown prose without editing the source.
@@ -40,38 +64,23 @@ export default {
           if (child.type === "data") {
             lines.set(
               child.startLine,
-              (
-                lines.get(child.startLine) ?? params.lines[child.startLine - 1]
-              ).replace(/^\s*(?:\d+[.)]|[-+*])\s+/u, (prefix) =>
-                " ".repeat(prefix.length)
-              )
+              lines.get(child.startLine) ??
+                params.lines[child.startLine - 1] ??
+                ""
             );
           } else if (literalInlines.has(child.type)) {
-            for (
-              let lineNumber = child.startLine;
-              lineNumber <= child.endLine;
-              lineNumber += 1
-            ) {
-              const line =
-                lines.get(lineNumber) ?? params.lines[lineNumber - 1];
-              const start =
-                lineNumber === child.startLine ? child.startColumn - 1 : 0;
-              const end =
-                lineNumber === child.endLine
-                  ? child.endColumn - 1
-                  : line.length;
-              lines.set(
-                lineNumber,
-                `${line.slice(0, start)}${"x".repeat(end - start)}${line.slice(end)}`
-              );
-            }
+            maskLiteral(lines, child, params.lines);
           } else {
             for (const descendant of child.children) {
               inline.push(descendant);
             }
           }
         }
-        for (const [lineNumber, line] of lines) {
+        for (const [lineNumber, source] of lines) {
+          const line = source.slice(
+            lineNumber === token.startLine ? token.startColumn - 1 : 0,
+            lineNumber === token.endLine ? token.endColumn - 1 : undefined
+          );
           if (
             /[.!?]["')\]]*\s+(?:[A-Z][a-z]+\s+[a-z]|[A-Z][a-z]+[.!?])/u.test(
               line
@@ -83,7 +92,7 @@ export default {
             });
           }
           if (
-            /;\s+(?:(?:and|but|so|then)\s+(?:it|this|that|they|we|you|the\s+\w+)\s+|(?:however|therefore),?\s+|(?:it|this|that|they|we|you|the\s+\w+)\s+)(?:is|are|was|were|has|have|can|must|should|will|does|do)\b/iu.test(
+            /;\s+(?:(?:however|therefore),?\s+|(?!(?:and|or)\s+[a-z]+\s*[.!?]?$)[a-z]+\s+[a-z])/iu.test(
               line
             )
           ) {

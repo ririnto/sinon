@@ -5,7 +5,9 @@
 | Target path | Canonical source |
 | --- | --- |
 | `<target-root>/.markdownlint-cli2.jsonc` | `<plugin-root>/tooling/pnpm/.markdownlint-cli2.jsonc` when the Node-side baseline is selected |
-| `<target-root>/rules/<name>.ts` | `<plugin-root>/tooling/pnpm/rules/<name>.ts`, excluding `*.test.ts`, when the Node-side baseline is selected |
+| `<target-root>/rules/` | `<plugin-root>/tooling/pnpm/rules/` sources and licenses for the Node-side baseline |
+| `<target-root>/rules/no-box-drawing.test.ts` and `<target-root>/rules/no-em-dash.test.ts` | Matching files under `<plugin-root>/tooling/pnpm/rules/` for pnpm, frontend, and React targets |
+| `<target-root>/scripts/` | `<plugin-root>/tooling/pnpm/scripts/` for pnpm, frontend, and React targets |
 | `<target-git-root>/.husky/<name>` | `<plugin-root>/tooling/<profile>/.husky/<name>` for `pre-commit` and `pre-push` when the Node-side script surface is selected |
 | `<target-git-root>/.husky/.gitignore` | `<plugin-root>/tooling/pnpm/.husky/.gitignore` for every selected profile |
 | `<target-root>/oxlint.config.ts` | `<plugin-root>/tooling/pnpm/oxlint.config.ts` when pnpm is selected |

@@ -18,7 +18,13 @@ across source lines.
 
 | Status |
 | --- |
-| First sentence. Second sentence. |
+| First sentence. |
+
+| First sentence. | Second sentence. |
+| --- | --- |
+| Third sentence. | Fourth sentence. |
+
+한국어 문장입니다. 다음 문장입니다.
 
 ```text
 First sentence. Second sentence.

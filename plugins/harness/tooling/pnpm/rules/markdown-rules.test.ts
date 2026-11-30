@@ -17,7 +17,6 @@ import type { Rule } from "markdownlint";
 import { lint } from "markdownlint/sync";
 import { describe, expect, test } from "vitest";
 
-import noEmDash from "./no-em-dash.js";
 import noRelativeSkillLinks from "./no-relative-skill-links.js";
 import sensitiveContent from "./no-sensitive-content.ts";
 import tableSeparators from "./table-separators.js";
@@ -470,43 +469,20 @@ describe("authored Markdown diagnostics", () => {
   });
 
   test.each([
-    [noEmDash, `Keep prose ${String.fromCodePoint(0x20_14)} clear.\n`, 1],
+    ["Use [skill](../other/SKILL.md).\n", 1],
+    ["See [skill][s].\n\n[s]: ../other/SKILL.md\n", 1],
+    ["Use [guide][g].\n\n[g]: ../guide.md\n", 0],
+    ["Use [skill](https://example.org/SKILL.md).\n", 0],
     [
-      noEmDash,
-      `\`code ${String.fromCodePoint(0x20_14)} text\` and [URL](https://example.org/a${String.fromCodePoint(0x20_14)}b).\n`,
-      0
-    ],
-    [
-      noEmDash,
-      `> Exact ${String.fromCodePoint(0x20_14)} quotation.\n\n"Literal ${String.fromCodePoint(0x20_14)} quote."\n`,
-      0
-    ],
-    [
-      noEmDash,
-      `---\ntitle: Literal ${String.fromCodePoint(0x20_14)} metadata\n---\n\nProse.\n`,
-      0
-    ],
-    [
-      noEmDash,
-      `\`\`\`text\ncode ${String.fromCodePoint(0x20_14)} text\n\`\`\`\n`,
-      0
-    ],
-    [noRelativeSkillLinks, "Use [skill](../other/SKILL.md).\n", 1],
-    [noRelativeSkillLinks, "See [skill][s].\n\n[s]: ../other/SKILL.md\n", 1],
-    [noRelativeSkillLinks, "Use [guide][g].\n\n[g]: ../guide.md\n", 0],
-    [noRelativeSkillLinks, "Use [skill](https://example.org/SKILL.md).\n", 0],
-    [
-      noRelativeSkillLinks,
       '`[skill](../SKILL.md)`\n\n> [skill](../SKILL.md)\n\n"[skill](../SKILL.md)"\n',
       0
     ],
     [
-      noRelativeSkillLinks,
       "---\ntitle: '[skill](../SKILL.md)'\n---\n\n```md\n[skill](../SKILL.md)\n```\n",
       0
     ]
-  ] as const)("checks %s with protected syntax", (rule, input, count) => {
-    const result = violations(rule, input);
+  ] as const)("checks %s with protected syntax", (input, count) => {
+    const result = violations(noRelativeSkillLinks, input);
     expect(result.found).toHaveLength(count);
     expect(result.fixed).toBe(input);
   });
