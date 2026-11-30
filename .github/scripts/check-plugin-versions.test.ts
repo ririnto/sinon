@@ -5,7 +5,14 @@ import path from "node:path";
 
 import { expect, onTestFinished, test } from "vitest";
 
-test.each([
+const claudeCatalog = ".claude-plugin/marketplace.json";
+const codexCatalog = ".agents/plugins/marketplace.json";
+const claudeManifest = "plugins/example/.claude-plugin/plugin.json";
+const codexManifest = "plugins/example/.codex-plugin/plugin.json";
+
+test.each<
+  [version: string | undefined, exit: number, conflictingVersion?: string]
+>([
   ["2026.11.27.01", 1],
   ["2026.11.27", 1],
   ["2026.11.27-01", 1],
@@ -13,8 +20,9 @@ test.each([
   ["2026.11.27-0", 1],
   [undefined, 1],
   ["2026.11.27-1", 0],
-  ["2026.11.27-12", 0]
-])("plugin version %s exits %i", async (version, exit) => {
+  ["2026.11.27-12", 0],
+  ["2026.11.27-1", 1, "2026.11.27-12"]
+])("plugin version %s exits %i", async (version, exit, conflictingVersion) => {
   const fixture = await mkdtemp(path.join(tmpdir(), "sinon-plugin-versions-"));
   onTestFinished(async () => {
     await rm(fixture, { force: true, recursive: true });
@@ -23,24 +31,36 @@ test.each([
   await mkdir(path.dirname(script), { recursive: true });
   await cp(path.join(import.meta.dirname, "check-plugin-versions.ts"), script);
   const plugin = { name: "example", version };
+  const claudeOnly = { name: "claude-only", version: "2026.11.27-2" };
+  const codexOnly = { name: "codex-only", version: "2026.11.27-3" };
   const external = {
     name: "external",
     source: { source: "url", url: "https://example.com/plugin.git" },
     version: "2.0.1"
   };
   const fixtures = {
-    ".agents/plugins/marketplace.json": {
+    [codexCatalog]: {
       plugins: [
-        { ...plugin, source: { path: "./plugins/example", source: "local" } },
+        { ...plugin, source: { path: "./plugins/example/", source: "local" } },
+        {
+          ...codexOnly,
+          source: { path: "./plugins/codex-only", source: "local" }
+        },
         external
       ]
     },
-    ".claude-plugin/marketplace.json": {
-      plugins: [{ ...plugin, source: "./plugins/example" }, external],
+    [claudeCatalog]: {
+      plugins: [
+        { ...plugin, source: "./plugins/example" },
+        { ...claudeOnly, source: "./plugins/claude-only" },
+        external
+      ],
       version
     },
-    "plugins/example/.claude-plugin/plugin.json": plugin,
-    "plugins/example/.codex-plugin/plugin.json": plugin
+    [claudeManifest]: { ...plugin, version: conflictingVersion ?? version },
+    [codexManifest]: plugin,
+    "plugins/claude-only/.claude-plugin/plugin.json": claudeOnly,
+    "plugins/codex-only/.codex-plugin/plugin.json": codexOnly
   };
   await Promise.all(
     Object.entries(fixtures).map(async ([file, contents]) => {
@@ -51,17 +71,28 @@ test.each([
   );
   const result = spawnSync(process.execPath, [script], { encoding: "utf-8" });
   expect(result.status).toBe(exit);
-  expect(result.stderr.trim().split("\n").filter(Boolean).toSorted()).toEqual(
-    exit === 0
-      ? []
-      : [
-          ".agents/plugins/marketplace.json plugins[0]",
-          ".claude-plugin/marketplace.json plugins[0]",
-          ".claude-plugin/marketplace.json",
-          "plugins/example/.claude-plugin/plugin.json",
-          "plugins/example/.codex-plugin/plugin.json"
-        ].map(
-          (location) => `${location}: expected version in yyyy.MM.dd-seq format`
-        )
-  );
+  if (conflictingVersion === undefined) {
+    expect(result.stderr.trim().split("\n").filter(Boolean).toSorted()).toEqual(
+      exit === 0
+        ? []
+        : [
+            `${codexCatalog} plugins[0]`,
+            `${claudeCatalog} plugins[0]`,
+            claudeCatalog,
+            claudeManifest,
+            codexManifest
+          ].map(
+            (location) =>
+              `${location}: expected version in yyyy.MM.dd-seq format`
+          )
+    );
+  } else {
+    expect(result.stderr).toContain("plugins/example: conflicting versions");
+    expect(result.stderr).toContain(
+      `${claudeManifest} = ${conflictingVersion}`
+    );
+    expect(result.stderr).toContain(`${codexManifest} = ${version}`);
+    expect(result.stderr).toContain(`${claudeCatalog} plugins[0] = ${version}`);
+    expect(result.stderr).toContain(`${codexCatalog} plugins[0] = ${version}`);
+  }
 });
