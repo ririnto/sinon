@@ -106,12 +106,11 @@ The adopted standards reside in lint configuration instead of duplicate guidance
 | `docs/no-em-dash` | Text-scoped search-replace and extended-ASCII restrictions | Retain because authored-prose protections permit quotations, headings, and unrelated Unicode. | Consistency, maintainability | The root config scopes this rule to `plugins/harness/`, while the materialized pnpm profile applies it without that path restriction. |
 | `docs/no-relative-skill-links` | `markdownlint-rule-relative-links` | Retain because the policy prohibits selected relative skill destinations even when those files exist. | Consistency, maintainability | The root config scopes this rule to `plugins/harness/`, while the materialized pnpm profile applies it without that path restriction. |
 
-The replacement changes the diagnostic identifier and upstream message wrapper.
-Remove the old configuration key, local implementation, and root re-export together.
+Remove the box entry from `search-replace` when adopting the local rule.
+Remove `markdownlint-rule-search-replace` from `customRules` and the package manifest if it has no other entries.
 Load `rules/no-box-drawing.ts` in `customRules` and enable `docs/no-box-drawing` in `config`.
-Its negative lookbehind limits reporting to the first matching character on each line.
-A plain global character-class search would emit additional diagnostics and would not preserve the contract.
-Use `searchScope: "all"` and `replace: null` to retain code coverage without automatic edits.
+The local rule reports the first matching character on each source line, including code.
+It offers no automatic fix.
 The root dependency and every materialized native profile declare the package through the shared catalog.
 
 The maintained CLI fixtures cover all 128 characters, adjacent allowed characters, astral-prefix columns, fenced code, and unchanged fix output.

@@ -21,7 +21,7 @@ The rule has no runtime imports.
 It checks table cells independently.
 The rule uses English punctuation patterns and allows sentences to span multiple lines.
 Some abbreviations followed by a capitalized word can match the sentence pattern.
-Code, inline links, and tables are outside its checks.
+The rule skips code and inline links.
 It reports diagnostics without changing files under `--fix`.
 
 From your repository root, run the configured loader against one sentence per line and then two sentences on one line.
