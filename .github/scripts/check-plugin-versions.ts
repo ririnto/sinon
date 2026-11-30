@@ -3,6 +3,10 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const versionPattern = /^\d{4}\.\d{2}\.\d{2}-[1-9]\d*$/u;
+const versionsByPlugin = new Map<
+  string,
+  { readonly location: string; readonly version: string }[]
+>();
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -17,19 +21,32 @@ const readObject = (file: string): Record<string, unknown> => {
   return document;
 };
 
-const checkVersion = (value: unknown, location: string): void => {
+const checkVersion = (
+  value: unknown,
+  location: string,
+  pluginDirectory?: unknown
+): void => {
   if (typeof value !== "string" || !versionPattern.test(value)) {
     process.stderr.write(
       `${location}: expected version in yyyy.MM.dd-seq format\n`
     );
     process.exitCode = 1;
+  } else if (typeof pluginDirectory === "string") {
+    const directory = path.relative(root, path.resolve(root, pluginDirectory));
+    const versions = versionsByPlugin.get(directory) ?? [];
+    versions.push({ location, version: value });
+    versionsByPlugin.set(directory, versions);
   }
 };
 
 for (const file of globSync("plugins/*/.{claude,codex}-plugin/plugin.json", {
   cwd: root
 }).toSorted()) {
-  checkVersion(readObject(file).version, file);
+  checkVersion(
+    readObject(file).version,
+    file,
+    path.dirname(path.dirname(file))
+  );
 }
 
 const claudeCatalog = ".claude-plugin/marketplace.json";
@@ -43,13 +60,25 @@ for (const file of [claudeCatalog, ".agents/plugins/marketplace.json"]) {
   }
   const plugins: readonly unknown[] = catalog.plugins;
   for (const [index, plugin] of plugins.entries()) {
-    if (
-      isRecord(plugin) &&
-      ((typeof plugin.source === "string" &&
-        plugin.source.startsWith("./plugins/")) ||
-        (isRecord(plugin.source) && plugin.source.source === "local"))
-    ) {
-      checkVersion(plugin.version, `${file} plugins[${index}]`);
+    if (isRecord(plugin)) {
+      const { source, version } = plugin;
+      const location = `${file} plugins[${index}]`;
+      if (typeof source === "string" && source.startsWith("./plugins/")) {
+        checkVersion(version, location, source);
+      } else if (isRecord(source) && source.source === "local") {
+        checkVersion(version, location, source.path);
+      }
     }
+  }
+}
+
+for (const [directory, versions] of versionsByPlugin) {
+  if (new Set(versions.map(({ version }) => version)).size > 1) {
+    process.stderr.write(
+      `${directory}: conflicting versions: ${versions
+        .map(({ location, version }) => `${location} = ${version}`)
+        .join(", ")}\n`
+    );
+    process.exitCode = 1;
   }
 }
