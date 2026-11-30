@@ -198,8 +198,9 @@ The source schema path resolves the installed dependency from the repository roo
 When merging the configuration manually, set `$schema` to `./node_modules/markdownlint-cli2/schema/markdownlint-cli2-config-schema.json` relative to the target root.
 The baseline configurator makes that adjustment when creating the target configuration.
 The profile ships its custom Markdownlint rules under `rules/`.
-Configured `search-replace` from `markdownlint-rule-search-replace` replaces the retired `docs/no-box-drawing` implementation.
-It reports the first U+2500 through U+257F character per line, including code, with its UTF-16 source column.
+The configuration declares `docs/no-box-drawing: true` as a shared setting.
+The profile registers `markdownlint-rule-search-replace` for box-drawing diagnostics.
+Its `search-replace` rule reports the first U+2500 through U+257F character per line, including code, with its UTF-16 source column.
 The profile supplies no replacement text or automatic fix.
 Keep its dependency and catalog entry when merging the shared Markdown configuration.
 `docs/table-separators` requires exactly three hyphens in the delimiter row that follows a table header, allows alignment colons, and skips fenced code, data rows, licenses, and documents marked as generated.

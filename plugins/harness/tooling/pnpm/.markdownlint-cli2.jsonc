@@ -4,6 +4,7 @@
     "code-block-style": {
       "style": "fenced"
     },
+    "docs/no-box-drawing": true,
     "docs/no-em-dash": true,
     "docs/no-relative-skill-links": true,
     "docs/table-separators": true,
