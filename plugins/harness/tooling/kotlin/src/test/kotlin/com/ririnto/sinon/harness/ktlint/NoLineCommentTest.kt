@@ -88,6 +88,53 @@ class NoLineCommentTest :
             }
         }
 
+        context("a standalone change notice before an Apache 2.0 header") {
+            val notice = "THIS FILE WAS MODIFIED, CHANGES ARE DOCUMENTED."
+            val header =
+                """
+                /*
+                 * Copyright (C) 2026 Example contributors
+                 *
+                 * Licensed under the Apache License, Version 2.0 (the "License");
+                 */
+                """.trimIndent()
+
+            test("preserves both the original block and the formatter's line comment") {
+                listOf("/* $notice */ $header", "// $notice\n$header").forEach { preamble ->
+                    val source = "$preamble\npackage example\n"
+                    assertSoftly(KtLintRuleTestEngine.execute(ruleProvider, source)) {
+                        diagnostics.shouldContainExactlyInAnyOrder(emptyList())
+                        formattedCode shouldBe source
+                    }
+                }
+            }
+
+            test("preserves the standalone notice after a script shebang") {
+                val source = "#!/usr/bin/env kotlin\n// $notice\n$header\nprintln(42)\n"
+                assertSoftly(KtLintRuleTestEngine.execute(ruleProvider, source, isKotlinScript = true)) {
+                    diagnostics.shouldContainExactlyInAnyOrder(emptyList())
+                    formattedCode shouldBe source
+                }
+            }
+
+            test("reports weaker evidence and leaves the comment unchanged") {
+                listOf(
+                    "// $notice\npackage example\n" to listOf(comment(1, 1)),
+                    "// $notice\n$header\npackage example\n".replace("Version 2.0", "Version 1.0") to listOf(comment(1, 1)),
+                    "// $notice\n$header\npackage example\n".replace("Copyright (C) 2026", "Copyright") to listOf(comment(1, 1)),
+                    "/*\n$notice\n*/ $header\npackage example\n" to listOf(comment(1, 1)),
+                    "/* Modified to support local configuration. */ $header\npackage example\n" to listOf(comment(1, 1)),
+                    "package example\n/* $notice */ $header\n" to listOf(comment(2, 1)),
+                    "// $notice\n// Added for a local experiment.\n$header\npackage example\n" to listOf(comment(1, 1), comment(2, 1))
+                ).forEach { (source, expectedDiagnostics) ->
+                    assertSoftly(KtLintRuleTestEngine.execute(ruleProvider, source)) {
+                        diagnostics.shouldContainExactlyInAnyOrder(expectedDiagnostics)
+                        formattedCode shouldBe source
+                    }
+                }
+            }
+        }
+
         context("a modification notice before the copyright in an Apache 2.0 header") {
             val header =
                 """
