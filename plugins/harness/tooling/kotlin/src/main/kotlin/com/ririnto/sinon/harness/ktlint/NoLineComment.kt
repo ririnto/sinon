@@ -6,6 +6,7 @@ import com.pinterest.ktlint.rule.engine.core.api.Rule.About
 import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
 import com.pinterest.ktlint.rule.engine.core.api.RuleId
 import com.pinterest.ktlint.rule.engine.core.api.isWhiteSpace20
+import com.pinterest.ktlint.rule.engine.core.api.nextLeaf
 import com.pinterest.ktlint.rule.engine.core.api.prevLeaf
 import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 import org.jetbrains.kotlin.lexer.KtTokens
@@ -24,6 +25,7 @@ class NoLineComment :
     RuleAutocorrectApproveHandler {
     private companion object {
         const val FORMATTER_DIRECTIVE_PREFIX: String = "@formatter:"
+        const val STANDALONE_CHANGE_NOTICE: String = "This file was modified, changes are documented."
         val APACHE_COPYRIGHT_LINE: Regex = """Copyright(?: \(c\))? +[0-9]{4}(?:[,-] *[0-9]{4})* +\S.*""".toRegex(RegexOption.IGNORE_CASE)
     }
 
@@ -53,14 +55,37 @@ class NoLineComment :
                         .toRegex(
                             RegexOption.IGNORE_CASE
                         ).containsMatchIn(value) ||
-                    isOpeningApacheLicenseBlock(value)
+                    isOpeningApacheNotice(value)
             }
 
-    private fun ASTNode.isOpeningApacheLicenseBlock(value: String): Boolean {
-        if (elementType != KtTokens.BLOCK_COMMENT ||
-            "/*" in value ||
+    private fun ASTNode.isOpeningApacheNotice(value: String): Boolean {
+        val isBlock = elementType == KtTokens.BLOCK_COMMENT
+        val notice =
+            if (isBlock) {
+                value.removeSuffix("*/")
+            } else {
+                value
+            }
+        val isStandaloneNotice =
+            notice.trim().equals(STANDALONE_CHANGE_NOTICE, ignoreCase = true) && '\n' !in text && '\r' !in text
+        if ((!isStandaloneNotice && !isBlock) ||
             prevLeaf { leaf -> 0 < leaf.textLength && !leaf.isWhiteSpace20 && leaf.elementType != KtTokens.SHEBANG_COMMENT } !== null
         ) {
+            return false
+        }
+        return if (isStandaloneNotice) {
+            nextLeaf { leaf -> 0 < leaf.textLength && !leaf.isWhiteSpace20 }
+                ?.takeIf { leaf -> leaf.elementType == KtTokens.BLOCK_COMMENT }
+                ?.text
+                ?.removePrefix("/*")
+                ?.let(::hasApacheLicenseHeader) == true
+        } else {
+            hasApacheLicenseHeader(value)
+        }
+    }
+
+    private fun hasApacheLicenseHeader(value: String): Boolean {
+        if ("/*" in value) {
             return false
         }
         val lines = value.removeSuffix("*/").lineSequence().map { line -> line.trimStart().removePrefix("*").trim() }

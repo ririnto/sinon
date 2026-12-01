@@ -121,9 +121,13 @@ Shebangs also remain outside this rule's token set.
 The rule accepts recognized formatter and lint-suppression directives and license headers.
 An opening block comment may put a modification notice before its copyright notice when the same block contains a dated `Copyright` line and the Apache 2.0 boilerplate license declaration.
 The opening block can follow a script shebang.
-The rule reports standalone unmarked modification notices for review, including those next to a license header.
+The standalone notice `This file was modified, changes are documented.` is also allowed at the start of a file or after a script shebang if a block with a dated copyright line and the Apache 2.0 boilerplate license declaration immediately follows it, with only whitespace between them.
+The rule matches that sentence without regard to case in a line comment or a single-line block comment.
+It reports other standalone unmarked notices for review, even next to a license header.
 The rule makes no automatic edits.
-Keep required notices in the file and put discretionary rationale in KDoc on its declaration.
+Verify the upstream notice and its license before editing a reported notice.
+Keep required notices in the file.
+Put discretionary rationale in KDoc on its declaration.
 The `harness:unstructured-logging` rule reports `print`, `println`, `System.out` and `System.err` print calls, and `printStackTrace`.
 It skips console functions and stream roots shadowed by lexical declarations or conflicting imports.
 The `harness:slf-direct-logging` rule reports `trace`, `debug`, `info`, `warn`, and `error` calls only on receivers that resolve lexically to an SLF4J logger.
