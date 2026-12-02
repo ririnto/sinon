@@ -1,12 +1,17 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { once } from "node:events";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import {
+  DecompressionStream,
+  ReadableStream,
+  WritableStream
+} from "node:stream/web";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { Parser, ReadEntry } from "tar";
+import { entries } from "tar";
+import type { ReadEntry } from "tar";
 
 /**
  * Verifies a release archive before selecting its regular executable file.
@@ -30,34 +35,22 @@ export const verifiedExecutable = async (
   ) {
     throw new Error(`Invalid official release checksum for ${archiveName}`);
   }
+  await verifyGzip(bytes);
   const selectedEntries = new Set<ReadEntry>();
   const chunks: Buffer[] = [];
-  const parser = new Parser({
-    filter: (member, entry) => {
-      let selected = false;
-      if (entry instanceof ReadEntry && member === executableMember) {
-        selectedEntries.add(entry);
-        selected =
-          selectedEntries.size === 1 &&
-          (entry.type === "File" || entry.type === "OldFile");
-      }
-      return selected;
-    },
-    onReadEntry: (entry) => {
-      entry.on("data", (chunk: Buffer) => {
-        chunks.push(chunk);
-      });
-    },
-    strict: true
-  });
-  parser.on("ignoredEntry", (entry: ReadEntry) => {
+  for await (const entry of entries(bytes, { strict: true })) {
     if (entry.path === executableMember) {
       selectedEntries.add(entry);
+      if (
+        selectedEntries.size === 1 &&
+        (entry.type === "File" || entry.type === "OldFile")
+      ) {
+        for await (const chunk of entry.body) {
+          chunks.push(Buffer.from(chunk));
+        }
+      }
     }
-  });
-  const parsed = once(parser, "end");
-  parser.end(Buffer.from(bytes));
-  await parsed;
+  }
   if (selectedEntries.size === 0) {
     throw new Error(`Missing release executable ${executableMember}`);
   }
@@ -69,6 +62,29 @@ export const verifiedExecutable = async (
     throw new Error(`Nonregular release executable ${executableMember}`);
   }
   return Buffer.concat(chunks);
+};
+
+const verifyGzip = async (bytes: Uint8Array): Promise<void> => {
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    let remainingBytes = bytes.byteLength * 1000;
+    await ReadableStream.from([bytes])
+      .pipeThrough(new DecompressionStream("gzip"))
+      .pipeTo(
+        new WritableStream<Uint8Array>({
+          write(chunk) {
+            remainingBytes -= chunk.byteLength;
+            if (remainingBytes < 0) {
+              throw Object.assign(
+                new Error(
+                  "Gzip archive exceeds the maximum decompression ratio"
+                ),
+                { code: "TAR_ABORT", tarCode: "TAR_ABORT" }
+              );
+            }
+          }
+        })
+      );
+  }
 };
 
 const releaseAsset = async (

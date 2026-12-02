@@ -140,8 +140,10 @@ const archiveBytes = async (
         throw result.reason;
       }
     }
-    return Buffer.concat(
-      await create({ cwd: directory, gzip: true }, [...members]).collect()
+    return Buffer.from(
+      await new Response(
+        create({ cwd: directory, gzip: true }, [...members])
+      ).arrayBuffer()
     );
   } finally {
     await rm(directory, { force: true, recursive: true });
@@ -339,11 +341,13 @@ test("rejects a symbolic link selected as the release executable", async () => {
     await mkdir(path.join(directory, "release"));
     await writeFile(path.join(directory, "release/other"), "executable");
     await symlink("other", path.join(directory, "release/promtool"));
-    const bytes = Buffer.concat(
-      await create({ cwd: directory, gzip: true }, [
-        "release/other",
-        "release/promtool"
-      ]).collect()
+    const bytes = Buffer.from(
+      await new Response(
+        create({ cwd: directory, gzip: true }, [
+          "release/other",
+          "release/promtool"
+        ])
+      ).arrayBuffer()
     );
     await expect(
       verifiedExecutable(
