@@ -66,9 +66,24 @@ export const verifiedExecutable = async (
 
 const verifyGzip = async (bytes: Uint8Array): Promise<void> => {
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    let remainingBytes = bytes.byteLength * 1000;
     await ReadableStream.from([bytes])
       .pipeThrough(new DecompressionStream("gzip"))
-      .pipeTo(new WritableStream());
+      .pipeTo(
+        new WritableStream<Uint8Array>({
+          write(chunk) {
+            remainingBytes -= chunk.byteLength;
+            if (remainingBytes < 0) {
+              throw Object.assign(
+                new Error(
+                  "Gzip archive exceeds the maximum decompression ratio"
+                ),
+                { code: "TAR_ABORT", tarCode: "TAR_ABORT" }
+              );
+            }
+          }
+        })
+      );
   }
 };
 
