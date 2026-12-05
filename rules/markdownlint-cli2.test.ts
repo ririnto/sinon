@@ -153,7 +153,10 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
           "name: example",
           "name: example\nname: duplicate"
         ),
-        alias: metadata.replace("*summary", "*missing")
+        alias: metadata.replace("*summary", "*missing"),
+        malformed: "---\nname: [example\n---\n\n# Example\n",
+        missing: "# Example\n",
+        sequence: "---\n- example\n---\n\n# Example\n"
       }).map(async ([kind, broken]) => {
         const invalidDirectory = path.join(otherDirectory, "skills", kind);
         await mkdir(invalidDirectory);
@@ -165,6 +168,7 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
           path.relative(directory, file)
         );
         expect(invalid.status, invalid.output).toBe(1);
+        expect(invalid.output).toContain("docs/skill-frontmatter");
         expect(await readFile(file, "utf-8")).toBe(broken);
       })
     );

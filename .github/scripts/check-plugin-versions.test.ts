@@ -96,3 +96,56 @@ test.each<
     expect(result.stderr).toContain(`${codexCatalog} plugins[0] = ${version}`);
   }
 });
+
+test("rejects local plugin identity and layout mismatches", async () => {
+  const fixture = await mkdtemp(path.join(tmpdir(), "sinon-plugin-layout-"));
+  onTestFinished(async () => {
+    await rm(fixture, { force: true, recursive: true });
+  });
+  const script = path.join(fixture, ".github/scripts/check-plugin-versions.ts");
+  await mkdir(path.dirname(script), { recursive: true });
+  await cp(path.join(import.meta.dirname, "check-plugin-versions.ts"), script);
+  const version = "2026.11.27-1";
+  const files = {
+    [claudeCatalog]: {
+      plugins: [
+        { name: "example", source: "./plugins/../plugins/example", version },
+        { name: "..", source: "./plugins/..", version }
+      ],
+      version
+    },
+    [codexCatalog]: {
+      plugins: [
+        {
+          name: "example",
+          source: { path: "./plugins/example", source: "local" },
+          version
+        },
+        {
+          name: "missing",
+          source: { path: "./plugins/missing", source: "local" },
+          version
+        }
+      ]
+    },
+    [claudeManifest]: { name: "wrong-name", version },
+    "plugins/example/plugin.json": { name: "example", version }
+  };
+  await Promise.all(
+    Object.entries(files).map(async ([file, contents]) => {
+      const target = path.join(fixture, file);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, JSON.stringify(contents));
+    })
+  );
+  const result = spawnSync(process.execPath, [script], { encoding: "utf-8" });
+  expect(result.status).toBe(1);
+  expect(result.stderr.trim().split("\n")).toEqual([
+    `${claudeManifest}: set name to the package directory name example`,
+    "plugins/example/plugin.json: place the Codex manifest in .codex-plugin/plugin.json",
+    `${claudeCatalog} plugins[0]: use ./plugins/<name> as the local source`,
+    `${claudeCatalog} plugins[1]: use ./plugins/<name> as the local source`,
+    `${codexCatalog} plugins[0]: add .codex-plugin/plugin.json to the local package`,
+    `${codexCatalog} plugins[1]: use an existing package directory inside plugins/`
+  ]);
+});

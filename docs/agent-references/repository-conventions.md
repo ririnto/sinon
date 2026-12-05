@@ -80,11 +80,8 @@ Leave blank lines around headings, lists, and language-tagged fences.
 Use semantic line breaks, ASCII trees, and BCP 14 terms in stable rules.
 YAML uses the `.yaml` extension unless a host or tool contract requires `.yml` (for example `.gitlab-ci.yml` at a repository root).
 YAML uses plain or double-quoted short scalars, folded blocks for wrapped logical strings, and literal blocks for meaningful line breaks.
-YAML sequences use block style.
-Keep a flow sequence only for an explicit empty sequence (`key: []`).
 A block form cannot express an empty sequence without changing it to null.
 Run `pnpm check:yaml-sequences` from the repository root to check tracked YAML files, excluding `pnpm-lock.yaml` files.
-The command reports the file, line, and column for each nonempty flow sequence.
 Do not quote a scalar when its parsed type and value already match the consumer's need.
 Use double quotes only when the actual consumer requires the exact string type or value, such as a YAML 1.1 scalar that would coerce, or a version-like or numeric-key scalar that must stay a string.
 

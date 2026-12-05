@@ -39,9 +39,6 @@ Identify its canonical owner and keep it available before the governed action.
 | Host agents and hooks | Agents running assigned roles or hooks. | At host-defined load points or hook events. | Keep host behavior with the host owner. |
 | Installed target copies | Agents in the target repository. | At target skill activation or reference access. | Verify installer rewrites in the target layout. |
 
-The repository Markdown check reads the YAML mapping at the start of each published `skills/<name>/SKILL.md`.
-It reports missing or malformed frontmatter, duplicate keys, and unresolved YAML aliases before publication.
-
 ## Keep Rules With Their Owners
 
 Put repository-wide authoring policy at the root and component-specific authoring rules with their component.

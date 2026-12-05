@@ -53,7 +53,7 @@ const scopes = [
     patterns: [
       /^\.github\/scripts\/check-plugin-versions\.ts$/u,
       /^(?:\.agents\/plugins|\.claude-plugin)\/marketplace\.json$/u,
-      /^plugins\/[^/]+\/\.(?:claude|codex)-plugin\/plugin\.json$/u
+      /^plugins\/[^/]+\/(?:\.(?:claude|codex)-plugin\/)?plugin\.json$/u
     ]
   },
   {

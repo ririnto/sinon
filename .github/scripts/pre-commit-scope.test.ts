@@ -30,6 +30,7 @@ test("plugin metadata changes select the plugin version check", () => {
     ".claude-plugin/marketplace.json",
     "plugins/java/.claude-plugin/plugin.json",
     "plugins/java/.codex-plugin/plugin.json",
+    "plugins/java/plugin.json",
     ".github/scripts/check-plugin-versions.ts"
   ]) {
     expect(selectChecks([file])).toContain("check:plugin-versions");
