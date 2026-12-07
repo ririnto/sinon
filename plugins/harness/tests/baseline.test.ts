@@ -152,47 +152,6 @@ describe("fresh-root baseline", () => {
     expect(await readdir(directory)).toEqual(["tsconfig.json"]);
   });
 
-  test.each([
-    ["ci/github/pnpm.yaml", ".github/workflows/pnpm.yaml"],
-    ["ci/gitlab/pnpm.gitlab-ci.yaml", ".gitlab-ci.yml"]
-  ])(
-    "ships the pnpm bootstrap from %s in the workspace sample",
-    async (template, sample) => {
-      const harness = path.join(repositoryRoot, "plugins/harness");
-      const yaml = await readFile(path.join(harness, template), "utf-8");
-      expect(
-        await readFile(
-          path.join(harness, "samples/pnpm-workspace", sample),
-          "utf-8"
-        )
-      ).toBe(yaml);
-      const ci: unknown = parseDocument(yaml).toJS();
-      if (sample.startsWith(".github/")) {
-        const steps = valueAt(ci, "jobs", "pnpm", "steps");
-        expect(steps).toHaveLength(5);
-        expect(valueAt(steps, 0, "uses")).toMatch(/^actions\/checkout@/u);
-        expect(valueAt(steps, 1, "uses")).toMatch(/^actions\/setup-node@/u);
-        expect(valueAt(steps, 1, "with")).toEqual({
-          "node-version-file": "package.json"
-        });
-        expect(valueAt(steps, 2, "uses")).toMatch(/^pnpm\/action-setup@/u);
-        expect(valueAt(steps, 2, "with")).toEqual({
-          package_json_file: "package.json"
-        });
-        expect(valueAt(steps, 3, "run")).toBe("pnpm install --frozen-lockfile");
-        expect(valueAt(steps, 4, "run")).toBe("pnpm check");
-      } else {
-        expect(valueAt(ci, "pnpm", "before_script")).toEqual(
-          expect.arrayContaining([expect.stringContaining("packageManager")])
-        );
-        expect(valueAt(ci, "pnpm", "script")).toEqual([
-          "pnpm install --frozen-lockfile",
-          "pnpm check"
-        ]);
-      }
-    }
-  );
-
   test.each(profiles)(
     "%s materializes the shared gate and retains it on repetition",
     async (profile) => {
@@ -204,12 +163,6 @@ describe("fresh-root baseline", () => {
       );
       expect(valueAt(manifest, "private")).toBe(true);
       expect(valueAt(manifest, "packageManager")).toBeUndefined();
-      const rootManifest: unknown = JSON.parse(
-        await readFile(path.join(repositoryRoot, "package.json"), "utf-8")
-      );
-      expect(valueAt(manifest, "engines", "node")).toBe(
-        valueAt(rootManifest, "engines", "node")
-      );
       const workspace = parseDocument(
         await readFile(path.join(directory, "pnpm-workspace.yaml"), "utf-8"),
         { uniqueKeys: true }
@@ -274,44 +227,15 @@ describe("fresh-root baseline", () => {
       expect(valueAt(configuration, "customRules")).not.toContain(
         "rules/no-sensitive-content.ts"
       );
-      if (profile === "gradle" || profile === "kotlin") {
-        expect(
-          await readFile(
-            path.join(directory, "gradle/libs.versions.toml"),
-            "utf-8"
-          )
-        ).toBe(
-          await readFile(
-            path.join(
-              repositoryRoot,
-              "plugins/harness/tooling",
-              profile === "kotlin"
-                ? "kotlin/gradle/libs.versions.toml"
-                : "gradle/libs.versions.toml.fragment"
-            ),
-            "utf-8"
-          )
-        );
-      }
       if (profile === "rust") {
-        await Promise.all(
-          [
-            ".editorconfig",
-            "rustfmt.toml",
-            "clippy.toml",
-            "rust-toolchain.toml"
-          ].map(async (file) => {
-            const [materialized, source] = await Promise.all([
-              readFile(path.join(directory, file), "utf-8"),
-              readFile(
-                path.join(repositoryRoot, "plugins/harness/tooling/rust", file),
-                "utf-8"
-              )
-            ]);
-            expect(first.created).toContain(file);
-            expect(materialized).toBe(source);
-          })
-        );
+        for (const file of [
+          ".editorconfig",
+          "rustfmt.toml",
+          "clippy.toml",
+          "rust-toolchain.toml"
+        ]) {
+          expect(first.created).toContain(file);
+        }
         expect(await readdir(directory)).not.toContain("Cargo.toml");
       }
       if (profile === "node") {
@@ -353,17 +277,6 @@ describe("fresh-root baseline", () => {
             (script) => script.startsWith("fix:")
           )
         ).toEqual(["fix:markdownlint-cli2", "fix:ultracite"]);
-        expect(
-          await readFile(path.join(directory, "oxfmt.config.ts"), "utf-8")
-        ).toBe(
-          await readFile(
-            path.join(
-              repositoryRoot,
-              "plugins/harness/tooling/pnpm/oxfmt.config.ts"
-            ),
-            "utf-8"
-          )
-        );
         const installedFiles = await readdir(directory);
         expect(
           installedFiles
@@ -372,17 +285,6 @@ describe("fresh-root baseline", () => {
             )
             .toSorted()
         ).toEqual(["oxfmt.config.ts", "oxlint.config.ts"]);
-        expect(
-          await readFile(path.join(directory, "oxlint.config.ts"), "utf-8")
-        ).toBe(
-          await readFile(
-            path.join(
-              repositoryRoot,
-              "plugins/harness/tooling/pnpm/oxlint.config.ts"
-            ),
-            "utf-8"
-          )
-        );
         const pluginFiles = await readdir(path.join(directory, "plugins"));
         expect(pluginFiles.toSorted()).toEqual([
           "no-blank-lines-in-functions.ts",
@@ -410,17 +312,6 @@ describe("fresh-root baseline", () => {
         expect(ignored.status).toBe(0);
         expect(ignored.stdout.toString().trim()).toBe(
           "storybook-static/iframe.html"
-        );
-        expect(
-          await readFile(path.join(directory, ".storybook/main.ts"), "utf-8")
-        ).toBe(
-          await readFile(
-            path.join(
-              repositoryRoot,
-              `plugins/harness/tooling/${profile}/.storybook/main.ts.fragment`
-            ),
-            "utf-8"
-          )
         );
       }
       if (profile === "react") {

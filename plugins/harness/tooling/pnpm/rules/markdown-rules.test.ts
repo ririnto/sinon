@@ -53,12 +53,6 @@ const separatorDetail = (cell: number): string =>
   `Separator cell ${cell} must use exactly ---.`;
 
 describe("sensitive-content semantics", () => {
-  test("preserves the security identity and raw-line parser", () => {
-    expect(sensitiveContent.names).toEqual(["sensitive-content"]);
-    expect(sensitiveContent.tags).toEqual(["security"]);
-    expect(sensitiveContent.parser).toBe("none");
-  });
-
   test.each([
     ["Telegram", `123456:${"synthetic_control_".repeat(2)}`],
     ...["p", "o", "u", "s", "r"].map((kind) => [

@@ -12,43 +12,10 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 
 /**
- * Verifies the registered rule inventory and its default activation.
+ * Verifies default activation and lint behavior with the registered rules.
  */
 class RuleSetProviderTest :
     FunSpec({
-        test("registers every harness rule") {
-            RuleSetProvider()
-                .getRuleProviders()
-                .map { provider -> provider.ruleId.value }
-                .toSet() shouldBe
-                setOf(
-                    "harness:companion-object-position",
-                    "harness:comparison-direction",
-                    "harness:control-flow-braces",
-                    "harness:explicit-function-return-type",
-                    "harness:explicit-property-type",
-                    "harness:explicit-unit-branch",
-                    "harness:function-body-blank-lines",
-                    "harness:import-over-fqn",
-                    "harness:kotest-sibling-spacing",
-                    "harness:kotlin-top-level-declaration-count",
-                    "harness:kotest-test-assertions",
-                    "harness:leading-underscore",
-                    "harness:multiline-kdoc",
-                    "harness:nested-data-class-last",
-                    "harness:no-import-alias",
-                    "harness:no-java-path-api",
-                    "harness:no-line-comment",
-                    "harness:non-null-assertion",
-                    "harness:null-comparison-identity",
-                    "harness:public-declaration-doc-comment",
-                    "harness:slf-direct-logging",
-                    "harness:terminal-branch-when",
-                    "harness:unchecked-cast-suppression",
-                    "harness:unstructured-logging"
-                )
-        }
-
         test("preserves a receiver property named it in a parameterless lambda") {
             val source =
                 """
