@@ -1,5 +1,5 @@
 catalog:
-  "@storybook/html-vite": ^10.6.8
-  storybook: ^10.6.8
+  "@storybook/html-vite": ^11.0.2
+  storybook: ^11.0.2
   typescript: ^7.0.2
   vite: ^8.4.1
