@@ -366,7 +366,11 @@ describe("pnpm profile configuration", () => {
       const source =
         'const recordKey = "station\u2014platform";\nJSON.stringify({ recordKey });\n';
       await writeFile(id, source);
-      const result = runPackageScript(directory, "fix:ultracite");
+      const result = runPackageScript(
+        directory,
+        "fix:ultracite",
+        path.basename(id)
+      );
       expect(
         result.status,
         result.stderr.toString() + result.stdout.toString()
