@@ -89,5 +89,6 @@ The installer reads current canonical inputs and writes only mapped target paths
 It manages only `implement` and `review` skills and their supporting documents, preserving other target skills.
 Its preview separates safe creates and unchanged files from conflicts that require explicit replacement authority.
 For Kotlin Gradle targets, it merges the rule sources, resources, and tests into target-owned `buildSrc/` as described in the [Gradle profile](docs/tools/gradle.md#kotlin-ruleset-integration).
+The Harness Kotlin catalog pins Kotlin Gradle plugin `2.5.0`, which fully supports Gradle `8.14` through `9.8.1`.
 Supported Maven targets retain the standalone Kotlin module.
 The service descriptor makes the ruleset provider discoverable.

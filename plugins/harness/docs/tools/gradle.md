@@ -161,8 +161,15 @@ Keep the descriptor target-owned and preserve its existing content and file mode
 Merge the module's dependencies, Kotlin and ktlint plugin versions, test configuration, and toolchain into the existing `buildSrc/build.gradle.kts`.
 Merge its `.editorconfig` policy into `buildSrc/.editorconfig` and preserve the target's existing settings.
 The Gradle sample demonstrates this integration and pins Kotlin `2.4.21`, ktlint engine `1.8.0`, ktlint Gradle plugin `14.2.0`, and JVM toolchain `25`.
-Kotlin `2.4.21` is fully supported with Gradle `7.6.3` through `9.7.0`.
-Keep the target's wrapper within that range.
+Keep the target's wrapper within the fully supported Gradle range for its Kotlin Gradle plugin version.
+
+| Kotlin Gradle plugin | Fully supported Gradle range | Harness catalog |
+| --- | --- | --- |
+| `2.5.0` | `8.14` through `9.8.1` | Kotlin ruleset and new Kotlin integrations |
+| `2.4.21` | `7.6.3` through `9.7.0` | Bundled Gradle sample |
+
+Run Gradle on a Java version supported by the selected wrapper.
+To check the standalone ruleset with Gradle 8.14, run Gradle on Java 21 and supply JDK 25 as the toolchain.
 
 Apply the ktlint plugin to each Kotlin project and select the compatible ktlint engine.
 Verify that each consumer's ktlint worker loads the provider through the JAR's service descriptor.
@@ -276,7 +283,7 @@ The GitLab catalog uses the `gradle:9.8.2-jdk25-ubi10` image for its Java runtim
 The target's checked-in wrapper selects the executed Gradle version and downloads that distribution when necessary.
 The image's bundled Gradle version does not select the wrapper's version.
 Gradle has no official LTS line.
-Gradle `9.8.2` falls outside Kotlin `2.4.21`'s fully supported range.
+Gradle `9.8.2` falls outside the fully supported range for both Kotlin Gradle plugin versions in the table.
 Before adopting that image or the GitHub action versions, check their official releases and the target's Gradle wrapper and Java policy.
 Keep compatible target pins.
 The CI catalog assumes that the target contains a checked-in `./gradlew` wrapper.
