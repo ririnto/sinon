@@ -219,8 +219,8 @@ catalogs:
       specifier: ^1.13.0
       version: 1.13.0
     tar:
-      specifier: ^8.0.4
-      version: 8.0.4
+      specifier: ^8.1.2
+      version: 8.1.2
     tla-chaos-loop:
       specifier: ^1.1.0
       version: 1.1.0
@@ -324,7 +324,7 @@ importers:
     devDependencies:
       tar:
         specifier: 'catalog:'
-        version: 8.0.4
+        version: 8.1.2
       tsx:
         specifier: 'catalog:'
         version: 4.23.15
@@ -2279,8 +2279,8 @@ packages:
     resolution: {integrity: sha512-aulFJcD6YK8V1G7iRB5tigAP4TsHBZZrOV8pjV++zdUwmeV8uzbY7yn6h9MswN62adStNZFuCIx4haBnRuMDaw==}
     engines: {node: '>=18'}
 
-  tar@8.0.4:
-    resolution: {integrity: sha512-efl2GHJOnqAV5jVrxbM8T3KrLyCAdcwtqF7tJOEJAe1S8rUJSkGrPu6nSZLJP6/KE7U2hDpMcktnKLx3iPwcZQ==}
+  tar@8.1.2:
+    resolution: {integrity: sha512-yzdgDKPqRFlEYBtTJVP91hT2zyTwadRzAALlGccmGhNYucV2iJyShQLTdSAh/YY9efLmjNjkktsvAwhVg6Sifw==}
     engines: {node: '>=22'}
 
   tinybench@6.2.3:
@@ -4435,7 +4435,7 @@ snapshots:
 
   strip-final-newline@4.0.0: {}
 
-  tar@8.0.4: {}
+  tar@8.1.2: {}
 
   tinybench@6.2.3: {}
 
