@@ -123,6 +123,7 @@ Kotlin Maven support is conditional.
 Select it only when the target already has a supported Kotlin Maven plugin and a verified way to attach the canonical ruleset at `tooling/kotlin/`.
 This Java profile does not claim to configure arbitrary Kotlin Maven builds.
 
+For the bundled Kotlin `2.5.0` module, use a wrapper within its [supported Gradle range](gradle.md#kotlin-ruleset-integration) of `8.14` through `9.8.1`.
 For an existing supported Kotlin Maven build, copy the complete `tooling/kotlin/` module into a target-owned tooling directory and build its JAR with the target's normal Gradle task.
 Run KtLint through the target's existing Maven integration, such as `exec-maven-plugin`, and put the produced JAR on the KtLint CLI classpath.
 Make the Maven lint execution depend on the native Gradle `jar` task through the target's existing build orchestration when the two builds are coupled.
