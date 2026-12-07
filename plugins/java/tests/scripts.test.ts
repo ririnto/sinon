@@ -323,7 +323,8 @@ public final class Probe {
       expect(compilation.status, compilation.stderr.toString()).toBe(0);
       const selected = path.join(directory, agentFilename);
       const old = path.join(directory, "old-lombok-agent.jar");
-      const other = path.join(directory, "other-agent.jar");
+      const other = path.join(directory, "lombok-tools", "other-agent.jar");
+      await mkdir(path.dirname(other));
       const agents = [
         [selected, "SelectedAgent"],
         [old, "OldLombokAgent"],
@@ -353,12 +354,8 @@ public final class Probe {
       const args = ["--data", "value with spaces"];
       await writeFile(
         path.join(bin, "jdtls"),
-        `#!${process.execPath}
-const { spawnSync } = require("node:child_process");
-const result = spawnSync("java", ["-cp", ${JSON.stringify(classes)}, "Probe", ...process.argv.slice(2)]);
-process.stdout.write(result.stdout ?? "");
-process.stderr.write(result.stderr ?? "");
-process.exitCode = result.status ?? 1;
+        `#!/usr/bin/env sh
+exec java -cp "\${0%/*}/../classes" Probe "$@"
 `,
         { mode: 0o755 }
       );
