@@ -78,8 +78,25 @@ resolve_project_lombok_jar() {
   printf '%s\n' "${project_lombok_jar}"
 }
 
+# Identify a Lombok agent by the jar filename in a JVM option.
 #
-# Remove any existing -javaagent:*lombok*.jar from JDK_JAVA_OPTIONS.
+# @param token A JVM option with its launcher quotes removed.
+is_lombok_agent_option() {
+  case "$1" in
+  -javaagent:*)
+    agent_jar=${1#-javaagent:}
+    agent_jar=${agent_jar%%=*}
+    case "${agent_jar##*/}" in
+    *lombok*.jar)
+      return 0
+      ;;
+    esac
+    ;;
+  esac
+  return 1
+}
+
+# Remove existing Lombok agents while preserving the other JVM options.
 #
 strip_existing_lombok_agents() {
   remaining_options=${JDK_JAVA_OPTIONS:-}
@@ -104,14 +121,9 @@ strip_existing_lombok_agents() {
         quote=${current_char}
         ;;
       [[:space:]])
-        case "${current_arg}" in
-        -javaagent:*lombok*.jar)
-          :
-          ;;
-        *)
+        if ! is_lombok_agent_option "${current_arg}"; then
           cleaned_options="${cleaned_options}${current_raw}"
-          ;;
-        esac
+        fi
         current_raw=""
         current_arg=""
         cleaned_options="${cleaned_options}${current_char}"
@@ -123,14 +135,9 @@ strip_existing_lombok_agents() {
       esac
     fi
   done
-  case "${current_arg}" in
-  -javaagent:*lombok*.jar)
-    :
-    ;;
-  *)
+  if ! is_lombok_agent_option "${current_arg}"; then
     cleaned_options="${cleaned_options}${current_raw}"
-    ;;
-  esac
+  fi
   JDK_JAVA_OPTIONS=${cleaned_options}
 }
 
