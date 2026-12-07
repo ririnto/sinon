@@ -23,14 +23,12 @@ for (const file of files) {
   try {
     source = readFileSync(file, "utf-8");
   } catch (error) {
-    if (
-      !(
-        error instanceof Error &&
-        "code" in error &&
-        error.code === "ENOENT" &&
-        lstatSync(file, { throwIfNoEntry: false }) === undefined
-      )
-    ) {
+    if (!(
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "ENOENT" &&
+      lstatSync(file, { throwIfNoEntry: false }) === undefined
+    )) {
       throw error;
     }
   }
