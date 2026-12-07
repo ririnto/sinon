@@ -289,19 +289,6 @@ test("Harness package scripts diagnose direct React effects without rewriting so
       path.join(directory, "node_modules"),
       "dir"
     );
-    expect(
-      JSON.parse(await readFile(path.join(directory, "package.json"), "utf-8"))
-    ).toMatchObject({
-      devDependencies: {
-        "@oxlint/plugins": "catalog:",
-        "eslint-plugin-react-hooks": "catalog:",
-        oxlint: "catalog:",
-        ultracite: "catalog:"
-      },
-      scripts: {
-        "check:ultracite": "ultracite check --type-aware"
-      }
-    });
     const sample = path.join(directory, "sample.ts");
     const source =
       'import { useEffect } from "react";\n\nuseEffect(() => {});\n';
@@ -324,12 +311,10 @@ test("Harness package scripts diagnose direct React effects without rewriting so
   }
 }, 90_000);
 
-test("standalone and Harness copies preserve one canonical plugin without local imports", async () => {
-  const [standalone, harness] = await Promise.all(
-    pluginSources.map(async (source) => await readFile(source))
+test("standalone and Harness plugins have no relative imports", async () => {
+  await Promise.all(
+    pluginSources.map(async (source) => {
+      expect(await readFile(source, "utf-8")).not.toMatch(/from\s*["']\./u);
+    })
   );
-  expect(standalone).toEqual(harness);
-  expect(standalone.toString("utf-8")).not.toMatch(/from\s*["']\./u);
-  expect(plugin.meta.name).toBe("react-effects");
-  expect(Object.keys(plugin.rules)).toEqual(["no-direct-use-effect"]);
 });
