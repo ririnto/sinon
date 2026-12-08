@@ -42,9 +42,3 @@ export const arrayValue = (value: unknown): readonly unknown[] => {
   }
   return value;
 };
-
-/**
- * Treat an absent optional fixture mapping as empty.
- */
-export const optionalObject = (value: unknown): Record<string, unknown> =>
-  value === undefined ? {} : objectValue(value);

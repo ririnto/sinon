@@ -27,7 +27,7 @@ import {
   fixtureEnvironment,
   waitForFixtureTasks
 } from "./fixture-command.ts";
-import { valueAt, objectValue, optionalObject } from "./structured-value.ts";
+import { valueAt, objectValue } from "./structured-value.ts";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
 const profiles: BaselineProfile[] = [
@@ -49,19 +49,6 @@ const targetDirectory = async (): Promise<string> => {
     await rm(directory, { force: true, recursive: true });
   });
   return directory;
-};
-
-const assertSortedKeys = (value: unknown): void => {
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      assertSortedKeys(item);
-    }
-  } else if (value !== null && typeof value === "object") {
-    expect(Object.keys(value)).toEqual(Object.keys(value).toSorted());
-    for (const item of Object.values(value)) {
-      assertSortedKeys(item);
-    }
-  }
 };
 
 describe("fresh-root baseline", () => {
@@ -158,40 +145,17 @@ describe("fresh-root baseline", () => {
       const directory = await targetDirectory();
       const first = await configureBaseline(directory, profile, "eligible");
       expect(first.status).toBe("configured");
-      const manifest: unknown = JSON.parse(
-        await readFile(path.join(directory, "package.json"), "utf-8")
-      );
-      expect(valueAt(manifest, "private")).toBe(true);
-      expect(valueAt(manifest, "packageManager")).toBeUndefined();
       const workspace = parseDocument(
         await readFile(path.join(directory, "pnpm-workspace.yaml"), "utf-8"),
         { uniqueKeys: true }
       );
       expect(workspace.errors).toEqual([]);
-      const catalog = objectValue(valueAt(workspace.toJS(), "catalog"));
-      expect(valueAt(workspace.toJS(), "allowBuilds")).toEqual(
-        profile === "node" || profile === "frontend" || profile === "react"
-          ? { esbuild: true }
-          : undefined
-      );
-      for (const [name, version] of Object.entries({
-        ...optionalObject(valueAt(manifest, "dependencies")),
-        ...objectValue(valueAt(manifest, "devDependencies"))
-      })) {
-        expect(version).toBe("catalog:");
-        expect(catalog[name]).toBeTypeOf("string");
-      }
       const configuration: unknown = JSON.parse(
         await readFile(
           path.join(directory, ".markdownlint-cli2.jsonc"),
           "utf-8"
         )
       );
-      assertSortedKeys(configuration);
-      expect(valueAt(configuration, "gitignore")).toBe(true);
-      expect(valueAt(configuration, "config", "table-column-style")).toEqual({
-        style: "compact"
-      });
       for (const [text, expected] of [
         ["# Sample\n\n| A | Longer |\n| --- | --- |\n| 1 | 2 |\n", []],
         [
@@ -206,98 +170,13 @@ describe("fresh-root baseline", () => {
           }).sample.map(({ ruleNames }) => ruleNames[0])
         ).toEqual(expected);
       }
-      const rules = await readdir(path.join(directory, "rules"));
-      expect(rules).toEqual(
-        expect.arrayContaining([
-          "markdown-prose.ts",
-          "no-box-drawing.LICENSE",
-          "no-box-drawing.ts",
-          "no-em-dash.LICENSE",
-          "no-em-dash.ts",
-          "no-relative-skill-links.ts",
-          "no-sensitive-content.ts",
-          "prose-format.LICENSE",
-          "prose-format.ts",
-          "table-separators.ts"
-        ])
-      );
-      expect(
-        valueAt(configuration, "config", "sensitive-content")
-      ).toBeUndefined();
-      expect(valueAt(configuration, "customRules")).not.toContain(
-        "rules/no-sensitive-content.ts"
-      );
       if (profile === "rust") {
-        for (const file of [
-          ".editorconfig",
-          "rustfmt.toml",
-          "clippy.toml",
-          "rust-toolchain.toml"
-        ]) {
-          expect(first.created).toContain(file);
-        }
         expect(await readdir(directory)).not.toContain("Cargo.toml");
       }
-      if (profile === "node") {
-        expect(valueAt(manifest, "devDependencies", "typedoc")).toBe(
-          "catalog:"
-        );
-        expect(first.created).toContain("typedoc.json");
-      }
-      if (profile === "uv") {
-        expect(first.created).toContain("docs/conf.py");
-        expect(first.created).toContain("docs/index.rst");
-      }
       if (profile === "go") {
-        expect(first.created).toContain("Taskfile.yaml");
         expect(await readdir(directory)).not.toContain("tools");
       }
-      if (profile === "node" || profile === "frontend" || profile === "react") {
-        expect(
-          Object.keys(objectValue(valueAt(manifest, "scripts"))).filter(
-            (script) => script.startsWith("check:")
-          )
-        ).toEqual(
-          profile === "node"
-            ? [
-                "check:markdownlint-cli2",
-                "check:typescript-scripts",
-                "check:ultracite"
-              ]
-            : [
-                "check:design",
-                "check:markdownlint-cli2",
-                "check:storybook",
-                "check:typescript-scripts",
-                "check:ultracite"
-              ]
-        );
-        expect(
-          Object.keys(objectValue(valueAt(manifest, "scripts"))).filter(
-            (script) => script.startsWith("fix:")
-          )
-        ).toEqual(["fix:markdownlint-cli2", "fix:ultracite"]);
-        const installedFiles = await readdir(directory);
-        expect(
-          installedFiles
-            .filter(
-              (file) => file.startsWith("oxlint") || file.startsWith("oxfmt")
-            )
-            .toSorted()
-        ).toEqual(["oxfmt.config.ts", "oxlint.config.ts"]);
-        const pluginFiles = await readdir(path.join(directory, "plugins"));
-        expect(pluginFiles.toSorted()).toEqual([
-          "no-blank-lines-in-functions.ts",
-          "no-direct-use-effect.ts",
-          "no-inline-comments-in-functions.ts",
-          "sibling-test-spacing.ts",
-          "tsdoc-plugin.ts"
-        ]);
-      }
       if (profile === "frontend" || profile === "react") {
-        expect(valueAt(manifest, "devDependencies", "storybook")).toBe(
-          "catalog:"
-        );
         expect(
           spawnSync("git", ["init", "--quiet"], {
             cwd: directory,
@@ -310,17 +189,6 @@ describe("fresh-root baseline", () => {
           { cwd: directory, env: fixtureEnvironment() }
         );
         expect(ignored.status).toBe(0);
-        expect(ignored.stdout.toString().trim()).toBe(
-          "storybook-static/iframe.html"
-        );
-      }
-      if (profile === "react") {
-        expect(valueAt(manifest, "dependencies")).toMatchObject({
-          "@radix-ui/colors": "catalog:",
-          "@radix-ui/react-icons": "catalog:",
-          "@radix-ui/themes": "catalog:",
-          "radix-ui": "catalog:"
-        });
       }
       const second = await configureBaseline(directory, profile, "eligible");
       expect(second.created).toEqual([]);

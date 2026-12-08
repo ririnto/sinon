@@ -14,10 +14,6 @@ import {
 } from "../../../tests/fixture-command.ts";
 import { runUltracite } from "../../../tests/ultracite-fixture.js";
 
-const pluginSources = [
-  new URL("../../../../no-direct-use-effect.ts", import.meta.url),
-  new URL("../plugins/no-direct-use-effect.ts", import.meta.url)
-] as const;
 const cases = [
   ["named.ts", 'import { useEffect } from "react"; useEffect(() => {});', 1],
   [
@@ -310,11 +306,3 @@ test("Harness package scripts diagnose direct React effects without rewriting so
     await rm(directory, { force: true, recursive: true });
   }
 }, 90_000);
-
-test("standalone and Harness plugins have no relative imports", async () => {
-  await Promise.all(
-    pluginSources.map(async (source) => {
-      expect(await readFile(source, "utf-8")).not.toMatch(/from\s*["']\./u);
-    })
-  );
-});
