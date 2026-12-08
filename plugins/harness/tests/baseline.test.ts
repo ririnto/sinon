@@ -71,7 +71,7 @@ describe("fresh-root baseline", () => {
   );
 
   test.each(["node", "frontend", "react"] as const)(
-    "%s includes hidden JavaScript sources without emitting files by default",
+    "%s includes hidden JavaScript sources without adding project files",
     async (profile) => {
       const directory = await targetDirectory();
       await configureBaseline(directory, profile, "eligible");
@@ -79,6 +79,7 @@ describe("fresh-root baseline", () => {
       await mkdir(sourceDirectory);
       const source = path.join(sourceDirectory, "workspace-settings.js");
       await writeFile(source, "export const enabled = true;\n");
+      const before = await readdir(directory, { recursive: true });
       const result = spawnSync(
         path.join(repositoryRoot, "node_modules/.bin/tsc"),
         ["--project", ".", "--noCheck", "--listFiles"],
@@ -87,7 +88,8 @@ describe("fresh-root baseline", () => {
       expect(result.error).toBeUndefined();
       expect(result.status, result.stdout + result.stderr).toBe(0);
       expect(result.stdout).toContain(source);
-      expect(await readdir(sourceDirectory)).toEqual([path.basename(source)]);
+      const after = await readdir(directory, { recursive: true });
+      expect(after.toSorted()).toEqual(before.toSorted());
     }
   );
 
