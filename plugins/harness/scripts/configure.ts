@@ -328,7 +328,7 @@ const addNativeConfigurations = async (
             ["clippy.toml", ".clippy.toml"],
             ["rust-toolchain.toml", "rust-toolchain"]
           ] as const)
-        : ([[".editorconfig"]] as const);
+        : ([[".editorconfig"], ["Taskfile.yaml"]] as const);
     const configurations = await Promise.all(
       configurationNames.map(async (names) => {
         const entries = await Promise.all(

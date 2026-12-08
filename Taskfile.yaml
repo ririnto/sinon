@@ -1,0 +1,21 @@
+version: "3"
+
+tasks:
+  check:shfmt:
+    cmds:
+      - task: shfmt
+        vars:
+          mode: -d
+
+  fix:shfmt:
+    cmds:
+      - task: shfmt
+        vars:
+          mode: -w
+
+  shfmt:
+    internal: true
+    cmds:
+      - |-
+        set -o pipefail
+        git ls-files -z -- '*.sh' | xargs -0 -r go tool shfmt {{.mode}} --

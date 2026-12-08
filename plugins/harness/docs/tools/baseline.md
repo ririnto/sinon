@@ -73,7 +73,7 @@ Maven requires its wrapper and the selected Spotless and Checkstyle goals.
 Go requires a compatible toolchain and [tools installed into the root module](go.md#install-the-tools).
 Rust requires the target-owned Cargo project and its selected toolchain with Clippy and rustfmt.
 uv requires the target-owned Python project and its synced Ruff dependency.
-Shell requires Go on the hook's `PATH` and [shfmt registered in the root module](shell.md#install-the-formatter).
+Shell requires Go on the hook's `PATH`, [both tools registered in the root module](shell.md#install-the-tools), and the shell tasks in the root Taskfile.
 The shell format check reads only Git-tracked scripts.
 Java configuration assets use the selected Gradle or Maven manifest, and the Kotlin ruleset module uses its selected native build owner.
 These support directories do not introduce competing root manifests.
