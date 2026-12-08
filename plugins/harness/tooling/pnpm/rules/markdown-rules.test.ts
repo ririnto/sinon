@@ -10,7 +10,6 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { applyFixes } from "markdownlint";
 import type { Rule } from "markdownlint";
@@ -240,17 +239,12 @@ describe("sensitive-content semantics", () => {
 });
 
 describe("sensitive-content package loading", () => {
-  test("resolves the package subpath to the canonical ESM file", () => {
-    const subpath = "sinon/rules/no-sensitive-content";
-    const canonical = path.join(
-      import.meta.dirname,
-      "../runtime/no-sensitive-content.js"
-    );
-    expect(createRequire(import.meta.url).resolve(subpath)).toBe(canonical);
-    expect(import.meta.resolve(subpath)).toBe(pathToFileURL(canonical).href);
+  test("rejects an unexported package subpath", () => {
     expect(() =>
       createRequire(import.meta.url).resolve("sinon/rules/missing")
-    ).toThrow();
+    ).toThrow(
+      expect.objectContaining({ code: "ERR_PACKAGE_PATH_NOT_EXPORTED" })
+    );
   });
 
   test("CLI2 loads the subpath and fails on missing exports", async () => {

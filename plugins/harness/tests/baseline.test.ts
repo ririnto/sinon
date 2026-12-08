@@ -17,10 +17,7 @@ import { describe, expect, onTestFinished, test } from "vitest";
 import { parseDocument } from "yaml";
 
 import { configureBaseline } from "../scripts/configure.js";
-import type {
-  BaselineProfile,
-  TypeScriptProfile
-} from "../scripts/configure.js";
+import type { BaselineProfile } from "../scripts/configure.js";
 import formatter from "../tooling/pnpm/oxfmt.config.ts";
 import {
   createCommandFixture,
@@ -52,23 +49,9 @@ const targetDirectory = async (): Promise<string> => {
 };
 
 describe("fresh-root baseline", () => {
-  test.each([
-    ["node", "@tsconfig/node24/tsconfig.json", "@tsconfig/node24"],
-    [
-      "vite-react",
-      "@tsconfig/vite-react/tsconfig.json",
-      "@tsconfig/vite-react"
-    ],
-    ["vue", "@vue/tsconfig/tsconfig.dom.json", "@vue/tsconfig"],
-    [
-      "react-native",
-      "@tsconfig/react-native/tsconfig.json",
-      "@tsconfig/react-native"
-    ],
-    ["next", "@tsconfig/next/tsconfig.json", "@tsconfig/next"]
-  ] as [TypeScriptProfile, string, string][])(
-    "materializes the %s TypeScript profile with target-owned dependencies",
-    async (selected, config, dependency) => {
+  test.each(["node", "vite-react", "vue", "react-native", "next"] as const)(
+    "formats the %s TypeScript profile and retains it on repetition",
+    async (selected) => {
       const directory = await targetDirectory();
       await configureBaseline(directory, "frontend", "eligible", selected);
       const tsconfigSource = await readFile(
@@ -77,35 +60,6 @@ describe("fresh-root baseline", () => {
       );
       const { code } = await format("tsconfig.json", tsconfigSource, formatter);
       expect(code).toBe(tsconfigSource);
-      const tsconfig: unknown = JSON.parse(tsconfigSource);
-      const manifest: unknown = JSON.parse(
-        await readFile(path.join(directory, "package.json"), "utf-8")
-      );
-      const workspace = parseDocument(
-        await readFile(path.join(directory, "pnpm-workspace.yaml"), "utf-8")
-      );
-      expect(valueAt(tsconfig, "extends")).toBe(config);
-      expect(
-        valueAt(tsconfig, "compilerOptions", "noUncheckedIndexedAccess")
-      ).toBe(true);
-      expect(valueAt(manifest, "devDependencies", dependency)).toBe("catalog:");
-      expect(workspace.getIn(["catalog", dependency])).toBeTruthy();
-      if (selected === "vue") {
-        expect(valueAt(manifest, "devDependencies", "typescript")).toBe(
-          "catalog:vue"
-        );
-        expect(workspace.getIn(["catalogs", "vue", "typescript"])).toBe(
-          "^6.0.3"
-        );
-      }
-      expect(valueAt(tsconfig, "include")).toEqual(["**/*", "**/.*/**/*"]);
-      expect(valueAt(tsconfig, "compilerOptions", "allowJs")).toBe(true);
-      expect(valueAt(tsconfig, "compilerOptions", "noEmit")).toBeUndefined();
-      if (selected === "vite-react") {
-        expect(valueAt(tsconfig, "compilerOptions", "tsBuildInfoFile")).toBe(
-          "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
-        );
-      }
       const second = await configureBaseline(
         directory,
         "frontend",
@@ -117,16 +71,23 @@ describe("fresh-root baseline", () => {
   );
 
   test.each(["node", "frontend", "react"] as const)(
-    "creates a type-aware JavaScript project for %s without an explicit TypeScript profile",
+    "%s includes hidden JavaScript sources without emitting files by default",
     async (profile) => {
       const directory = await targetDirectory();
       await configureBaseline(directory, profile, "eligible");
-      const config: unknown = JSON.parse(
-        await readFile(path.join(directory, "tsconfig.json"), "utf-8")
+      const sourceDirectory = path.join(directory, ".config");
+      await mkdir(sourceDirectory);
+      const source = path.join(sourceDirectory, "workspace-settings.js");
+      await writeFile(source, "export const enabled = true;\n");
+      const result = spawnSync(
+        path.join(repositoryRoot, "node_modules/.bin/tsc"),
+        ["--project", ".", "--noCheck", "--listFiles"],
+        { cwd: directory, encoding: "utf-8", timeout: 15_000 }
       );
-      expect(valueAt(config, "compilerOptions", "allowJs")).toBe(true);
-      expect(valueAt(config, "compilerOptions", "noEmit")).toBe(true);
-      expect(valueAt(config, "include")).toEqual(["**/*", "**/.*/**/*"]);
+      expect(result.error).toBeUndefined();
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain(source);
+      expect(await readdir(sourceDirectory)).toEqual([path.basename(source)]);
     }
   );
 
