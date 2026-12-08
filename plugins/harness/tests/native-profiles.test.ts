@@ -11,12 +11,6 @@ import {
 import { arrayValue, stringValue } from "./structured-value.ts";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
-const trackedScripts = [
-  "-leading.sh",
-  "line\nbreak.sh",
-  "script with spaces.sh",
-  "star*.sh"
-];
 const nativeProfiles = [
   {
     executables: ["cargo"],
@@ -49,17 +43,7 @@ const nativeProfiles = [
   },
   {
     executables: ["go"],
-    nativeCalls: [
-      [
-        "go",
-        "tool",
-        "-modfile=go.mod",
-        "mvdan.cc/sh/v3/cmd/shfmt",
-        "-d",
-        "--",
-        ...trackedScripts
-      ]
-    ],
+    nativeCalls: [["go", "tool", "task", "check:shfmt"]],
     profile: "shell",
     testCalls: []
   }
@@ -114,16 +98,6 @@ const profileTest = test
               0
             );
             await writeFile(path.join(directory, "README.md"), "# Target\n");
-            if (profile === "shell") {
-              await waitForFixtureTasks(
-                trackedScripts.map(async (name) => {
-                  await writeFile(
-                    path.join(directory, name),
-                    "#!/usr/bin/env sh\n"
-                  );
-                })
-              );
-            }
             expect(git(options, "add", ".").status).toBe(0);
             expect(git(options, "commit", "-m", "Initial fixture").status).toBe(
               0
@@ -209,12 +183,6 @@ describe("remaining native profile Git gates", () => {
           PATH: `${path.join(directory, ".bin")}${path.delimiter}${environment.PATH}`
         }
       };
-      if (profile === "shell") {
-        await writeFile(
-          path.join(directory, "untracked.sh"),
-          "untracked scripts are not formatter inputs\n"
-        );
-      }
       await writeFile(
         path.join(directory, "README.md"),
         state === "markdown" ? "# First\n\n# Second\n" : "# Changed\n"

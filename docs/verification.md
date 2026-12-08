@@ -19,6 +19,8 @@ The separately distributed specification plugin owns its standalone catalog and 
 
 The root has no separate `build` or `test` script.
 Pre-push runs the `check:*` scripts for Vitest, TypeScript checking, lint, formatting, version validation, and lifecycle models.
+The root `pnpm check:shfmt` and `pnpm fix:shfmt` scripts run Go-managed Task and shfmt over tracked `*.sh` files.
+Use the Go version declared in `go.mod` or a newer compatible release.
 `check:test` discovers root-owned TypeScript tests once, including hidden GitHub script tests, without selecting the independent sample packages.
 Pre-commit selects checks from staged paths and runs no checks when nothing is staged.
 Package manifests, pnpm lockfiles, and the root pnpm workspace file select all `check:*` scripts.
@@ -107,7 +109,8 @@ HARNESS_SHELL_PROFILE_TEST=1 pnpm exec vitest run plugins/harness/tests/shell-pr
 ```
 
 The fixture needs Go and access to the pnpm and Go dependencies.
-It registers shfmt in the consumer root module and runs the package format check, both Husky hooks, and the GitLab job's script locally against tracked shell files.
+It registers Task and shfmt in the consumer root module and runs the package check and fix against tracked shell files.
+It runs both Husky hooks and the GitHub and GitLab template commands locally before and after the fix.
 
 After changing packaged plugin content, run the host validator in that package, for example:
 

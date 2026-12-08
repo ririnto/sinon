@@ -33,7 +33,7 @@ if [ ! -f build/api-docs/functions/describeKey.html ]; then
   exit 1
 fi
 rg -q "JavaScript API" build/api-docs/functions/describeKey.html
-printf '\n/** Invalid link to {@link MissingApi}. */\nexport function broken(): void {}\n' >> src/index.ts
+printf '\n/** Invalid link to {@link MissingApi}. */\nexport function broken(): void {}\n' >>src/index.ts
 if pnpm api:docs; then
   printf '%s\n' 'TypeDoc unexpectedly accepted a broken link.'
   exit 1
@@ -52,7 +52,7 @@ if [ ! -f build/api-docs/api/sample_api.html ]; then
   exit 1
 fi
 rg -q "matching label" build/api-docs/api/sample_api.html
-printf '\n\ndef broken():\n    """Link to :class:`MissingApi`."""\n' >> src/sample_api/__init__.py
+printf '\n\ndef broken():\n    """Link to :class:`MissingApi`."""\n' >>src/sample_api/__init__.py
 if uv run --group docs sphinx-build -n -W -E -b html docs build/api-docs; then
   printf '%s\n' 'Sphinx unexpectedly accepted a broken link.'
   exit 1
@@ -66,7 +66,7 @@ pnpm rust:doc
 rg -q "label for a key" target/doc/sample_api/fn.find_label.html
 RUSTDOCFLAGS="--document-private-items" pnpm rust:doc
 rg -q "private_helper" target/doc/sample_api/index.html
-printf '\n/// Broken link to [`MissingApi`].\npub fn broken() {}\n' >> src/lib.rs
+printf '\n/// Broken link to [`MissingApi`].\npub fn broken() {}\n' >>src/lib.rs
 if pnpm rust:doc; then
   printf '%s\n' 'Rustdoc unexpectedly accepted a broken link.'
   exit 1

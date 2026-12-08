@@ -2,4 +2,4 @@ shell-format:
   stage: validate
   image: golang:1.27
   script:
-    - git ls-files -z -- '*.sh' | GOWORK=off xargs -0 -r go tool -modfile=go.mod mvdan.cc/sh/v3/cmd/shfmt -d --
+    - GOWORK=off go tool task check:shfmt

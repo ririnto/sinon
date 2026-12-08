@@ -1,15 +1,15 @@
 {
   "scripts": {
-    "check": "run-s check:markdownlint-cli2 check:shell",
+    "check": "run-s check:markdownlint-cli2 check:shfmt",
     "check:markdownlint-cli2": "markdownlint-cli2",
-    "check:shell": "run-p check:shell:*",
-    "check:shell:format": "git ls-files -z -- '*.sh' | GOWORK=off xargs -0 -r go tool -modfile=go.mod mvdan.cc/sh/v3/cmd/shfmt -d --",
+    "check:shfmt": "GOWORK=off go tool task check:shfmt",
     "fix": "run-p fix:*",
     "fix:markdownlint-cli2": "markdownlint-cli2 --fix",
+    "fix:shfmt": "GOWORK=off go tool task fix:shfmt",
     "pre-commit": "run-s check",
     "pre-push": "run-s check",
     "prepare": "husky",
-    "shell:tools": "GOWORK=off go get -modfile=go.mod -tool mvdan.cc/sh/v3/cmd/shfmt@v3.14.1"
+    "shell:tools": "GOWORK=off go get -tool github.com/go-task/task/v3/cmd/task@v3.54.0 mvdan.cc/sh/v3/cmd/shfmt@v3.14.1"
   },
   "devDependencies": {
     "husky": "catalog:",
