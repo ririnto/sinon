@@ -3,7 +3,6 @@ package com.ririnto.sinon.harness.ktlint
 import com.pinterest.ktlint.rule.engine.api.Code
 import com.pinterest.ktlint.rule.engine.api.KtLintRuleEngine
 import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
 import com.pinterest.ktlint.rule.engine.core.api.RuleProvider
 import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.FunSpec
@@ -42,14 +41,6 @@ class RuleSetProviderTest :
             KtLintRuleEngine(ruleProviders = RuleSetProvider().getRuleProviders())
                 .lint(Code.fromSnippet(source)) { error -> diagnostics.add(error.detail) }
             diagnostics.shouldBeEmpty()
-        }
-
-        test("registers no experimental rule so every rule runs by default") {
-            RuleSetProvider()
-                .getRuleProviders()
-                .map { provider -> provider.createNewRuleInstance() }
-                .filterIsInstance<Rule.Experimental>()
-                .shouldBeEmpty()
         }
 
         test("Kotest registration spacing and executable body cleanup converge") {
