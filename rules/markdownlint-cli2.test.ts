@@ -134,19 +134,30 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       mkdir(fixtureDirectory, { recursive: true })
     ]);
     const skillFile = path.join(skillDirectory, "SKILL.md");
+    const relativeSkill = path.relative(directory, skillFile);
+    const validLinks =
+      "\n[Package reference](../../references/guide.md) and [upstream](https://example.com/guide.md).\n\n```md\n[Example](../../../guide.md)\n```\n";
+    const outsideLinks =
+      "\n[Repository guidance](../../../../AGENTS.md)\n\n[Other plugin][other]\n\n[other]: ../../../%2e%2e/plugins/harness/README.md\n";
     const metadata =
       "---\nname: example\ndescription: &summary |\n  A skill with name: in its prose.\nmetadata:\n  summary: *summary\n---\n\n# Example\n";
     await waitForFixtureTasks([
-      writeFile(skillFile, metadata),
+      writeFile(skillFile, metadata + validLinks),
       writeFile(path.join(fixtureDirectory, "SKILL.md"), "# Local fixture\n")
     ]);
     const valid = runMarkdownlint(
       directory,
       "plugins/spec-driven-development/scoped.md",
       "fixtures/plugins/vendor/skills/example/SKILL.md",
-      path.relative(directory, skillFile)
+      relativeSkill
     );
     expect(valid.status, valid.output).toBe(0);
+    await writeFile(skillFile, metadata + outsideLinks);
+    const escaped = runMarkdownlint(directory, relativeSkill);
+    expect(escaped.status, escaped.output).toBe(1);
+    expect(
+      escaped.output.match(/error docs\/plugin-instruction-links/gu)
+    ).toHaveLength(2);
     await waitForFixtureTasks(
       Object.entries({
         duplicate: metadata.replace(

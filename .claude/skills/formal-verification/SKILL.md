@@ -18,6 +18,6 @@ pnpm check:promtool
 pnpm check:statecharts
 ```
 
-Use pstack `/statechart` to interpret a TLC counterexample or update a Mermaid projection.
+Read the counterexample trace and the transition names in the model when interpreting a TLC counterexample or updating a Mermaid projection.
 Regenerate both SVGs from their Mermaid sources with `pnpm statecharts:render`.
 The models bound the modeled interleavings and do not replace the runner's process and archive tests.

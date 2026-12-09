@@ -5,8 +5,6 @@ metadata:
   reference:
     Claude prompting best practices:
       url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices.md
-    ChatGPT best practices:
-      url: https://learn.chatgpt.com/guides/best-practices
     OpenAI model guidance:
       url: https://developers.openai.com/api/docs/guides/latest-model
     Prompting GPT-6.2 in Codex:
@@ -39,9 +37,6 @@ Identify its canonical owner and keep it available before the governed action.
 | Host agents and hooks | Agents running assigned roles or hooks. | At host-defined load points or hook events. | Keep host behavior with the host owner. |
 | Installed target copies | Agents in the target repository. | At target skill activation or reference access. | Verify installer rewrites in the target layout. |
 
-The repository Markdown check reads the YAML mapping at the start of each published `skills/<name>/SKILL.md`.
-It reports missing or malformed frontmatter, duplicate keys, and unresolved YAML aliases before publication.
-
 ## Keep Rules With Their Owners
 
 Put repository-wide authoring policy at the root and component-specific authoring rules with their component.
@@ -57,19 +52,12 @@ Preserve repeated wording when a difference in timing, authority, audience, pack
 Compare the obligations before consolidating identical wording or content loaded together.
 Do not create cross-plugin content links or rely on source-repository guidance that the consumer does not receive.
 
-## Repository Examples
-
-Keep package-authoring policy separate from installed consumer guidance, including similar rules in `plugins/harness/docs/rules.md`.
-Route Harness `implement` and `review` tasks to their shared rules within the package.
-Preserve installer copies and the `../../docs/rules.md` to `../docs/rules.md` rewrite for target access.
-Preserve spec-driven-development gate notices at skill activation and detailed gate conditions in the stage-specific workflow.
-Use the general function-body rule in `repository-conventions.md` and keep TypeScript spacing exceptions in `typescript.md`.
-Keep citation-placement policy in the `Official References` section of `repository-conventions.md`.
-
 ## Compose Actionable Instructions
 
 Start with the decision or artifact the reader must deliver and how its consumer will judge it.
 Keep always-loaded project instructions for conventions the code, tests, and package documentation cannot communicate.
+Keep always-loaded project instructions short.
+Do not restate what lint rules, tests, package scripts, or manifests already enforce.
 Give an ordered procedure when sequence affects correctness, permissions, or recovery.
 Move optional recipes behind the condition that makes them relevant.
 Distinguish examples and supplied data from requirements.
@@ -89,14 +77,16 @@ Ask for a decision when it would change scope, authorize an irreversible action,
 Name required supporting references, their loading conditions, and paths available to the consumer before the governed action.
 Read each selected reference before applying its instructions.
 Keep required instruction content bundled rather than relying on external attribution links at runtime.
+Do not make a separately installed plugin a prerequisite for package instructions.
+Describe the capability or the evidence that the task needs instead.
 
 Choose proof for the acceptance criteria and changed behavior, and reuse passing evidence for unaffected behavior.
 Provide concrete check commands or observations so the agent can verify completion.
 Do not add tests that restate prose.
 Preserve authority, safety boundaries, explicit user requirements, and required source standards when simplifying guidance.
 Keep model selection, effort, review, and delegation policy with the workflow that owns those decisions.
-When Workgraph governs orchestration, read its installed Main Agent Contract before selecting agents.
-Read its matching host reference, `references/claude.md` or `references/codex.md`, before selecting models or effort.
+When an installed orchestration plugin governs delegation, read its own contract before selecting agents.
+When a workflow owns model or effort selection, read that workflow's host reference before choosing settings.
 Apply unattended-run instructions where the user cannot respond during execution.
 Ask for a concise explanation or action summary instead of requesting hidden reasoning.
 

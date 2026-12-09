@@ -24,9 +24,6 @@ metadata:
         - https://raw.githubusercontent.com/openai/codex/main/codex-rs/hooks/src/engine/plugin_trust.rs
     Claude plugin marketplaces:
       url: https://code.claude.com/docs/en/plugins/marketplace-reference.md
-    Cursor pstack marketplace:
-      version: 2026-10-31 main branch
-      url: https://raw.githubusercontent.com/cursor/plugins/main/.claude-plugin/marketplace.json
     Herdr agent skill:
       url: https://herdr.dev/docs/agent-skill/
     Claude plugin components:
@@ -52,21 +49,6 @@ Maintain both host catalogs independently and keep their shared entries consiste
 Each local plugin that Codex should list provides a native Codex manifest, and a local plugin without one stays Claude-only.
 A package with a native manifest that the Claude catalog omits is listed only in the Codex catalog.
 Claude Code uses a local `.claude-plugin/plugin.json` manifest when a package provides one and otherwise its marketplace entry.
-
-## Repository Structure
-
-- `README.md`: repository overview and marketplace registration guidance.
-- `.gitignore`: development ignore rules.
-- `.markdownlint-cli2.jsonc`: Markdown lint configuration.
-- `.claude-plugin/marketplace.json`: Claude marketplace catalog.
-- `.agents/plugins/marketplace.json`: Codex marketplace catalog.
-- `docs/agent-references/`: source and instruction authoring conventions.
-- `plugins/<plugin>/tests/`: each plugin's validation suites.
-- `package.json`: repository check commands and shared development tools.
-- `rules/`: root Markdownlint entry points that re-export the canonical implementations in `plugins/harness/tooling/pnpm/rules/`.
-- `plugins/harness/tooling/pnpm/rules/`: canonical Markdown lint rule implementations for the shared profile and repository.
-- `.github/`: dependency update configuration and contribution templates.
-- `plugins/`: plugins maintained in this repository.
 
 ## Plugin Layout
 
@@ -107,17 +89,7 @@ The [upstream mapping](plugins/harness/docs/tools/lint-rule-mapping.md) records 
 ## Development
 
 Use the [contribution guide](CONTRIBUTING.md) for issues, pull requests, writing rules, and commit evidence.
-
-Use the Node range in `package.json` and the repository's pnpm toolchain.
-Run `pnpm install` after dependency changes.
-Run `pnpm check` for the local and network-dependent repository checks.
-Use the [verification map](docs/verification.md) for component commands, consumer smoke checks, and evidence limits.
-The root package commands invoke validation suites owned by their catalog or plugin components.
-Store shared npm dependency versions in `pnpm-workspace.yaml` catalogs and reference them with `catalog:`.
-Follow repository guidance for task-specific checks and package validation.
-Run `pnpm verify:consumers` to install and verify the workspace and Storybook consumers outside the Git hooks.
-Run `pnpm verify:promtool-fixtures` for the [Prometheus documentation fixtures](plugins/observability-assets/tests/promtool/README.md).
-That component verifies and runs the official release executable without a separate Go build graph.
+`AGENTS.md` lists the setup and check commands, and the [verification map](docs/verification.md) selects focused checks with their evidence limits.
 
 ## Promtool Statecharts
 
@@ -182,17 +154,6 @@ Sinon selects external plugins through its marketplace catalog.
   To use the modeling skills, follow the [upstream checkout instructions](https://github.com/ririnto/tlaplus-plugin#install-the-editor-plugin-from-a-checkout).
 - [workgraph](https://github.com/ririnto/workgraph): the Sinon catalog follows the upstream default branch.
   The upstream repository owns the runtime, Skills, and version.
-
-## Install pstack from the official marketplace
-
-Install pstack through the official `cursor/plugins` marketplace in Claude Code:
-
-```sh
-claude plugin marketplace add https://github.com/cursor/plugins.git
-claude plugin install pstack@cursor-plugins
-```
-
-The upstream marketplace owns pstack packaging, compatibility, and updates.
 
 ## Registering This Marketplace in Claude Code
 
@@ -379,11 +340,7 @@ Keep a local `.claude-plugin/plugin.json` manifest's identity fields aligned wit
 External `git-subdir` sources use matching URLs and subdirectories in both catalogs.
 Omit Git revision selectors from external sources, including `ref` values such as `main` and `sha` commit pins.
 Keep external release metadata in the upstream plugin manifest.
-Use `yyyy.MM.dd-seq` for each local plugin's release version, such as `2026.11.28-1`.
-Pad the year, month, and day to four, two, and two digits, respectively.
-Start each day's sequence at `1` and increment it without leading zeros.
-Keep each local plugin's release version aligned across both catalog entries and its native manifests.
-Run `pnpm check:plugin-versions` to validate the format.
+`pnpm check:plugin-versions` validates each local plugin's release version format and its alignment across both catalog entries and its native manifests.
 Validate the Claude catalog with `claude plugin validate .` after catalog edits.
 
 ## License

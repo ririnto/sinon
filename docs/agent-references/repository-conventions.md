@@ -3,12 +3,6 @@ metadata:
   reference:
     pnpm:
       url: https://pnpm.io/catalogs
-    OpenAI skills:
-      url: https://learn.chatgpt.com/docs/build-skills.md
-    OpenAI project instructions:
-      url: https://learn.chatgpt.com/docs/agent-configuration/agents-md.md
-    Rethinking Skills and Prompts for GPT-6 Astra:
-      url: https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra.md
     EditorConfig:
       url: https://editorconfig.org/
     JetBrains EditorConfig:
@@ -18,23 +12,19 @@ metadata:
 # Repository Conventions
 
 Use the sections for the files under change.
-Shell and TypeScript sections apply to source, documentation sections to prose, and YAML rules to configuration.
+Formatting that `pnpm check` enforces is not repeated here.
 
 ## Shell
 
-POSIX scripts start with `#!/usr/bin/env sh`, `# vim: set fileencoding=utf-8 :`, and `set -e`.
+Use the POSIX shell dialect unless a script's shebang declares another dialect.
+Start scripts with `#!/usr/bin/env sh`, `# vim: set fileencoding=utf-8 :`, and `set -e`.
 Do not use `set -u`, `[[ ]]`, standalone bracket short-circuits, output suppression to `/dev/null`, or `|| true`.
-Use uppercase constants, lowercase variables, function docstrings, no blank function-body lines, and visible diagnostics.
-
-## TypeScript
-
-For TypeScript source, use [TypeScript Conventions](typescript.md).
+Use uppercase constants, lowercase variables, function docstrings, and visible diagnostics.
 
 ## Source Changes
 
 Prefer an available AST, PSI, or parser.
 Use text or regex surgery only for lexical, small, or no-parser work, and name the edited node when you do.
-Preserve public declaration documentation and local comment conventions.
 Use meaningful named regex groups and name-based access whenever extracting captures, including the full match.
 Do not use ordinal access such as `match[0]`, `match[1]`, capture destructuring, or numbered subgroup calls.
 Use named replacement references instead of positional capture references.
@@ -44,7 +34,7 @@ For engines without named groups, use a clearer native alternative or report the
 Do not invent named-group support, add artificial wrappers, or add packages solely for this convention.
 Preserve optional groups, selected matches, flags, Unicode, offsets, iteration, replacements, negative cases, evaluation order, and cleanup.
 Exclude third-party, vendored, and generated code from this convention's migration scope.
-Keep function bodies free of blank lines, and separate function or class declarations with one blank line.
+
 Subject to configured lint, inline variables used only once and keep single-use logic inline.
 Do not extract or retain helpers for hypothetical future reuse or test convenience.
 Do not count test references as production reuse.
@@ -59,13 +49,10 @@ Never change production code to accommodate tests, expose internals, add test ho
 Adapt tests to production interfaces and behavior.
 
 Write docstrings and source documentation comments in English.
-Apply these formatting rules to maintained source and code samples.
-Use the language's multiline documentation form.
-Keep one-sentence docstrings multiline.
-When the language uses delimiters, put the opening and closing delimiters on separate lines.
 State a contract or reason instead of restating the identifier.
+Use the language's multiline documentation form and put its opening and closing delimiters on separate lines.
 
-## Documentation and Configuration
+## Editor Configuration
 
 Keep supported `continuation_indent_size` and `ij_continuation_indent_size` settings equal to the language's `indent_size`, including narrower section overrides.
 Verify section glob matching with the supported consumer before changing valid selectors.
@@ -75,33 +62,23 @@ Do not introduce star-import preferences, threshold-one overrides, or automatic 
 Inspect the actual IDE property names instead of deriving them from a UI label.
 Preserve target-owned configuration and apply authorized bounded merges.
 
-Use English headings unless an existing document intentionally differs.
-Leave blank lines around headings, lists, and language-tagged fences.
-Use semantic line breaks, ASCII trees, and BCP 14 terms in stable rules.
-YAML uses the `.yaml` extension unless a host or tool contract requires `.yml` (for example `.gitlab-ci.yml` at a repository root).
-YAML uses plain or double-quoted short scalars, folded blocks for wrapped logical strings, and literal blocks for meaningful line breaks.
-YAML sequences use block style.
-Keep a flow sequence only for an explicit empty sequence (`key: []`).
-A block form cannot express an empty sequence without changing it to null.
-Run `pnpm check:yaml-sequences` from the repository root to check tracked YAML files, excluding `pnpm-lock.yaml` files.
-The command reports the file, line, and column for each nonempty flow sequence.
-Do not quote a scalar when its parsed type and value already match the consumer's need.
-Use double quotes only when the actual consumer requires the exact string type or value, such as a YAML 1.1 scalar that would coerce, or a version-like or numeric-key scalar that must stay a string.
-
 ## Markdown Authoring
 
-Put document titles in a body H1 and omit the frontmatter `title` field.
-When a document cannot carry a body H1, keep its frontmatter `title` as its only title.
-Derive specification record titles from the body H1 for validation and graph labels.
-
-Follow the [documentation rules](../../CONTRIBUTING.md#documentation), including sentence-per-line formatting for nested-list continuation lines.
+Use English headings unless an existing document intentionally differs.
 Indent nested-list continuation lines to align under their item text.
-Keep fenced code blocks, YAML frontmatter, tables, and link syntax intact.
 Never split a sentence inside code, URLs, or version strings.
 Relative references that load instruction or implementation content must stay inside the same publishable plugin.
-Use real `#` heading syntax for structural headings.
-Do not use bold text on its own line as a pseudo-heading.
+Use real `#` heading syntax for structural headings instead of bold text on its own line.
 A natural prose lead-in to a code block does not need to become a heading.
+Derive specification record titles from the body H1 for validation and graph labels.
+
+## YAML Authoring
+
+Use a `.yaml` extension unless a host or tool contract requires `.yml`.
+Do not rely on YAML 1.1 truthy coercion of `on`, `off`, `yes`, and `no`, and quote such scalars.
+Do not quote a scalar when its parsed type and value already match the consumer's need.
+Use double quotes only when the actual consumer requires the exact string type or value, such as a YAML 1.1 scalar that would coerce, or a version-like or numeric-key scalar that must stay a string.
+Use plain or double-quoted short scalars, folded blocks for wrapped logical strings, and literal blocks for meaningful line breaks.
 
 ## Dependency Selection
 
@@ -110,7 +87,6 @@ Use the relevant registry, such as npm, Maven Central, PyPI, or crates.io, rathe
 Respect the target's lockfile, parent POM, BOM, version catalog, and existing pins.
 Use the package manager's or build tool's native catalog for dependency versions when it supports catalogs.
 Reference catalog entries instead of repeating version literals in consumers.
-For pnpm, define catalog versions in `pnpm-workspace.yaml` and use `catalog:` references in package manifests.
 Treat historical version examples as examples.
 Change a target pin only when the task authorizes that dependency change.
 
@@ -130,7 +106,7 @@ Retain authoritative HTML pages when no equivalent text page exists.
 Keep schemas, package artifacts, registry endpoints, and executable URLs in their native formats.
 Keep authoritative citations out of body prose.
 Record sources for a skill and its child references once in the owning `SKILL.md` frontmatter under `metadata.reference`.
-When that source metadata prevents a skill from meeting its size limit, keep the complete `metadata.reference` mapping once in a source ledger under the skill’s `references/` directory and link it directly from the owning `SKILL.md`.
+When that source metadata prevents a skill from meeting its size limit, keep the complete `metadata.reference` mapping once in a source ledger under the skill's `references/` directory and link it directly from the owning `SKILL.md`.
 Preserve every source, version or tag, and URL mapping in that ledger.
 Use concise source names as keys.
 For documents without an owning skill, keep source metadata in that document's frontmatter.

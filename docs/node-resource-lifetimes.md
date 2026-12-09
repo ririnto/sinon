@@ -7,10 +7,13 @@ The review looked for persistent processes, timers, listeners, streams, servers,
 | Component | Assessment | Evidence |
 | --- | --- | --- |
 | `plugins/spec-driven-development` scripts and tests | No leak found. | The scripts perform per-invocation filesystem traversals and keep local collections without persistent processes, timers, listeners, or watchers. |
-| `plugins/harness/tooling/pnpm` | Unverified liveness candidate; no leak confirmed. | Three test files use `spawnSync` without a timeout, so a hung tool can block its test; no hung child or retained process was observed. |
-| `plugins/observability-assets/tests/promtool` download | Confirmed medium-severity response-body leak; fixed. | A bounded local HTTP server reproduced open 200 and 503 response bodies after rejection, and separately reproduced an unread checksum body after archive consumption failed. |
-| `plugins/observability-assets/tests/promtool` child execution | Confirmed low-severity child-process leak on wrapper-only SIGTERM; fixed. | A test runs the exported runner with a local 30-second child, signals only the wrapper, and verifies status 143, child exit, and signal-listener cleanup. |
-| `plugins/observability-assets/tests/promtool` archive parser | No leak found. | Invalid-format and truncated-gzip tests reject; parsing is in-process and creates no persistent operating-system resources. |
+| `plugins/harness/tooling/pnpm` | Unverified liveness candidate. | Three test files use `spawnSync` without a timeout, so a hung tool can block its test. |
+| `plugins/observability-assets/tests/promtool` download | Confirmed medium-severity response-body leak, fixed. | A bounded local HTTP server reproduced open 200 and 503 response bodies after rejection. |
+| | | It separately reproduced an unread checksum body after archive consumption failed. |
+| `plugins/observability-assets/tests/promtool` child execution | Confirmed low-severity child-process leak on wrapper-only SIGTERM, fixed. | A test runs the exported runner with a local 30-second child and signals only the wrapper. |
+| | | It verifies status 143, child exit, and signal-listener cleanup. |
+| `plugins/observability-assets/tests/promtool` archive parser | No leak found. | Invalid-format and truncated-gzip tests reject. |
+| | | Parsing is in-process and creates no persistent operating-system resources. |
 | Root `oxfmt.config.ts` and `oxlint.config.ts` | No leak found. | These are scoped configuration modules with no persistent process, timer, listener, stream, server, watcher, or cache. |
 
 The download regression tests also cover sibling cancellation when either response status or body consumption fails.

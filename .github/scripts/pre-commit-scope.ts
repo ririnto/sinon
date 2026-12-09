@@ -27,8 +27,8 @@ const scopes = [
       /\.md$/u,
       /^\.gitignore$/u,
       /^\.markdownlint-cli2\.jsonc$/u,
-      /^rules\/(?:no-box-drawing|no-em-dash|no-relative-skill-links|skill-frontmatter|table-separators)\.ts$/u,
-      /^plugins\/harness\/tooling\/pnpm\/rules\/(?:no-em-dash|no-relative-skill-links|table-separators)\.ts$/u
+      /^rules\/(?:body-title|no-box-drawing|no-em-dash|no-relative-skill-links|plugin-instruction-links|prose-format|skill-frontmatter|table-separators)\.ts$/u,
+      /^plugins\/harness\/tooling\/pnpm\/rules\/(?:markdown-prose|no-em-dash|no-relative-skill-links|prose-format|table-separators)\.ts$/u
     ]
   },
   {
@@ -162,7 +162,7 @@ const testScopes = [
     patterns: [
       /^\.gitignore$/u,
       /^\.markdownlint-cli2\.jsonc$/u,
-      /^plugins\/harness\/tooling\/pnpm\/rules\/(?:no-em-dash|no-relative-skill-links|table-separators)\.ts$/u
+      /^plugins\/harness\/tooling\/pnpm\/rules\/(?:markdown-prose|no-em-dash|no-relative-skill-links|prose-format|table-separators)\.ts$/u
     ]
   },
   {
@@ -193,7 +193,7 @@ export const selectChecks = (stagedPaths: readonly string[]): string[] => {
       allCheckPatterns.some((pattern) => pattern.test(stagedPath))
     )
   ) {
-    return ["check:*"];
+    return ["pre-push"];
   }
   const selectedChecks = new Set(
     scopes
@@ -246,7 +246,7 @@ const runCli = (): void => {
   if (
     stagedPaths.length > 0 &&
     !checks.includes("check:formal-layout") &&
-    !checks.includes("check:*")
+    !checks.includes("pre-push")
   ) {
     const shebangs = spawnSync(
       "git",

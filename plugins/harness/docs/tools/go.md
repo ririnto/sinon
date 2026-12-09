@@ -71,7 +71,8 @@ Review the current upstream commit and target Go compatibility before proposing 
 
 | Source file | Destination | Write rule |
 | --- | --- | --- |
-| `tooling/go/.golangci.yaml` | `.golangci.yaml` at the module root | create; merge `linters` and `formatters` entries when a config already exists |
+| `tooling/go/.golangci.yaml` | `.golangci.yaml` at the module root | create |
+| | | merge `linters` and `formatters` entries when a config already exists |
 | `tooling/go/.editorconfig` | merge into existing `.editorconfig` | merge only missing sections and keys |
 | `tooling/go/Taskfile.yaml` | `Taskfile.yaml` | create |
 

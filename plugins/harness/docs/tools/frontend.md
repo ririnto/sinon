@@ -63,6 +63,6 @@ Read the Ultracite and Storybook `llms-full.txt` references before adapting thei
 The supplied frontend and React fragments select HTML-Vite and React-Vite Storybook respectively.
 Preserve an existing compatible renderer instead of replacing it with these defaults.
 Add real stories for changed components and their loading, empty, populated, error, keyboard, and focus states where applicable.
-`check:storybook` builds stories with `storybook build --test`, which is a build gate rather than browser interaction proof.
+The Storybook check builds stories in a disposable output directory and does not exercise browser interactions.
 Verify the changed flow in the running UI at desktop and mobile sizes using the target's existing driver.
 Report unrun browser interaction or visual checks separately from source and build validation.

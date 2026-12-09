@@ -1,10 +1,10 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync } from "node:fs";
 import {
   copyFile,
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readFile,
-  rm,
   writeFile
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,9 +17,23 @@ const root = path.resolve(import.meta.dirname, "../..");
 const run = (directory: string, args: string[]): void => {
   execFileSync("pnpm", ["--dir", directory, ...args], { stdio: "inherit" });
 };
-const sample = path.join(root, "plugins/harness/samples/pnpm-workspace");
-run(sample, ["install", "--frozen-lockfile"]);
-run(sample, ["check:ultracite"]);
+{
+  await using sample = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-workspace-")
+  );
+  const relative = "plugins/harness/samples/pnpm-workspace";
+  const files = execFileSync("git", ["ls-files", "-z", "--", relative], {
+    cwd: root,
+    encoding: "utf-8"
+  });
+  for (const file of files.split("\0").filter(Boolean)) {
+    const destination = path.join(sample.path, path.relative(relative, file));
+    mkdirSync(path.dirname(destination), { recursive: true });
+    copyFileSync(path.join(root, file), destination);
+  }
+  run(sample.path, ["install", "--frozen-lockfile", "--ignore-scripts"]);
+  run(sample.path, ["check:ultracite"]);
+}
 const source: unknown = JSON.parse(
   await readFile(path.join(root, "package.json"), "utf-8")
 );
@@ -32,63 +46,59 @@ if (
   throw new TypeError("Expected the repository package manager");
 }
 const checkRenderer = async (renderer: "html" | "react"): Promise<void> => {
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-consumer-"));
-  try {
-    await configureBaseline(
+  await using fixture = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-consumer-")
+  );
+  const directory = fixture.path;
+  await configureBaseline(
+    directory,
+    renderer === "html" ? "frontend" : "react",
+    "eligible"
+  );
+  const manifest: unknown = JSON.parse(
+    await readFile(path.join(directory, "package.json"), "utf-8")
+  );
+  if (typeof manifest !== "object" || manifest === null) {
+    throw new TypeError("Expected a generated manifest");
+  }
+  await writeFile(
+    path.join(directory, "package.json"),
+    `${JSON.stringify({ ...manifest, packageManager: source.packageManager }, null, 2)}\n`
+  );
+  await mkdir(path.join(directory, "src"));
+  await copyFile(
+    path.join(
+      root,
+      `plugins/harness/tests/fixtures/storybook/${renderer}/button.stories.js`
+    ),
+    path.join(directory, "src/button.stories.js")
+  );
+  run(directory, ["install", "--ignore-scripts"]);
+  run(directory, ["check:ultracite"]);
+  run(directory, ["check:storybook"]);
+  const boundary = path.join("src", "type-aware-boundary.ts");
+  await writeFile(path.join(directory, boundary), "void Promise.resolve();\n");
+  const { status, diagnostics } = readUltraciteResult(
+    spawnSync("pnpm", [
+      "--dir",
       directory,
-      renderer === "html" ? "frontend" : "react",
-      "eligible"
+      "check:ultracite",
+      "--format",
+      "json"
+    ])
+  );
+  if (
+    status !== 1 ||
+    !diagnostics.some(
+      ({ code, filename }) =>
+        code === "typescript(no-floating-promises)" &&
+        filename !== undefined &&
+        path.normalize(filename) === boundary
+    )
+  ) {
+    throw new Error(
+      `Missing no-floating-promises diagnostic for ${boundary}: ${JSON.stringify(diagnostics)}`
     );
-    const manifest: unknown = JSON.parse(
-      await readFile(path.join(directory, "package.json"), "utf-8")
-    );
-    if (typeof manifest !== "object" || manifest === null) {
-      throw new TypeError("Expected a generated manifest");
-    }
-    await writeFile(
-      path.join(directory, "package.json"),
-      `${JSON.stringify({ ...manifest, packageManager: source.packageManager }, null, 2)}\n`
-    );
-    await mkdir(path.join(directory, "src"));
-    await copyFile(
-      path.join(
-        root,
-        `plugins/harness/tests/fixtures/storybook/${renderer}/button.stories.js`
-      ),
-      path.join(directory, "src/button.stories.js")
-    );
-    run(directory, ["install"]);
-    run(directory, ["check:ultracite"]);
-    run(directory, ["check:storybook"]);
-    const boundary = path.join("src", "type-aware-boundary.ts");
-    await writeFile(
-      path.join(directory, boundary),
-      "void Promise.resolve();\n"
-    );
-    const { status, diagnostics } = readUltraciteResult(
-      spawnSync("pnpm", [
-        "--dir",
-        directory,
-        "check:ultracite",
-        "--format",
-        "json"
-      ])
-    );
-    if (
-      status !== 1 ||
-      !diagnostics.some(
-        ({ code, filename }) =>
-          code === "typescript(no-floating-promises)" &&
-          filename !== undefined &&
-          path.normalize(filename) === boundary
-      )
-    ) {
-      throw new Error(
-        `Missing no-floating-promises diagnostic for ${boundary}: ${JSON.stringify(diagnostics)}`
-      );
-    }
-  } finally {
-    await rm(directory, { recursive: true, force: true });
   }
 };
 await checkRenderer("html");

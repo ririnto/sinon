@@ -1,8 +1,7 @@
 {
   "scripts": {
     "check:design": "designmd lint DESIGN.md",
-    "check:storybook": "storybook build --test",
-    "storybook": "storybook dev -p 6006"
+    "check:storybook": "node .storybook/check.mjs"
   },
   "devDependencies": {
     "@google/design.md": "catalog:",

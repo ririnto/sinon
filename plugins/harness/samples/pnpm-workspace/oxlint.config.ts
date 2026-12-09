@@ -24,6 +24,7 @@ export default defineConfig({
     },
     { name: "test-spacing", specifier: "./plugins/sibling-test-spacing.ts" }
   ],
+  options: { typeAware: true },
   overrides: [
     {
       files: ["**/*.{js,jsx,mjs,cjs}"],
