@@ -13,6 +13,7 @@
 | `<target-root>/oxlint.config.ts` | `<plugin-root>/tooling/pnpm/oxlint.profile.ts` for pnpm, frontend, and React targets |
 | `<target-root>/oxfmt.config.ts` | `<plugin-root>/tooling/pnpm/oxfmt.config.ts` when pnpm is selected |
 | `<target-root>/plugins/<name>.ts` | `<plugin-root>/tooling/pnpm/plugins/<name>.ts`, excluding `*.test.ts`, when pnpm is selected |
+| `<target-root>/.storybook/check.mjs` | `<plugin-root>/tooling/frontend/check-storybook.mjs` when adding `check:storybook` for frontend or React targets |
 | `<target-root>/typedoc.json` | `<plugin-root>/tooling/pnpm/typedoc.json` for a Node API profile |
 | `<target-root>/docs/conf.py` and `docs/index.rst` | `<plugin-root>/tooling/uv/docs/` when uv is selected |
 | `<target-root>/buildSrc/src/` | `<plugin-root>/tooling/kotlin/src/` for Kotlin Gradle targets |
