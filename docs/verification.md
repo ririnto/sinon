@@ -51,6 +51,7 @@ For a single Markdown file, pass `--no-globs` to suppress the configured reposit
 The root [package scripts](../package.json) own command composition.
 `pnpm check` runs the network lane and three pre-push lanes concurrently.
 The pre-push lanes group CPU-bound checks, light repository checks, and the unit suite, so wall time follows the slowest lane.
+Local hooks run `pnpm check:local`, the light read-only checks, and CI runs the lanes as separate jobs.
 See [Copy Markdownlint rules](copy-markdown-rules.md) for the copyable sources and loader checks.
 The [Harness pnpm reference](../plugins/harness/docs/tools/pnpm.md) explains differences between root checks and installed profile checks.
 The [state-machine inventory](state-machines.md) maps maintained lifecycles to their source and verification.
