@@ -5,6 +5,8 @@ import path from "node:path";
 
 import { expect, onTestFinished, test } from "vitest";
 
+import { fixtureEnvironment } from "../../plugins/harness/tests/fixture-command.ts";
+
 const claudeCatalog = ".claude-plugin/marketplace.json";
 const codexCatalog = ".agents/plugins/marketplace.json";
 const claudeManifest = "plugins/example/.claude-plugin/plugin.json";
@@ -33,10 +35,11 @@ const runCheck = async (
     );
   };
   const args = [script];
+  const env = { ...fixtureEnvironment(), PLUGIN_RELEASE_BASE: "" };
   if (previous !== undefined) {
     await writeFiles(previous);
     const git = (...command: string[]) =>
-      execFileSync("git", command, { cwd: fixture, encoding: "utf-8" });
+      execFileSync("git", command, { cwd: fixture, encoding: "utf-8", env });
     git("init", "--quiet");
     git("add", ".");
     git(
@@ -53,11 +56,11 @@ const runCheck = async (
   }
   await writeFiles(fixtures);
   if (previous !== undefined) {
-    execFileSync("git", ["add", "."], { cwd: fixture });
+    execFileSync("git", ["add", "."], { cwd: fixture, env });
   }
   return spawnSync(process.execPath, args, {
     encoding: "utf-8",
-    env: { ...process.env, PLUGIN_RELEASE_BASE: "" }
+    env
   });
 };
 
