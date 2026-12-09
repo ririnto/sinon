@@ -339,6 +339,8 @@ External `git-subdir` sources use matching URLs and subdirectories in both catal
 Omit Git revision selectors from external sources, including `ref` values such as `main` and `sha` commit pins.
 Keep external release metadata in the upstream plugin manifest.
 `pnpm check:plugin-versions` resolves local entries by directory and checks host coverage, plugin names, and release versions against the native manifests.
+PR checks also require an existing local plugin to advance its release when tracked files in its package change.
+To compare against a base commit locally, run `pnpm check:plugin-versions "$(git rev-parse origin/main)"`.
 Validate the Claude catalog with `claude plugin validate .` after catalog edits.
 
 ## License

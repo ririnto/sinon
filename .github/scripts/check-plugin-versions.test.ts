@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -10,7 +10,10 @@ const codexCatalog = ".agents/plugins/marketplace.json";
 const claudeManifest = "plugins/example/.claude-plugin/plugin.json";
 const codexManifest = "plugins/example/.codex-plugin/plugin.json";
 
-const runCheck = async (fixtures: Readonly<Record<string, unknown>>) => {
+const runCheck = async (
+  fixtures: Readonly<Record<string, unknown>>,
+  previous?: Readonly<Record<string, unknown>>
+) => {
   const fixture = await mkdtemp(path.join(tmpdir(), "sinon-plugin-versions-"));
   onTestFinished(async () => {
     await rm(fixture, { force: true, recursive: true });
@@ -18,14 +21,38 @@ const runCheck = async (fixtures: Readonly<Record<string, unknown>>) => {
   const script = path.join(fixture, ".github/scripts/check-plugin-versions.ts");
   await mkdir(path.dirname(script), { recursive: true });
   await cp(path.join(import.meta.dirname, "check-plugin-versions.ts"), script);
-  await Promise.all(
-    Object.entries(fixtures).map(async ([file, contents]) => {
-      const target = path.join(fixture, file);
-      await mkdir(path.dirname(target), { recursive: true });
-      await writeFile(target, JSON.stringify(contents));
-    })
-  );
-  return spawnSync(process.execPath, [script], { encoding: "utf-8" });
+  const writeFiles = (files: Readonly<Record<string, unknown>>) =>
+    Promise.all(
+      Object.entries(files).map(async ([file, contents]) => {
+        const target = path.join(fixture, file);
+        await mkdir(path.dirname(target), { recursive: true });
+        await writeFile(target, JSON.stringify(contents));
+      })
+    );
+  const args = [script];
+  if (previous !== undefined) {
+    await writeFiles(previous);
+    const git = (...command: string[]) =>
+      execFileSync("git", command, { cwd: fixture, encoding: "utf-8" });
+    git("init", "--quiet");
+    git("add", ".");
+    git(
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "commit",
+      "--quiet",
+      "-m",
+      "Base package"
+    );
+    args.push(git("rev-parse", "HEAD").trim());
+  }
+  await writeFiles(fixtures);
+  if (previous !== undefined) {
+    execFileSync("git", ["add", "."], { cwd: fixture });
+  }
+  return spawnSync(process.execPath, args, { encoding: "utf-8" });
 };
 
 test.each<
@@ -186,3 +213,35 @@ test("rejects a malformed catalog-only Claude source", async () => {
   expect(result.status).toBe(1);
   expect(result.stderr).toContain("expected a relative local plugin path");
 });
+
+test.each([
+  ["2026.11.27-9", "updated", 1],
+  ["2026.11.27-8", "updated", 1],
+  ["2026.11.27-10", "updated", 0],
+  ["2026.11.28-1", "updated", 0],
+  ["2026.11.27-9", "original", 0]
+] as const)(
+  "compares release %s with changed content %s",
+  async (version, content, expected) => {
+    const snapshot = (pluginVersion: string, text: string) => ({
+      [claudeCatalog]: {
+        plugins: [
+          { ...release, version: pluginVersion, source: "./plugins/example" }
+        ],
+        version: release.version
+      },
+      [codexCatalog]: { plugins: [] },
+      "plugins/example/settings.json": { text }
+    });
+    const result = await runCheck(
+      { ...snapshot(version, content), "unrelated.json": {} },
+      snapshot("2026.11.27-9", "original")
+    );
+    expect(result.status, result.stderr).toBe(expected);
+    if (expected !== 0) {
+      expect(result.stderr).toContain(
+        "advance plugins/example beyond 2026.11.27-9"
+      );
+    }
+  }
+);
