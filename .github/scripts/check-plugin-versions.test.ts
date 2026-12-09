@@ -21,7 +21,7 @@ const runCheck = async (
   const script = path.join(fixture, ".github/scripts/check-plugin-versions.ts");
   await mkdir(path.dirname(script), { recursive: true });
   await cp(path.join(import.meta.dirname, "check-plugin-versions.ts"), script);
-  const writeFiles = (files: Readonly<Record<string, unknown>>) =>
+  const writeFiles = async (files: Readonly<Record<string, unknown>>) =>
     Promise.all(
       Object.entries(files).map(async ([file, contents]) => {
         const target = path.join(fixture, file);
@@ -52,7 +52,10 @@ const runCheck = async (
   if (previous !== undefined) {
     execFileSync("git", ["add", "."], { cwd: fixture });
   }
-  return spawnSync(process.execPath, args, { encoding: "utf-8" });
+  return spawnSync(process.execPath, args, {
+    encoding: "utf-8",
+    env: { ...process.env, PLUGIN_RELEASE_BASE: "" }
+  });
 };
 
 test.each<
@@ -214,6 +217,17 @@ test("rejects a malformed catalog-only Claude source", async () => {
   expect(result.stderr).toContain("expected a relative local plugin path");
 });
 
+const snapshot = (pluginVersion: string, text: string) => ({
+  [claudeCatalog]: {
+    plugins: [
+      { ...release, version: pluginVersion, source: "./plugins/example" }
+    ],
+    version: release.version
+  },
+  [codexCatalog]: { plugins: [] },
+  "plugins/example/settings.json": { text }
+});
+
 test.each([
   ["2026.11.27-9", "updated", 1],
   ["2026.11.27-8", "updated", 1],
@@ -223,16 +237,6 @@ test.each([
 ] as const)(
   "compares release %s with changed content %s",
   async (version, content, expected) => {
-    const snapshot = (pluginVersion: string, text: string) => ({
-      [claudeCatalog]: {
-        plugins: [
-          { ...release, version: pluginVersion, source: "./plugins/example" }
-        ],
-        version: release.version
-      },
-      [codexCatalog]: { plugins: [] },
-      "plugins/example/settings.json": { text }
-    });
     const result = await runCheck(
       { ...snapshot(version, content), "unrelated.json": {} },
       snapshot("2026.11.27-9", "original")
