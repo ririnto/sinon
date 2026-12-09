@@ -98,9 +98,9 @@ for (const [file, host] of [
         const directory = path.relative(root, path.resolve(root, localPath));
         if (
           path.dirname(directory) !== "plugins" ||
-          !statSync(path.join(root, directory), {
+          statSync(path.join(root, directory), {
             throwIfNoEntry: false
-          })?.isDirectory()
+          })?.isDirectory() !== true
         ) {
           report(`${location}: expected a plugin directory at ${localPath}`);
         } else {
