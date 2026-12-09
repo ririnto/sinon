@@ -7,9 +7,12 @@
     "./rules/no-sensitive-content": "./plugins/harness/tooling/pnpm/runtime/no-sensitive-content.js"
   },
   "scripts": {
-    "check": "run-p pre-push verify:*",
+    "check": "run-s pre-push check:network",
     "check:formal-layout": "pnpm --filter @sinon/formal-verification check:layout",
-    "check:markdownlint-cli2": "markdownlint-cli2 \"**/*.md\"",
+    "check:markdownlint-cli2": "markdownlint-cli2",
+    "check:network": "run-s --node-run --print-name check:network:*",
+    "check:network:consumers": "node .github/scripts/check-consumers.ts",
+    "check:network:promtool-fixtures": "pnpm --dir plugins/observability-assets promtool",
     "check:plugin-versions": "node .github/scripts/check-plugin-versions.ts",
     "check:promtool": "pnpm --filter @sinon/formal-verification check:model",
     "check:promtool:child": "pnpm --filter @sinon/formal-verification check:model ChildLifecycle",
@@ -18,6 +21,7 @@
     "check:sensitive-content": "node .github/scripts/sync-sensitive-content.ts",
     "check:statecharts": "pnpm --filter @sinon/formal-verification check:statecharts",
     "check:test": "run-p --node-run --print-name check:test:*",
+    "check:test:unit": "vitest run",
     "check:typescript": "run-p --node-run --print-name check:typescript:*",
     "check:typescript:formal-verification": "pnpm --filter @sinon/formal-verification check:typescript",
     "check:typescript:github": "tsc --project .github/tsconfig.json",
@@ -26,19 +30,16 @@
     "check:versions": "node .github/scripts/sync-versions.ts",
     "check:yaml-sequences": "node rules/yaml-sequence-style.ts",
     "fix": "run-p fix:*",
-    "fix:markdownlint-cli2": "markdownlint-cli2 \"**/*.md\" --fix",
+    "fix:markdownlint-cli2": "markdownlint-cli2 --fix",
     "fix:shfmt": "go tool task fix:shfmt",
-    "fix:ultracite": "ultracite fix --type-aware",
+    "fix:ultracite": "ultracite fix",
     "pre-commit": "node --import tsx .github/scripts/pre-commit-scope.ts",
     "prepack": "node .github/scripts/sync-sensitive-content.ts",
-    "pre-push": "run-p --node-run --print-name check:*",
+    "pre-push": "run-s --node-run --print-name check:formal-layout check:markdownlint-cli2 check:plugin-versions check:promtool check:shfmt check:sensitive-content check:statecharts check:test check:typescript check:ultracite check:versions check:yaml-sequences",
     "prepare": "husky",
     "rules:sync": "node .github/scripts/sync-sensitive-content.ts --write",
     "statecharts:render": "pnpm --filter @sinon/formal-verification render:statechart",
-    "versions:sync": "node .github/scripts/sync-versions.ts --write",
-    "check:test:unit": "vitest run",
-    "verify:promtool-fixtures": "pnpm --dir plugins/observability-assets promtool",
-    "verify:consumers": "node .github/scripts/check-consumers.ts"
+    "versions:sync": "node .github/scripts/sync-versions.ts --write"
   },
   "devDependencies": {
     "@google/design.md": "catalog:",
@@ -60,7 +61,7 @@
     "yaml": "catalog:"
   },
   "engines": {
-    "node": "^24.22.3"
+    "node": "^24.23.0"
   },
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.28.0"
 }

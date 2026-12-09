@@ -1,52 +1,47 @@
----
-metadata:
-  reference:
-    OpenAI skills:
-      url: https://learn.chatgpt.com/docs/build-skills.md
-    OpenAI project instructions:
-      url: https://learn.chatgpt.com/docs/agent-configuration/agents-md.md
-    OpenAI instruction design:
-      url: https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra.md
----
-
 # Repository Guidelines
 
-Sinon publishes independently installable Claude Code and Codex plugins.
-Keep each package's runtime, tests, assets, and instruction dependencies inside its package root.
-Maintain the Claude and Codex marketplaces separately.
-Herdr is an external catalog entry.
-Keep general orchestration profiles outside published packages.
+## Setup and checks
 
-## Authoring
+Use the Node.js range and pnpm pin in [`package.json`](package.json).
+See [verification prerequisites](docs/verification.md) for Java, Go, and network access.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check:ultracite
+pnpm check:markdownlint-cli2
+pnpm check:typescript
+pnpm check:test:unit
+pnpm check
+```
+
+There is no root build step: the hosts load plugin packages directly.
+Pass a test path to `pnpm check:test:unit`, for example `pnpm check:test:unit rules`.
+
+## Where to work
+
+- [`plugins/`](plugins/AGENTS.md) contains independently installable packages; keep a change and its consumer tests within the owning package.
+- [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) are separate host catalogs.
+- [`rules/`](rules/) contains repository lint rules; [`.github/scripts/`](.github/scripts/) contains repository checks and staged-path dispatch.
+
+## Conventions
+
+Place Markdownlint extensions and their standalone tests in `rules/`, and Oxlint JavaScript plugins in the `plugins/` directory of the owning configuration.
+Keep one rule per locally maintained lint module and put shared parsing helpers in separate modules.
+Keep root tooling with its caller instead of adding a root `scripts/`; follow the [Agent Skills layout](https://agentskills.io/llms.txt) for repository skills under `.claude/skills/`.
+Name read-only validation scripts `check:<scope>` and source-writing counterparts `fix:<scope>`.
+
+- **Source and documentation:** Read [repository conventions](docs/agent-references/repository-conventions.md) and, for TypeScript, [TypeScript conventions](docs/agent-references/typescript.md).
+- **Skills, hooks, prompts, and agent roles:** Read [instruction authoring](docs/agent-references/instruction-authoring.md) before choosing the instruction's owner or loading point.
+- **Publication:** Read [contribution guidance](CONTRIBUTING.md) before committing, opening a pull request, or integrating.
 
 Write repository guidance and agent handoffs in English.
-Follow [repository conventions](docs/agent-references/repository-conventions.md) for the affected file type and [TypeScript conventions](docs/agent-references/typescript.md) for TypeScript tools, rules, and tests.
-For skills, hooks, prompts, or agent roles, use [instruction authoring](docs/agent-references/instruction-authoring.md).
-Keep one owner for each responsibility and migrate affected callers, documentation, and dependencies together.
-Retain a compatibility path only for an external contract.
-Source technical claims from the vendor for the relevant host, model, or runtime and identify Sinon preferences as local policy.
+Place an enforceable policy in the owning tool or check rather than repeating it in instructions.
+Keep focused checks read-only and use temporary directories for fixtures.
+Migrate callers with their replacement and retain compatibility only for an external contract.
 
-## Delivery
-
-Follow [contribution guidance](CONTRIBUTING.md) for formatting, commit bodies, PR review, and integration.
-Run `pnpm check` for the complete gate, including the network-dependent validators.
-Use the [verification map](docs/verification.md) to select focused checks.
-After an authorized dependency change, run `pnpm install`.
-Report commands, exit status, the behavior observed, and any outstanding evidence.
-
-Carry authorized work through the requested outcome and verify it from the consumer's entry point.
-Use a reversible assumption for routine gaps and report it when it affects the result.
-When a decision needs new authority, continue independent work and identify the specific decision or blocker.
-If guidance blocks delivery, name the file, quote the requirement, and explain how it applies.
-
-## Authority And Publication
-
-User instructions govern scope within system, safety, and tool limits.
-Inspection grants read access only.
-The user-facing session owns integration and publication and must explicitly grant any delegated Git action.
-Leave credentials, local configuration, caches, and vendored files alone unless the task names them.
-Review changes across command, filesystem, network, credential, and publication boundaries.
-
-Use repository-relative paths and portable examples in committed material.
-Record rationale and evidence in Git without work-item identifiers, review URLs, or private environment details.
-Use branch names for tracking and handoffs, including links to tracked work.
+Carry authorized work to the consumer entry point and report observed evidence and limitations.
+Proceed on reversible assumptions and surface decisions that need new authority without blocking independent work.
+Only the user-facing session owns integration and publication unless it explicitly delegates Git authority.
+Review outgoing changes for secrets and private details.
+Keep committed rationale and evidence portable and free of work-item identifiers and review URLs.
+Use branch names for tracking and handoffs.

@@ -248,6 +248,7 @@ const addTypeScriptProfile = async (
         "tsconfig.json",
         compilerConfiguration({
           compilerOptions: {
+            allowImportingTsExtensions: true,
             allowJs: true,
             noEmit: true,
             module: "NodeNext",
@@ -274,7 +275,6 @@ const addTypeScriptProfile = async (
   const compilerOptions = { ...fragment.compilerOptions };
   if (typescriptProfile === "node") {
     compilerOptions.outDir = "./dist";
-    compilerOptions.rewriteRelativeImportExtensions = true;
   }
   if (typescriptProfile === "react-native") {
     delete compilerOptions.verbatimModuleSyntax;
@@ -409,6 +409,10 @@ export const configureBaseline = async (
     );
     workspace += extraCatalog.replace(/^catalog:\n/u, "");
     await addDirectory(sources, `${profile}/.storybook`, ".storybook");
+    sources.set(
+      ".storybook/check.mjs",
+      await readSource("frontend/check-storybook.mjs")
+    );
     sources.set("DESIGN.md", await readSource("frontend/DESIGN.md.fragment"));
   }
   workspace = await addTypeScriptProfile(
@@ -496,7 +500,7 @@ export const configureBaseline = async (
       })
     );
     await addDirectory(sources, "pnpm/scripts", "scripts");
-    sources.set("oxlint.config.ts", await readSource("pnpm/oxlint.config.ts"));
+    sources.set("oxlint.config.ts", await readSource("pnpm/oxlint.profile.ts"));
     sources.set("oxfmt.config.ts", await readSource("pnpm/oxfmt.config.ts"));
     await addDirectory(sources, "pnpm/plugins", "plugins");
   }

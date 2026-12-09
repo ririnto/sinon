@@ -20,7 +20,7 @@
     "npm-run-all2": "catalog:"
   },
   "engines": {
-    "node": "^24.22.3"
+    "node": "^24.23.0"
   },
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.28.0"
 }

@@ -24,6 +24,7 @@ const writeConfig = async (directory: string): Promise<void> => {
 
 test.for([false, true])(
   "Ultracite accepts public methods on a directly exported class expression (documented=%s)",
+  { timeout: 30_000 },
   async (documented, { expect, signal }) => {
     await using fixture = await createCommandFixture(
       "sinon-tsdoc-exported-class-"

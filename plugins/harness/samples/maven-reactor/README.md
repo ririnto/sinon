@@ -2,7 +2,7 @@
 
 This project builds a catalog module and a checkout module that consumes the catalog.
 The root POM manages dependency and plugin versions for both modules.
-Java 25, Node.js 24.22.3 in the 24 series, and pnpm 12.21.0 are required.
+Use JDK 25 and the Node.js range and pnpm pin in `package.json`.
 
 Run `pnpm install --frozen-lockfile` to install the baseline checks and Git hooks.
 

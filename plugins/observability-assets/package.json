@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check:model": "pnpm --filter @sinon/formal-verification check:model",
     "promtool": "node --import tsx tests/promtool/run.ts"
   },
   "devDependencies": {

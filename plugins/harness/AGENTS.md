@@ -1,25 +1,7 @@
-# Repository Guidelines
+# Harness Guidance
 
-Harness provides implementation, review, and target-repository installation guidance.
+Use [shared rules](docs/rules.md) for engineering policy delivered by either the `implement` or `review` skill.
+Keep language and integration decisions in their respective references linked from that document.
 
-## Component Boundary
-
-- `skills/implement/SKILL.md` and `skills/review/SKILL.md` route their tasks to the shared rules and relevant references.
-- `skills/harness-install/SKILL.md` owns target materialization, path remapping, conflict handling, and installation proof.
-- `docs/rules.md` owns common engineering rules, workflow boundaries, and the language and tool index.
-- `docs/languages/` owns language-specific rules.
-  `docs/tools/` owns profile-specific configuration, checks, CI guidance, and limitations.
-- `tooling/` contains native configuration fragments and ruleset sources.
-  `ci/` contains optional profile catalogs.
-
-Keep each rule in its owning document.
-Update consumers when their routing or contract changes, not merely because a referenced rule changes.
-Skill bodies discover the instruction files selected by the active host rather than prescribing a universal filename.
-The [package inventory](README.md#package-inventory) lists the shipped components.
-Do not add legacy compatibility surfaces, scratch plan files, or bundled target templates.
-
-## Validation
-
-For routing changes, check published links and the installer's remapped regular files.
-Exercise rule and configuration changes through the materialized profile.
-Use representative accepted and rejected inputs and inspect the output of the native fix command whenever a rule can rewrite files.
+For installer changes, check both published links and the rewritten regular files through the materialized consumer.
+Exercise accepted and rejected inputs with the profile's native check and inspect native fix output for any changes outside the authorized scope.

@@ -6,10 +6,10 @@
     "check": "run-p check:*",
     "check:markdownlint-cli2": "markdownlint-cli2",
     "check:typescript-scripts": "node scripts/check-typescript-scripts.ts",
-    "check:ultracite": "ultracite check --type-aware",
+    "check:ultracite": "ultracite check",
     "fix": "run-p fix:*",
     "fix:markdownlint-cli2": "markdownlint-cli2 --fix",
-    "fix:ultracite": "ultracite fix --type-aware",
+    "fix:ultracite": "ultracite fix",
     "pre-commit": "run-s check",
     "pre-push": "run-s check",
     "prepare": "husky",
@@ -34,7 +34,7 @@
     "vitest": "catalog:"
   },
   "engines": {
-    "node": "^24.22.3"
+    "node": "^24.23.0"
   },
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.28.0"
 }

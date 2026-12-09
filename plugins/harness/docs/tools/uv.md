@@ -65,7 +65,8 @@ Name the gap instead.
 | Source file | Destination | Write rule |
 | --- | --- | --- |
 | `tooling/uv/pyproject.fragment.toml` | merge into existing `pyproject.toml` | merge only the `[tool.uv]` and `[dependency-groups]` tables |
-| `tooling/uv/ruff.toml` | `ruff.toml` at the project root | create; merge keys when a Ruff config already exists |
+| `tooling/uv/ruff.toml` | `ruff.toml` at the project root | create |
+| | | merge keys when a Ruff config already exists |
 | `tooling/uv/.editorconfig` | merge into existing `.editorconfig` | merge only missing sections and keys |
 
 Merge never replaces a whole manifest.
@@ -134,7 +135,8 @@ The shipped index expects that file.
 The `uv:doc` script runs `uv run --group docs sphinx-build -n -W -b html docs build/api-docs`.
 `-n` reports unresolved references and `-W` fails on warnings.
 Fix reported docstrings, imports, or references and rerun generation.
-The generated HTML belongs in ignored build output; generated source ownership follows the target's documentation convention.
+The generated HTML belongs in ignored build output.
+Generated source ownership follows the target's documentation convention.
 
 ## CI Behavior
 

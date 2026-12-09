@@ -50,7 +50,7 @@ test("source and configuration changes select affected checks and tests", () => 
     "check:yaml-sequences",
     "check:test:unit --exclude=plugins/harness/** plugins/java/tests"
   ]);
-  expect(selectChecks(["pnpm-lock.yaml"])).toEqual(["check:*"]);
+  expect(selectChecks(["pnpm-lock.yaml"])).toEqual(["pre-push"]);
   expect(selectChecks([".github/scripts/sync-versions.test.ts"])).toContain(
     "check:test:unit --exclude=plugins/harness/** .github/scripts/sync-versions.test.ts"
   );
@@ -63,9 +63,14 @@ test("source and configuration changes select affected checks and tests", () => 
     "check:sensitive-content",
     "check:test:unit plugins/harness"
   ]);
-  expect(selectChecks(["rules/no-em-dash.ts"])).toContain(
-    "check:markdownlint-cli2"
-  );
+  for (const file of [
+    "rules/body-title.ts",
+    "rules/no-em-dash.ts",
+    "rules/plugin-instruction-links.ts",
+    "plugins/harness/tooling/pnpm/rules/prose-format.ts"
+  ]) {
+    expect(selectChecks([file])).toContain("check:markdownlint-cli2");
+  }
   expect(
     selectChecks(["plugins/harness/tooling/pnpm/runtime.fragment.json"])
   ).toEqual([
@@ -73,7 +78,7 @@ test("source and configuration changes select affected checks and tests", () => 
     "check:test:unit --exclude=plugins/harness/** .github/scripts/sync-versions.test.ts",
     "check:test:unit plugins/harness"
   ]);
-  expect(selectChecks(["plugins/harness/package.json"])).toEqual(["check:*"]);
+  expect(selectChecks(["plugins/harness/package.json"])).toEqual(["pre-push"]);
   expect(
     selectChecks([
       "plugins/harness/tooling/pnpm/rules/no-relative-skill-links.ts"

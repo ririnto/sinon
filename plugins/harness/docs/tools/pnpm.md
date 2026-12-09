@@ -147,7 +147,8 @@ For a monorepo, choose the package entry points or TypeDoc's packages strategy a
 Run `pnpm api:docs` after installing dependencies and inspecting the selected entry points.
 Fix invalid links and other emitted warnings in the source or target configuration.
 Do not enable blanket missing-comment diagnostics that require text on every trivial symbol.
-The generated site reflects only the selected public entry points; review the output for missing public modules.
+The generated site reflects only the selected public entry points.
+Review the output for missing public modules.
 
 ## Git Hook Integration
 
@@ -290,13 +291,6 @@ Public hashes, incidental hexadecimal identifiers, and placeholder-like real val
 Review diagnostics and validate every target corpus before adoption without weakening existing security checks.
 Passing establishes only that the supported patterns were absent from the supplied lines.
 
-| Pillar | Interface Contract |
-| --- | --- |
-| Stability | Maintained controls preserve security diagnostics, native loader behavior, and failures for unavailable exports. |
-| Consistency | Consumers share one rule identity, one diagnostic per affected line, and their existing CLI2 command. |
-| Maintainability | One canonical implementation and one explicit package subpath replace consumer-owned copies after verified migration. |
-| Performance | Bounded in-process line scanning uses fixed patterns without subprocess scanners or a measured-speed claim. |
-
 ## React Effect Policy
 
 `oxlint.config.ts` owns the custom direct-effect policy and maintained upstream React checks alongside the base rules.
@@ -333,8 +327,8 @@ The custom call diagnostic covers a separate requirement from the upstream check
 
 The shared check and fix commands each run once, without additional formatter-writing passes.
 Sinon runs `ultracite check` once from the repository root across scripts, tests, and Harness tooling.
-The standalone workspace sample and Storybook fixtures use their own installed consumer dependencies through `verify:consumers`, rather than the publishing repository's Node-only types.
-Oxlint discovers the nested Harness configuration and applies its additional rules within that directory.
+The standalone workspace sample and Storybook fixtures use their own installed consumer dependencies through `check:network:consumers`, rather than the publishing repository's Node-only types.
+Oxlint applies type checking from the project root only, so the nested Harness configuration inherits that mode while adding its rules.
 Both configurations register the same React effect module from the Harness profile.
 The root `.eslintignore` keeps independently checked consumer configurations out of root discovery.
 Each consumer runs the same bare command from its own directory.
@@ -343,8 +337,8 @@ Verify both positive and negative target fixtures before claiming consumer adopt
 ## Type-Aware Promise Checks
 
 Install the profile's compatible `oxlint-tsgolint` development dependency alongside Ultracite.
-The profile scripts pass `--type-aware` through Ultracite and the native configuration enables the built-in `typescript/no-floating-promises` rule with `ignoreVoid: false`.
-The regression fixture invokes only Ultracite, proves the diagnostic disappears when type awareness is off, and proves normal fixes preserve `void` expressions.
+Run the profile check against the target TypeScript configuration to verify that it reports unhandled promises.
+The regression fixture invokes the installed Ultracite and checks that normal fixes preserve `void` expressions.
 The rule diagnoses unhandled promises rather than every use of `void`.
 It accepts explicit rejection handling, awaited calls, and returned promises.
 It provides suggestions upstream, but normal Ultracite fixes do not rewrite `void` into `await`.
@@ -361,7 +355,7 @@ Install the selected base as a target-owned development dependency and add its v
 Keep the Node runtime version independent of the TypeScript base package's version.
 A fresh root can use the configurator's `--typescript-profile` option; JavaScript-only roots omit the framework selection but still receive a non-emitting compiler configuration for type-aware linting.
 The configurator applies the strictness fragment while omitting options already supplied by the base.
-A fresh Node TypeScript profile writes JavaScript to `dist/` and rewrites relative TypeScript import extensions for the emitted modules.
+When a profile emits JavaScript, TypeScript rewrites relative TypeScript import extensions so the emitted modules still resolve.
 React Native uses bundler module resolution for Metro and omits `verbatimModuleSyntax`, which conflicts with the base's CommonJS module setting.
 Next source includes and the Vite build-info path are target-relative.
 The Vue profile selects TypeScript 6 through a named catalog for compatibility with Vue language tooling.
@@ -378,13 +372,8 @@ Recursive includes cover source files and hidden tooling directories without lis
 
 Run `pnpm install` after a dependency change.
 Run `pnpm check` for read-only lint and formatting checks owned by the target package.
-The `check:ultracite` task runs `ultracite check --type-aware` once.
-That invocation reports core, React, documentation, and custom style diagnostics without writing source changes.
-The `check:markdownlint-cli2` task lints Markdown files at the project root without writing changes.
 Run `pnpm fix` within the authorized source-edit scope.
-The `fix:ultracite` task runs `ultracite fix --type-aware` once.
 The custom style policies remain diagnostic-only while supported native fixes and formatting run through the same command.
-The `fix:markdownlint-cli2` task applies Markdownlint fixes.
 Run `pnpm test` only when the target owns that native test command.
 The source profile uses `vitest run` for non-watching tests.
 Omit the test command when the target has no native test owner rather than creating a dummy suite or relying on an empty-suite flag.

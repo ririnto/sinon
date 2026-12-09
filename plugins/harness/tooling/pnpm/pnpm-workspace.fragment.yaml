@@ -1,5 +1,8 @@
+overrides:
+  micromark-extension-math>katex: ^0.19.1
+
 catalog:
-  "@oxlint/plugins": ^1.96.0
+  "@oxlint/plugins": ^1.97.0
   "@google/design.md": ^0.4.0
   "@tsconfig/next": ^2.0.7
   "@tsconfig/node24": ^24.0.6
@@ -12,8 +15,8 @@ catalog:
   markdownlint: ^0.42.2
   markdownlint-cli2: ^0.24.2
   npm-run-all2: ^9.1.0
-  oxfmt: ^0.81.0
-  oxlint: ^1.96.0
+  oxfmt: ^0.82.0
+  oxlint: ^1.97.0
   oxlint-tsgolint: ^7.0.2009
   ultracite: ^8.3.2
   vitest: ^5.1.2

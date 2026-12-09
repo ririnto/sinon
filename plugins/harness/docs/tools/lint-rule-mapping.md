@@ -55,7 +55,6 @@ Prefer maintained upstream rules when their supported configuration preserves th
 The tables record repository policy decisions against the reviewed candidates, not a claim about every available package.
 Keep custom rules when upstream changes detection boundaries, protected syntax, or required safe fixes.
 No additional Detekt runtime or ESLint process accompanies these decisions.
-Pillars identify intended benefits and do not imply that a rule directly measures them.
 An effective command enforces a row only in targets that materialize the owning profile and run that command.
 
 ## Oxlint Policies
@@ -67,27 +66,27 @@ Each adopted rule runs in the same check and fix invocation.
 Punctuation in source strings may be a protocol identifier, a translation, or quoted content.
 Review source prose in context and keep punctuation diagnostics in Markdown where authored paragraphs are identifiable.
 
-| Custom ID | Upstream comparison | Decision and distinguishing behavior | Pillars | Effective enforcement |
-| --- | --- | --- | --- | --- |
-| `function-spacing/no-blank-lines-in-functions` | Stylistic empty-line, block-padding, and statement-padding rules | Retain because physical gaps inside function expressions and proven-registration exceptions differ from global or statement-level padding. | Consistency, maintainability | `check:ultracite` runs the profile’s Oxlint configuration. |
-| `function-comments/no-inline-comments-in-functions` | Native `eslint/no-inline-comments` and `eslint-plugin-no-comments` | Retain because standalone explanatory comments, declaration attachment, directives, and licenses require different predicates without comment-removal fixes. | Consistency, maintainability | `check:ultracite` runs the profile’s Oxlint configuration. |
-| `test-spacing/sibling-test-spacing` | Native Jest padding and Vitest or Jest `padding-around-all` | Retain because exactly one blank line between adjacent proven registrations differs from generic padding around calls. | Consistency, maintainability | `check:ultracite` runs the profile’s Oxlint configuration. |
-| `tsdoc/require-export-tsdoc` | JSDoc `require-jsdoc` and `multiline-blocks`, plus TSDoc `syntax` | Retain for exported type and namespace documentation and for delimiter checks on existing blocks, including blocks attached to callable exports or public class members. | Stability, maintainability | `check:ultracite` runs the profile’s Oxlint configuration. |
-| `react-effects/no-direct-use-effect` | React Compiler rules, including `set-state-in-effect` | Author a diagnostic-only rule because upstream accepts legitimate effects and does not prohibit every direct React effect call. | Stability, maintainability | `check:ultracite` runs the profile’s Oxlint configuration. |
+| Custom ID | Upstream comparison | Decision and distinguishing behavior | Effective enforcement |
+| --- | --- | --- | --- |
+| `function-spacing/no-blank-lines-in-functions` | Stylistic empty-line, block-padding, and statement-padding rules | Retain because physical gaps inside function expressions and proven-registration exceptions differ from global or statement-level padding. | `check:ultracite` runs the profile’s Oxlint configuration. |
+| `function-comments/no-inline-comments-in-functions` | Native `eslint/no-inline-comments` and `eslint-plugin-no-comments` | Retain because standalone explanatory comments, declaration attachment, directives, and licenses require different predicates without comment-removal fixes. | `check:ultracite` runs the profile’s Oxlint configuration. |
+| `test-spacing/sibling-test-spacing` | Native Jest padding and Vitest or Jest `padding-around-all` | Retain because exactly one blank line between adjacent proven registrations differs from generic padding around calls. | `check:ultracite` runs the profile’s Oxlint configuration. |
+| `tsdoc/require-export-tsdoc` | JSDoc `require-jsdoc` and `multiline-blocks`, plus TSDoc `syntax` | Retain for exported type and namespace documentation and for delimiter checks on existing blocks, including blocks attached to callable exports or public class members. | `check:ultracite` runs the profile’s Oxlint configuration. |
+| `react-effects/no-direct-use-effect` | React Compiler rules, including `set-state-in-effect` | Author a diagnostic-only rule because upstream accepts legitimate effects and does not prohibit every direct React effect call. | `check:ultracite` runs the profile’s Oxlint configuration. |
 
 The root configuration registers `eslint-plugin-react-hooks` through `jsPlugins` with `name: "react-hooks-js"` and `specifier: "eslint-plugin-react-hooks"`.
 Its five selected upstream rules and the native spread rule run in the same invocation as the custom modules.
 The profile retains this dependency because enabling Oxlint's native React plugin would also enable unrelated default correctness rules.
 No separate ESLint process or copied native rule inventory is required.
 
-| Adopted upstream ID | Positive fixture | Negative fixture | Pillars | Effective enforcement |
-| --- | --- | --- | --- | --- |
-| `react-hooks-js/set-state-in-render` | The unconditional setter in `render.tsx` produces the aliased diagnostic. | The event-handler setter in `valid-render.tsx` produces no matching diagnostic. | Stability, maintainability | `check:ultracite` runs the root Oxlint configuration. |
-| `react-hooks-js/set-state-in-effect` | The synchronous setter in `effect.tsx` produces the aliased diagnostic. | The timer callback in `valid-effect.tsx` produces no matching diagnostic. | Stability, maintainability | `check:ultracite` runs the root Oxlint configuration. |
-| `react-hooks-js/immutability` | The prop mutation in `mutation.tsx` produces the aliased diagnostic. | The local copy mutation in `valid-mutation.tsx` produces no matching diagnostic. | Stability, maintainability | `check:ultracite` runs the root Oxlint configuration. |
-| `react-hooks-js/purity` | The render-time random call in `random.tsx` produces the aliased diagnostic. | The constant expression in `valid-random.tsx` produces no matching diagnostic. | Stability, maintainability | `check:ultracite` runs the root Oxlint configuration. |
-| `react-hooks-js/rules-of-hooks` | The conditional hook in `hooks.tsx` produces the aliased diagnostic. | The top-level hook in `valid-hooks.tsx` produces no matching diagnostic. | Stability, maintainability | `check:ultracite` runs the root Oxlint configuration. |
-| `oxc/no-accumulating-spread` | The reducer spread in `spread.ts` produces the native diagnostic. | Ordinary copying and in-place accumulation in `valid-spread.ts` produce no matching diagnostic. | Performance, maintainability | `check:ultracite` runs the root Oxlint configuration. |
+| Adopted upstream ID | Positive fixture | Negative fixture | Effective enforcement |
+| --- | --- | --- | --- |
+| `react-hooks-js/set-state-in-render` | The unconditional setter in `render.tsx` produces the aliased diagnostic. | The event-handler setter in `valid-render.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
+| `react-hooks-js/set-state-in-effect` | The synchronous setter in `effect.tsx` produces the aliased diagnostic. | The timer callback in `valid-effect.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
+| `react-hooks-js/immutability` | The prop mutation in `mutation.tsx` produces the aliased diagnostic. | The local copy mutation in `valid-mutation.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
+| `react-hooks-js/purity` | The render-time random call in `random.tsx` produces the aliased diagnostic. | The constant expression in `valid-random.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
+| `react-hooks-js/rules-of-hooks` | The conditional hook in `hooks.tsx` produces the aliased diagnostic. | The top-level hook in `valid-hooks.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
+| `oxc/no-accumulating-spread` | The reducer spread in `spread.ts` produces the native diagnostic. | Ordinary copying and in-place accumulation in `valid-spread.ts` produce no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
 
 The suite invokes these fixtures through actual Ultracite with the actual repository root configuration and a materialized target configuration.
 The render-state rule satisfies the render-state requirement within its documented compiler coverage, including supported conditional-update exceptions.
@@ -99,12 +98,12 @@ The adopted standards reside in lint configuration instead of duplicate guidance
 
 ## Markdown Policies
 
-| Previous custom ID | Upstream comparison | Decision and distinguishing behavior | Pillars | Effective enforcement |
-| --- | --- | --- | --- | --- |
-| `docs/no-box-drawing` | No built-in rule for this Unicode block | Copy the TypeScript rule for the first box character per line, including code. | Consistency, maintainability | `check:markdownlint-cli2` loads the rule in the root and materialized profiles. |
-| `docs/table-separators` | Built-in `MD060/table-column-style` | Normalize delimiter cells in authored tables and preserve generated documents and license text. | Consistency, maintainability | `check:markdownlint-cli2` runs the configured table rule in root and materialized pnpm profiles. |
-| `docs/no-em-dash` | Text-scoped search-replace and extended-ASCII restrictions | Retain because authored-prose protections permit quotations, headings, and unrelated Unicode. | Consistency, maintainability | The root config scopes this rule to `plugins/harness/`, while the materialized pnpm profile applies it without that path restriction. |
-| `docs/no-relative-skill-links` | `markdownlint-rule-relative-links` | Retain because the policy prohibits selected relative skill destinations even when those files exist. | Consistency, maintainability | The root config scopes this rule to `plugins/harness/`, while the materialized pnpm profile applies it without that path restriction. |
+| Previous custom ID | Upstream comparison | Decision and distinguishing behavior | Effective enforcement |
+| --- | --- | --- | --- |
+| `docs/no-box-drawing` | No built-in rule for this Unicode block | Copy the TypeScript rule for the first box character per line, including code. | `check:markdownlint-cli2` loads the rule in the root and materialized profiles. |
+| `docs/table-separators` | Built-in `MD060/table-column-style` | Normalize delimiter cells in authored tables and preserve generated documents and license text. | `check:markdownlint-cli2` runs the configured table rule in root and materialized pnpm profiles. |
+| `docs/no-em-dash` | Text-scoped search-replace and extended-ASCII restrictions | Retain because authored-prose protections permit quotations, headings, and unrelated Unicode. | The root config scopes this rule to `plugins/harness/`, while the materialized pnpm profile applies it without that path restriction. |
+| `docs/no-relative-skill-links` | `markdownlint-rule-relative-links` | Retain because the policy prohibits selected relative skill destinations even when those files exist. | The root config scopes this rule to `plugins/harness/`, while the materialized pnpm profile applies it without that path restriction. |
 
 Remove the box entry from `search-replace` when adopting the local rule.
 Remove `markdownlint-rule-search-replace` from `customRules` and the package manifest if it has no other entries.
@@ -126,32 +125,32 @@ Keep lambda naming in review because an unqualified `it` can refer to a receiver
 Review regular expression construction where the resolved Kotlin type is known.
 A syntax-only rule cannot distinguish a project’s `Regex` function from the standard constructor across file and receiver boundaries.
 
-| Custom ID | Upstream comparison | Retained difference | Pillars |
-| --- | --- | --- | --- |
-| `harness:companion-object-position` | Detekt `ClassOrdering` | The policy places companions first after enum entries instead of last. | Consistency, maintainability |
-| `harness:comparison-direction` | Standard KtLint and Detekt catalogs | The policy diagnoses every greater-than comparison without unsafe operand-swapping fixes. | Consistency, maintainability |
-| `harness:control-flow-braces` | KtLint bracing rules and Detekt mandatory-braces rules | The policy includes every single-line branch and loop body, including do-while bodies. | Stability, consistency, maintainability |
-| `harness:explicit-function-return-type` | Detekt `LibraryCodeMustSpecifyReturnType` | The policy includes private and local expression-bodied named functions instead of public library APIs alone. | Stability, maintainability |
-| `harness:explicit-property-type` | Detekt `LibraryCodeMustSpecifyReturnType` | The policy includes private nonlocal properties instead of public library APIs alone. | Stability, maintainability |
-| `harness:explicit-unit-branch` | Detekt `ImplicitUnitReturnType` | The policy concerns branch results rather than inferred function return types. | Stability, consistency |
-| `harness:function-body-blank-lines` | KtLint `no-consecutive-blank-lines` | The policy rejects single interior blank lines with structural protections. | Consistency, maintainability |
-| `harness:import-over-fqn` | Detekt `UnnecessaryFullyQualifiedName` | The prerelease candidate uses resolved class and call symbols rather than collision-free type references alone. | Consistency, maintainability |
-| `harness:kotest-sibling-spacing` | Generic KtLint blank-line rules | The policy identifies proven Kotest sibling test and lifecycle registrations. | Consistency, maintainability |
-| `harness:kotest-test-assertions` | Detekt check and require idioms | The policy targets test assertions and Kotest matcher alternatives. | Stability, maintainability |
-| `harness:kotlin-top-level-declaration-count` | KtLint `filename` and Detekt `MatchingDeclarationName` | The policy counts top-level types with private-helper and main-function exceptions. | Consistency, maintainability |
-| `harness:leading-underscore` | KtLint property naming and Detekt naming rules | The policy also rejects underscore-prefixed private backing properties. | Consistency |
-| `harness:multiline-kdoc` | KtLint `kdoc-wrapping` | The policy requires multiline delimiters and reports Unicode box-drawing characters in KDoc. | Consistency, maintainability |
-| `harness:nested-data-class-last` | Detekt `ClassOrdering` | Report misplaced nested data classes without rebuilding the class body or moving comments and directives. | Consistency, maintainability |
-| `harness:no-import-alias` | Standard KtLint and Detekt catalogs | The policy rejects aliases repeating the imported simple name rather than banning distinct aliases. | Consistency, maintainability |
-| `harness:no-java-path-api` | Detekt `ForbiddenMethodCall` | The policy distinguishes Path and Files syntax and supported toFile chains while recommending Kotlin path APIs. | Stability, consistency, maintainability |
-| `harness:no-line-comment` | Detekt `ForbiddenComment` | Token distinctions and KDoc, directive, shebang, and license exemptions exceed text-pattern matching. | Consistency, maintainability |
-| `harness:non-null-assertion` | Detekt unsafe-call and unnecessary-not-null rules | The policy diagnoses every non-null assertion token regardless of resolved type. | Stability |
-| `harness:null-comparison-identity` | Detekt null-equality rules | The policy targets equality operators against null literals rather than equals calls or referential equality. | Stability |
-| `harness:public-declaration-doc-comment` | Detekt undocumented public class rule | The visitor checks effectively public or protected classes, interfaces, and named non-companion objects. | Stability, maintainability |
-| `harness:slf-direct-logging` | Detekt `ForbiddenMethodCall` | Syntax-proven logging receivers and alias exclusions differ from resolved method signatures and callable references. | Stability, maintainability |
-| `harness:terminal-branch-when` | Detekt `UseIfInsteadOfWhen` | The policy recommends the opposite conversion for stable parameter comparison chains. | Consistency, maintainability |
-| `harness:unchecked-cast-suppression` | Detekt `ForbiddenSuppress` | Collection arguments and conditional safe annotation removal differ from upstream reporting without fixes. | Stability, maintainability |
-| `harness:unstructured-logging` | Detekt `ForbiddenMethodCall` | System output chains and printStackTrace coverage differ from configured method signatures without overbroad PrintStream bans. | Stability, maintainability |
+| Custom ID | Upstream comparison | Retained difference |
+| --- | --- | --- |
+| `harness:companion-object-position` | Detekt `ClassOrdering` | The policy places companions first after enum entries instead of last. |
+| `harness:comparison-direction` | Standard KtLint and Detekt catalogs | The policy diagnoses every greater-than comparison without unsafe operand-swapping fixes. |
+| `harness:control-flow-braces` | KtLint bracing rules and Detekt mandatory-braces rules | The policy includes every single-line branch and loop body, including do-while bodies. |
+| `harness:explicit-function-return-type` | Detekt `LibraryCodeMustSpecifyReturnType` | The policy includes private and local expression-bodied named functions instead of public library APIs alone. |
+| `harness:explicit-property-type` | Detekt `LibraryCodeMustSpecifyReturnType` | The policy includes private nonlocal properties instead of public library APIs alone. |
+| `harness:explicit-unit-branch` | Detekt `ImplicitUnitReturnType` | The policy concerns branch results rather than inferred function return types. |
+| `harness:function-body-blank-lines` | KtLint `no-consecutive-blank-lines` | The policy rejects single interior blank lines with structural protections. |
+| `harness:import-over-fqn` | Detekt `UnnecessaryFullyQualifiedName` | The prerelease candidate uses resolved class and call symbols rather than collision-free type references alone. |
+| `harness:kotest-sibling-spacing` | Generic KtLint blank-line rules | The policy identifies proven Kotest sibling test and lifecycle registrations. |
+| `harness:kotest-test-assertions` | Detekt check and require idioms | The policy targets test assertions and Kotest matcher alternatives. |
+| `harness:kotlin-top-level-declaration-count` | KtLint `filename` and Detekt `MatchingDeclarationName` | The policy counts top-level types with private-helper and main-function exceptions. |
+| `harness:leading-underscore` | KtLint property naming and Detekt naming rules | The policy also rejects underscore-prefixed private backing properties. |
+| `harness:multiline-kdoc` | KtLint `kdoc-wrapping` | The policy requires multiline delimiters and reports Unicode box-drawing characters in KDoc. |
+| `harness:nested-data-class-last` | Detekt `ClassOrdering` | Report misplaced nested data classes without rebuilding the class body or moving comments and directives. |
+| `harness:no-import-alias` | Standard KtLint and Detekt catalogs | The policy rejects aliases repeating the imported simple name rather than banning distinct aliases. |
+| `harness:no-java-path-api` | Detekt `ForbiddenMethodCall` | The policy distinguishes Path and Files syntax and supported toFile chains while recommending Kotlin path APIs. |
+| `harness:no-line-comment` | Detekt `ForbiddenComment` | Token distinctions and KDoc, directive, shebang, and license exemptions exceed text-pattern matching. |
+| `harness:non-null-assertion` | Detekt unsafe-call and unnecessary-not-null rules | The policy diagnoses every non-null assertion token regardless of resolved type. |
+| `harness:null-comparison-identity` | Detekt null-equality rules | The policy targets equality operators against null literals rather than equals calls or referential equality. |
+| `harness:public-declaration-doc-comment` | Detekt undocumented public class rule | The visitor checks effectively public or protected classes, interfaces, and named non-companion objects. |
+| `harness:slf-direct-logging` | Detekt `ForbiddenMethodCall` | Syntax-proven logging receivers and alias exclusions differ from resolved method signatures and callable references. |
+| `harness:terminal-branch-when` | Detekt `UseIfInsteadOfWhen` | The policy recommends the opposite conversion for stable parameter comparison chains. |
+| `harness:unchecked-cast-suppression` | Detekt `ForbiddenSuppress` | Collection arguments and conditional safe annotation removal differ from upstream reporting without fixes. |
+| `harness:unstructured-logging` | Detekt `ForbiddenMethodCall` | System output chains and printStackTrace coverage differ from configured method signatures without overbroad PrintStream bans. |
 
 Static source comparisons establish these differences without claiming newly executed Kotlin builds or upstream fixture runs.
 Keep existing Kotlin consumer implementations until their owner verifies a behavior-preserving migration.
@@ -165,13 +164,14 @@ The shared profile preserves target toolchains and compatibility declarations wh
 Package-specific Clippy rules beyond the shared profile thresholds and Cargo-deny policies remain target-owned.
 This composition adds no custom Cargo diagnostic for shared enforcement.
 
-| Area | Group decision | Pillars | Effective enforcement |
-| --- | --- | --- | --- |
-| Toolchain | Preserve target channel pins and use the stable fallback for new unpinned roots. | Stability, consistency | `rust-toolchain.toml` and the CI catalog select the target channel or stable fallback. |
-| Library MSRV | Record the oldest stable compiler from the preceding twelve months in new published libraries unless their documented consumer contract requires an older floor. | Stability, consistency | `Cargo.toml` records the floor; CI tests it only when a job selects that compiler. |
-| MSRV changes | Release an increase that drops an advertised compiler as a minor version. | Stability, consistency | Package release policy owns version changes because the profile does not set package versions. |
-| Clippy | Keep profile thresholds at 25 for cognitive complexity, 5 for arguments, and 250 for type complexity. | Maintainability, stability | `clippy.toml` sets all three, and the workspace command denies cognitive complexity explicitly and all warnings, including `clippy::too_many_arguments`. |
-| Formatting | Merge stable rustfmt settings and validate without source rewrites. | Consistency, maintainability | `rustfmt.toml` supplies the profile keys, and `cargo fmt --all -- --check` checks without writing files. |
+| Area | Group decision | Effective enforcement |
+| --- | --- | --- |
+| Toolchain | Preserve target channel pins and use the stable fallback for new unpinned roots. | `rust-toolchain.toml` and the CI catalog select the target channel or stable fallback. |
+| Library MSRV | Record the oldest stable compiler from the preceding twelve months in new published libraries unless their documented consumer contract requires an older floor. | `Cargo.toml` records the floor. |
+| | | CI tests it only when a job selects that compiler. |
+| MSRV changes | Release an increase that drops an advertised compiler as a minor version. | Package release policy owns version changes because the profile does not set package versions. |
+| Clippy | Keep profile thresholds at 25 for cognitive complexity, 5 for arguments, and 250 for type complexity. | `clippy.toml` sets all three, and the workspace command denies cognitive complexity explicitly and all warnings, including `clippy::too_many_arguments`. |
+| Formatting | Merge stable rustfmt settings and validate without source rewrites. | `rustfmt.toml` supplies the profile keys, and `cargo fmt --all -- --check` checks without writing files. |
 
 The [Rust tool reference](rust.md) documents the support window, configuration sources, and commands.
 

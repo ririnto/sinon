@@ -39,13 +39,11 @@ test("Harness promise policy reports unhandled work without rewriting void", asy
   );
   await writeFile(path.join(directory, ".oxlintrc.json"), "{}\n");
   const configuration = fileURLToPath(
-    new URL("oxlint.config.ts", import.meta.url)
+    new URL("oxlint.profile.ts", import.meta.url)
   );
   expect(
     findings(
-      await runUltracite(fixture, "sample.ts", signal, "fix", configuration, [
-        "--type-aware"
-      ])
+      await runUltracite(fixture, "sample.ts", signal, "fix", configuration)
     )
   ).toHaveLength(2);
   const text = await readFile(path.join(directory, "sample.ts"), "utf-8");
@@ -53,9 +51,7 @@ test("Harness promise policy reports unhandled work without rewriting void", asy
   expect(text).toContain("void work().catch(");
   expect(
     findings(
-      await runUltracite(fixture, "sample.ts", signal, "check", configuration, [
-        "--type-aware"
-      ])
+      await runUltracite(fixture, "sample.ts", signal, "check", configuration)
     )
   ).toHaveLength(2);
 }, 30_000);

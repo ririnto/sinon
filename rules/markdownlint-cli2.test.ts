@@ -23,11 +23,15 @@ const markdownlintBin = path.join(
 );
 
 const runMarkdownlint = (directory: string, ...files: string[]) => {
-  const result = spawnSync(process.execPath, [markdownlintBin, ...files], {
-    cwd: directory,
-    encoding: "utf-8",
-    timeout: 15_000
-  });
+  const result = spawnSync(
+    process.execPath,
+    [markdownlintBin, ...(files.length > 0 ? ["--no-globs", ...files] : [])],
+    {
+      cwd: directory,
+      encoding: "utf-8",
+      timeout: 15_000
+    }
+  );
   if (result.error) {
     throw result.error;
   }
@@ -74,7 +78,7 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       path.join(directory, "included.md"),
       "# Included\n\nFirst sentence. Second sentence.\n"
     );
-    const ignored = runMarkdownlint(directory, "**/*.md");
+    const ignored = runMarkdownlint(directory);
     expect(ignored.status).toBe(0);
     await waitForFixtureTasks([
       rm(path.join(directory, "ignored.local.md")),
@@ -99,8 +103,23 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
         "# Other plugin\n\nRead the guide \u2014 then check [the skill](../skills/example/SKILL.md).\n"
       )
     ]);
+    await waitForFixtureTasks(
+      ["docs", "plugins/harness/docs"].map(async (scope) => {
+        const prose = `${scope}/line-scope.md`;
+        const source = "# Line scope\n\nFirst sentence. Second sentence.\n";
+        await mkdir(path.join(directory, scope), { recursive: true });
+        await writeFile(path.join(directory, prose), source);
+        const result = runMarkdownlint(directory, prose);
+        expect(result.status, result.output).toBe(1);
+        expect(result.output).toContain("docs/prose-format");
+        expect(await readFile(path.join(directory, prose), "utf-8")).toBe(
+          source
+        );
+      })
+    );
     const generalRules = runMarkdownlint(directory, "plugins/harness/rules.md");
     expect(generalRules.status).toBe(1);
+    expect(generalRules.output).not.toContain("docs/prose-format");
     for (const rule of ["docs/no-box-drawing", "docs/table-separators"]) {
       expect(generalRules.output).toContain(rule);
     }
@@ -134,19 +153,30 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       mkdir(fixtureDirectory, { recursive: true })
     ]);
     const skillFile = path.join(skillDirectory, "SKILL.md");
+    const relativeSkill = path.relative(directory, skillFile);
+    const validLinks =
+      "\n[Package reference](../../references/guide.md) and [upstream](https://example.com/guide.md).\n\n```md\n[Example](../../../guide.md)\n```\n";
+    const outsideLinks =
+      "\n[Repository guidance](../../../../AGENTS.md)\n\n[Other plugin][other]\n\n[other]: ../../../%2e%2e/plugins/harness/README.md\n";
     const metadata =
       "---\nname: example\ndescription: &summary |\n  A skill with name: in its prose.\nmetadata:\n  summary: *summary\n---\n\n# Example\n";
     await waitForFixtureTasks([
-      writeFile(skillFile, metadata),
+      writeFile(skillFile, metadata + validLinks),
       writeFile(path.join(fixtureDirectory, "SKILL.md"), "# Local fixture\n")
     ]);
     const valid = runMarkdownlint(
       directory,
       "plugins/spec-driven-development/scoped.md",
       "fixtures/plugins/vendor/skills/example/SKILL.md",
-      path.relative(directory, skillFile)
+      relativeSkill
     );
     expect(valid.status, valid.output).toBe(0);
+    await writeFile(skillFile, metadata + outsideLinks);
+    const escaped = runMarkdownlint(directory, relativeSkill);
+    expect(escaped.status, escaped.output).toBe(1);
+    expect(
+      escaped.output.match(/error docs\/plugin-instruction-links/gu)
+    ).toHaveLength(2);
     await waitForFixtureTasks(
       Object.entries({
         duplicate: metadata.replace(
@@ -171,7 +201,7 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
   } finally {
     await rm(directory, { force: true, recursive: true });
   }
-}, 30_000);
+}, 60_000);
 
 const boxes = [
   "# Box coverage",

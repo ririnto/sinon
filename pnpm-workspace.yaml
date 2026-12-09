@@ -7,13 +7,17 @@ allowBuilds:
   esbuild: true
   pnpm: true
 
+overrides:
+  # micromark requires ^0.16.0, which excludes the fix for GHSA-238p-pmpm-9mq7.
+  micromark-extension-math>katex: ^0.19.1
+
 catalog:
-  "@oxlint/plugins": ^1.96.0
+  "@oxlint/plugins": ^1.97.0
   "@radix-ui/colors": ^3.0.0
   "@radix-ui/react-icons": ^1.3.2
   "@radix-ui/themes": ^3.3.0
-  "@storybook/html-vite": ^11.0.2
-  "@storybook/react-vite": ^11.0.2
+  "@storybook/html-vite": ^11.0.3
+  "@storybook/react-vite": ^11.0.3
   "@google/design.md": ^0.4.0
   "@tsconfig/next": ^2.0.7
   "@tsconfig/node-lts": ^24.0.1
@@ -30,20 +34,20 @@ catalog:
   markdownlint: ^0.42.2
   markdownlint-cli2: ^0.24.2
   npm-run-all2: ^9.1.0
-  oxfmt: ^0.81.0
-  oxlint: ^1.96.0
+  oxfmt: ^0.82.0
+  oxlint: ^1.97.0
   oxlint-tsgolint: ^7.0.2009
   pele: ^1.13.0
   radix-ui: ^1.8.1
   react: ^19.3.1
   react-dom: ^19.3.1
-  storybook: ^11.0.2
+  storybook: ^11.0.3
   tar: ^8.1.2
   tla-chaos-loop: ^1.1.0
   tsx: ^4.23.15
   typescript: ^7.0.2
   ultracite: ^8.3.2
-  vite: ^8.4.1
+  vite: ^8.4.2
   vitest: ^5.1.2
   yaml: ^2.9.1
 

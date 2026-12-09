@@ -27,11 +27,16 @@ Each host read the Kotlin package from each snapshot.
 
 | Reader or check | Observed result |
 | --- | --- |
-| Claude Code 2.1.330 with `claude plugin validate plugins/kotlin` and `claude --bare --plugin-dir ./plugins/kotlin plugin details kotlin` | Both commands exited 0 on all three snapshots. The component inventory included `kotest` each time. The validator reported the same missing-icon warning and skills-only package note. |
+| Claude Code 2.1.330 with `claude plugin validate plugins/kotlin` and `claude --bare --plugin-dir ./plugins/kotlin plugin details kotlin` | Both commands exited 0 on all three snapshots. |
+| | The component inventory included `kotest` each time. |
+| | The validator reported the same missing-icon warning and skills-only package note. |
 | Codex CLI 0.171.0 with `codex app-server --stdio` and `plugin/read` | Passing each snapshot's `.agents/plugins/marketplace.json` as `marketplacePath` and `kotlin` as `pluginName` returned `kotlin:kotest` with the same description on all three snapshots. |
-| Sinon's [skill frontmatter rule](../rules/skill-frontmatter.ts) via `pnpm exec markdownlint-cli2 plugins/kotlin/skills/kotest/SKILL.md plugins/kotlin/skills/kotest/references/sources.md` | Exit 0 with zero diagnostics on current `main`. The rule validates the skill's YAML mapping. |
-| The [specification CLI](../plugins/spec-driven-development/README.md) with `get-frontmatter spec <path-to-SKILL.md> --fields metadata` | Exit 1 with `kind=spec requires SPEC.md (got: SKILL.md)` on all three inputs. The frontmatter query accepts specification document filenames. |
-| YAML comparison with the repository's `yaml` package | The moved key is absent from the skill at the merge and on current `main`. The ledger contains all 25 mappings with the same parsed values as the original. |
+| Sinon's [skill frontmatter rule](../rules/skill-frontmatter.ts) via `pnpm exec markdownlint-cli2 plugins/kotlin/skills/kotest/SKILL.md plugins/kotlin/skills/kotest/references/sources.md` | Exit 0 with zero diagnostics on current `main`. |
+| | The rule validates the skill's YAML mapping. |
+| The [specification CLI](../plugins/spec-driven-development/README.md) with `get-frontmatter spec <path-to-SKILL.md> --fields metadata` | Exit 1 with `kind=spec requires SPEC.md (got: SKILL.md)` on all three inputs. |
+| | The frontmatter query accepts specification document filenames. |
+| YAML comparison with the repository's `yaml` package | The moved key is absent from the skill at the merge and on current `main`. |
+| | The ledger contains all 25 mappings with the same parsed values as the original. |
 
 The host checks establish skill discovery and package validation for the versions tested.
 The YAML comparison establishes data preservation.

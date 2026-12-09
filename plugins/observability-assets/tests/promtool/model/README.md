@@ -14,7 +14,7 @@ Each command creates and removes its own temporary metadata directory.
 pnpm check:promtool
 ```
 
-From the plugin directory, run `pnpm check:model ChildLifecycle` or `pnpm check:model DownloadLifecycle` to check one model.
+From the repository root, run `pnpm check:promtool:child` or `pnpm check:promtool:download` to check one model.
 Extra TLC arguments are forwarded and relative paths use the directory from which pnpm was invoked.
 
 ## Download lifecycle
