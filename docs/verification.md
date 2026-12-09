@@ -49,9 +49,10 @@ For a single Markdown file, pass `--no-globs` to suppress the configured reposit
 | Markdown and skill prose | `pnpm check:markdownlint-cli2` | Markdown files satisfy the configured prose and structure rules. |
 
 The root [package scripts](../package.json) own command composition.
-`pnpm check` runs the network lane and three pre-push lanes concurrently.
-The pre-push lanes group CPU-bound checks, light repository checks, and the unit suite, so wall time follows the slowest lane.
-Local hooks run `pnpm check:local`, the light read-only checks, and CI runs the lanes as separate jobs.
+`pnpm check` runs the CPU, light, unit, and network checks concurrently.
+Local hooks run only `pnpm check:local`, without shfmt or the test suite.
+CI runs the same lanes on separate runners and distributes unit test files with Vitest's `--shard` option.
+The execution targets are one minute for the slowest unit shard and five minutes for the complete PR gate, not termination timeouts.
 See [Copy Markdownlint rules](copy-markdown-rules.md) for the copyable sources and loader checks.
 The [Harness pnpm reference](../plugins/harness/docs/tools/pnpm.md) explains differences between root checks and installed profile checks.
 The [state-machine inventory](state-machines.md) maps maintained lifecycles to their source and verification.

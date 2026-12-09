@@ -11,9 +11,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  light:
+  check:
+    name: ${{ matrix.lane }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: light
+            command: check:light
+          - lane: cpu
+            command: check:cpu
+          - lane: network
+            command: check:network
+          - lane: unit 1/3
+            command: check:test:unit --shard=1/3
+          - lane: unit 2/3
+            command: check:test:unit --shard=2/3
+          - lane: unit 3/3
+            command: check:test:unit --shard=3/3
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -21,63 +38,17 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: package.json
-          package-manager-cache: true
-      - uses: actions/setup-go@v7.1.0
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          cache: true
+      - if: matrix.lane == 'light'
+        uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
-      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm pre-push:light
-
-  cpu:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: package.json
-          package-manager-cache: true
-      - uses: actions/setup-java@v6.3.0
+      - if: matrix.lane == 'cpu' || startsWith(matrix.lane, 'unit ')
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: "25"
-      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm pre-push:cpu
-
-  unit:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: package.json
-          package-manager-cache: true
-      - uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: "25"
-      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm pre-push:test
-
-  network:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7.1.0
-        with:
-          node-version-file: package.json
-          package-manager-cache: true
-      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check:network
+      - run: pnpm ${{ matrix.command }}
