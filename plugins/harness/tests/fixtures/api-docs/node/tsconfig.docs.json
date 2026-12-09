@@ -1,4 +1,5 @@
 {
+  "extends": "./tsconfig.json",
   "compilerOptions": {
     "allowJs": true,
     "noEmit": true,
@@ -7,5 +8,5 @@
     "module": "NodeNext",
     "moduleResolution": "NodeNext"
   },
-  "include": ["**/*", "**/.*/**/*"]
+  "include": ["src/**/*"]
 }

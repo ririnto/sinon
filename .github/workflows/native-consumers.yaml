@@ -1,0 +1,70 @@
+name: Native consumer checks
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-consumers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: ${{ matrix.fixture }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture:
+          - go-workspace
+          - go-docs
+          - shell
+          - api-docs
+          - jvm-docs
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - if: matrix.fixture != 'jvm-docs'
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: package.json
+      - if: matrix.fixture != 'jvm-docs'
+        uses: pnpm/action-setup@v6.1.1
+        with:
+          cache: true
+      - if: startsWith(matrix.fixture, 'go-') || matrix.fixture == 'shell'
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: plugins/harness/samples/go-workspace/go.mod
+      - if: matrix.fixture == 'api-docs'
+        uses: astral-sh/setup-uv@v10.4.2
+      - if: matrix.fixture == 'jvm-docs'
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - if: matrix.fixture != 'jvm-docs'
+        run: pnpm install --frozen-lockfile
+      - if: matrix.fixture == 'go-workspace'
+        run: pnpm check:test:unit plugins/harness/tests/go-workspace.test.ts
+        env:
+          HARNESS_GO_WORKSPACE_TEST: "1"
+      - if: matrix.fixture == 'go-docs'
+        run: pnpm check:test:unit plugins/harness/tests/go-doc-generation.test.ts
+        env:
+          HARNESS_GO_DOCS_TEST: "1"
+      - if: matrix.fixture == 'shell'
+        run: pnpm check:test:unit plugins/harness/tests/shell-profile.test.ts
+        env:
+          HARNESS_SHELL_PROFILE_TEST: "1"
+      - if: matrix.fixture == 'api-docs'
+        run: sh plugins/harness/tests/fixtures/api-docs/verify.sh
+      - if: matrix.fixture == 'jvm-docs'
+        run: python3 plugins/harness/tests/fixtures/jvm-documentation/verify.py
+        env:
+          GRADLE: ${{ github.workspace }}/plugins/harness/samples/gradle-multi-module/gradlew

@@ -143,6 +143,7 @@ Ignore that generated directory in version control.
 TypeDoc discovers entry points from `exports` or `main` in `package.json` when those resolve to the source.
 Otherwise set `entryPoints` in the target's `typedoc.json`, or pass the actual public entry points after `pnpm exec typedoc`.
 For JavaScript, configure TypeScript's `allowJs` and include the source in the target's `tsconfig.json`.
+If the repository compiler project also includes unrelated tooling, pass `--tsconfig` with a documentation project that extends the main configuration and includes the public sources.
 For a monorepo, choose the package entry points or TypeDoc's packages strategy according to the target's exports.
 Run `pnpm api:docs` after installing dependencies and inspecting the selected entry points.
 Fix invalid links and other emitted warnings in the source or target configuration.
