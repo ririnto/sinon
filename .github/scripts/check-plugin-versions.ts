@@ -1,4 +1,4 @@
-import { globSync, readFileSync, statSync } from "node:fs";
+import { globSync, lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -117,7 +117,7 @@ for (const [file, host] of [
         const directory = path.relative(root, path.resolve(root, localPath));
         if (
           path.dirname(directory) !== "plugins" ||
-          statSync(path.join(root, directory), {
+          lstatSync(path.join(root, directory), {
             throwIfNoEntry: false
           })?.isDirectory() !== true
         ) {
