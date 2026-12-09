@@ -1,16 +1,14 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempDisposable, readdir } from "node:fs/promises";
+import { mkdtempDisposableSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 const harness = path.resolve(import.meta.dirname, "../../plugins/harness");
-for (const entry of await readdir(path.join(harness, "samples"), {
+for (const entry of readdirSync(path.join(harness, "samples"), {
   withFileTypes: true
 })) {
   if (entry.isDirectory()) {
-    await using sample = await mkdtempDisposable(
-      path.join(tmpdir(), "sinon-sample-")
-    );
+    using sample = mkdtempDisposableSync(path.join(tmpdir(), "sinon-sample-"));
     process.stdout.write(`Checking independent sample: ${entry.name}\n`);
     execFileSync(
       process.execPath,

@@ -28,7 +28,7 @@ if (
 ) {
   throw new TypeError("Expected the repository package manager");
 }
-const renderer = process.argv[2];
+const [, , renderer] = process.argv;
 if (renderer !== "html" && renderer !== "react") {
   throw new Error("Specify the html or react renderer.");
 }

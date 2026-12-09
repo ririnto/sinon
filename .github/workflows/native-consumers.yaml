@@ -3,14 +3,6 @@ name: Native consumer checks
 on:
   workflow_dispatch:
   pull_request:
-    paths:
-      - .github/workflows/native-consumers.yaml
-      - plugins/harness/scripts/**
-      - plugins/harness/tooling/**
-      - plugins/harness/ci/**
-      - plugins/harness/tests/fixtures/**
-      - plugins/harness/tests/go-*.test.ts
-      - plugins/harness/tests/shell-profile.test.ts
 
 permissions:
   contents: read
@@ -27,7 +19,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fixture: [go-workspace, go-docs, shell, api-docs, jvm-docs]
+        fixture:
+          - go-workspace
+          - go-docs
+          - shell
+          - api-docs
+          - jvm-docs
     steps:
       - uses: actions/checkout@v7.0.1
         with:
