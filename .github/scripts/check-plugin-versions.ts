@@ -80,12 +80,19 @@ for (const [file, host] of [
     throw new TypeError(`${file} must contain a plugins array`);
   }
   const listed = new Set<string>();
+  const listedNames = new Set<string>();
   const plugins: readonly unknown[] = catalog.plugins;
   for (const [index, plugin] of plugins.entries()) {
     if (!isRecord(plugin)) {
       throw new TypeError(`${file} plugins[${index}] must be an object`);
     }
     const { name, source, version } = plugin;
+    if (typeof name === "string") {
+      if (listedNames.has(name)) {
+        report(`${file} plugins[${index}]: duplicate plugin name ${name}`);
+      }
+      listedNames.add(name);
+    }
     if (
       (typeof source === "string" && source.startsWith("./")) ||
       (isRecord(source) && source.source === "local")

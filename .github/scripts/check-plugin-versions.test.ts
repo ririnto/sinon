@@ -131,3 +131,19 @@ test.each([
   expect(result.status).toBe(1);
   expect(result.stderr).toContain(diagnostic);
 });
+
+test("rejects ambiguous install names within one catalog", async () => {
+  const result = await runCheck({
+    [claudeCatalog]: { plugins: [], version: release.version },
+    [codexCatalog]: {
+      plugins: ["example", "other"].map((directory) => ({
+        ...release,
+        source: { path: `./plugins/${directory}`, source: "local" }
+      }))
+    },
+    [codexManifest]: release,
+    "plugins/other/.codex-plugin/plugin.json": release
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("duplicate plugin name example");
+});
