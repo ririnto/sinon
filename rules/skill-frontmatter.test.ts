@@ -49,7 +49,7 @@ test("accepts a Unicode name and a description aliased to a scalar", () => {
   expect(
     errors(
       "plugins/example/skills/도구/SKILL.md",
-      `---\nname: 도구\nmetadata:\n  summary: &summary ${"😀".repeat(1024)}\ndescription: *summary\n---\n`
+      `---\nmetadata:\n  field: &key name\n  summary: &summary ${"😀".repeat(1024)}\n? *key\n: 도구\ndescription: *summary\n---\n`
     )
   ).toEqual([]);
 });

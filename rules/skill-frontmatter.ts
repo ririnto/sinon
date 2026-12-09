@@ -50,12 +50,16 @@ export default {
         });
       }
     } else if (isMap(document.contents)) {
-      const field = (key: string): unknown => {
-        const node = document.get(key, true);
+      const scalar = (node: unknown): unknown => {
         const value = isAlias(node) ? node.resolve(document) : node;
         return isScalar(value) ? value.value : undefined;
       };
-      const identifier = field("name");
+      const fields = new Map(
+        document.contents.items.map(
+          ({ key, value }) => [scalar(key), scalar(value)] as const
+        )
+      );
+      const identifier = fields.get("name");
       const normalized =
         typeof identifier === "string" ? identifier.normalize("NFKC") : "";
       if (
@@ -71,7 +75,7 @@ export default {
           lineNumber: 1
         });
       }
-      const description = field("description");
+      const description = fields.get("description");
       if (
         typeof description !== "string" ||
         description.trim() === "" ||
