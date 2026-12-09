@@ -21,14 +21,8 @@ test("packaged skills keep a valid YAML mapping", () => {
 
 test.each([
   ["plugins/java/skills/java-test/SKILL.md", "# Missing frontmatter\n"],
-  [
-    ".claude/skills/formal-verification/SKILL.md",
-    "# Missing frontmatter\n"
-  ],
-  [
-    "plugins/java/skills/java-test/SKILL.md",
-    "---\nname: [unterminated\n---\n"
-  ]
+  [".claude/skills/formal-verification/SKILL.md", "# Missing frontmatter\n"],
+  ["plugins/java/skills/java-test/SKILL.md", "---\nname: [unterminated\n---\n"]
 ])("rejects invalid skill frontmatter in %s", (name, markdown) => {
   expect(errors(name, markdown).length).toBeGreaterThan(0);
 });
