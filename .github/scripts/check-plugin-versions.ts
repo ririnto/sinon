@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { globSync, lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -13,14 +14,29 @@ const versionsByPlugin = new Map<
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const readObject = (file: string): Record<string, unknown> => {
+const readObject = (
+  file: string,
+  revision?: string
+): Record<string, unknown> => {
   const document: unknown = JSON.parse(
-    readFileSync(path.join(root, file), "utf-8")
+    revision === undefined
+      ? readFileSync(path.join(root, file), "utf-8")
+      : execFileSync("git", ["show", `${revision}:${file}`], {
+          cwd: root,
+          encoding: "utf-8"
+        })
   );
   if (!isRecord(document)) {
     throw new TypeError(`${file} must contain a JSON object`);
   }
   return document;
+};
+
+const localPathValue = (source: unknown): unknown => {
+  if (isRecord(source) && source.source === "local") {
+    return source.path;
+  }
+  return source;
 };
 
 const report = (message: string): void => {
@@ -104,7 +120,7 @@ for (const [file, host] of [
       (isRecord(source) && source.source === "local")
     ) {
       const location = `${file} plugins[${index}]`;
-      const localPath = typeof source === "string" ? source : source.path;
+      const localPath = localPathValue(source);
       if (
         typeof localPath !== "string" ||
         !localPath.startsWith("./") ||
@@ -150,5 +166,63 @@ for (const [directory, versions] of versionsByPlugin) {
         .map(({ location, version }) => `${location} = ${version}`)
         .join(", ")}`
     );
+  }
+}
+
+const base = process.argv[2] ?? process.env.PLUGIN_RELEASE_BASE;
+if (base !== undefined && base !== "") {
+  if (!/^[a-f\d]{40}$/u.test(base)) {
+    throw new Error(
+      "Expected a full base commit SHA for plugin release comparison"
+    );
+  }
+  const changed = new Set(
+    execFileSync(
+      "git",
+      ["diff", "--name-only", "--no-renames", "-z", base, "--", "plugins/"],
+      {
+        cwd: root,
+        encoding: "utf-8"
+      }
+    )
+      .split("\0")
+      .filter(Boolean)
+      .map((file) => path.normalize(file.split("/").slice(0, 2).join("/")))
+  );
+  for (const file of [claudeCatalog, codexCatalog]) {
+    const { plugins } = readObject(file, base);
+    if (!Array.isArray(plugins)) {
+      throw new TypeError(
+        `${file} must contain a plugins array at the comparison base`
+      );
+    }
+    for (const entry of plugins as readonly unknown[]) {
+      if (
+        isRecord(entry) &&
+        typeof entry.name === "string" &&
+        typeof entry.version === "string"
+      ) {
+        const previousPath = localPathValue(entry.source);
+        if (typeof previousPath === "string") {
+          const previous = path.relative(
+            root,
+            path.resolve(root, previousPath)
+          );
+          const directory = directories.get(entry.name) ?? previous;
+          const current = versionsByPlugin.get(directory)?.[0]?.version;
+          if (
+            current !== undefined &&
+            (changed.has(directory) ||
+              directory !== previous ||
+              current !== entry.version) &&
+            current.localeCompare(entry.version, "en", { numeric: true }) <= 0
+          ) {
+            report(
+              `${file}: advance ${directory} beyond ${entry.version} for changed package contents`
+            );
+          }
+        }
+      }
+    }
   }
 }
