@@ -95,6 +95,16 @@ test("source and configuration changes select affected checks and tests", () => 
   expect(selectChecks([".gitignore"])).toContain("check:markdownlint-cli2");
 });
 
+test("shared rule copies select the drift check", () => {
+  for (const file of [
+    "rules/no-box-drawing.ts",
+    "rules/no-em-dash.LICENSE",
+    "plugins/harness/tooling/pnpm/rules/markdown-prose.ts"
+  ]) {
+    expect(selectChecks([file])).toContain("check:rule-copies");
+  }
+});
+
 test("each plugin selects its own tests and affected checks", () => {
   expect(selectChecks(["plugins/java/skills/junit/SKILL.md"])).toEqual([
     "check:markdownlint-cli2",

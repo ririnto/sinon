@@ -102,6 +102,13 @@ const scopes = [
       /^plugins\/harness\/tooling\/pnpm\/rules\/no-sensitive-content\.ts$/u,
       /^plugins\/harness\/tooling\/pnpm\/runtime\/no-sensitive-content\.js$/u
     ]
+  },
+  {
+    checks: ["check:rule-copies"],
+    patterns: [
+      /^rules\/(?:markdown-prose|no-box-drawing|no-em-dash)\.(?:LICENSE|test\.ts|ts)$/u,
+      /^plugins\/harness\/tooling\/pnpm\/rules\/(?:markdown-prose|no-box-drawing|no-em-dash)\.(?:LICENSE|test\.ts|ts)$/u
+    ]
   }
 ] satisfies readonly CheckScope[];
 
