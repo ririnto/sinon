@@ -47,7 +47,9 @@ const results = await Promise.allSettled(
       );
       const closed = Promise.withResolvers<readonly [number | null]>();
       child.once("error", closed.reject);
-      child.once("close", (code) => closed.resolve([code]));
+      child.once("close", (code) => {
+        closed.resolve([code]);
+      });
       const [status] = await closed.promise;
       return typeof status === "number" ? status : 1;
     } finally {

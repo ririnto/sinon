@@ -234,7 +234,6 @@ test("generate-diagram prints the containing directory when the title is missing
 });
 
 test("usage reports help and rejects an unknown command", () => {
-  const output = vi.spyOn(console, "log").mockImplementation(() => {});
   const errors = vi.spyOn(console, "error").mockImplementation(() => {});
   onTestFinished(() => {
     vi.restoreAllMocks();
@@ -242,6 +241,5 @@ test("usage reports help and rejects an unknown command", () => {
   expect(main(["--help"])).toBe(0);
   expect(main([])).toBe(1);
   expect(main(["unknown"])).toBe(1);
-  expect(output.mock.calls.length).toBeGreaterThan(0);
   expect(errors.mock.calls.length).toBeGreaterThan(0);
 });

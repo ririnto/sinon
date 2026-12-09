@@ -128,15 +128,24 @@ for (const file of [claudeCatalog, ".agents/plugins/marketplace.json"]) {
   }
 }
 for (const directory of globSync("plugins/*", { cwd: root }).toSorted()) {
-  if (!existsSync(path.join(root, directory, ".codex-plugin/plugin.json"))) {
-    continue;
-  }
   const name = path.basename(directory);
   const catalogs = localEntries.get(name);
-  for (const file of [claudeCatalog, ".agents/plugins/marketplace.json"]) {
-    if (!catalogs?.has(file)) {
-      process.stderr.write(`${file}: local plugin ${name} is missing\n`);
-      process.exitCode = 1;
-    }
+  if (
+    existsSync(path.join(root, directory, ".codex-plugin/plugin.json")) &&
+    !catalogs?.has(".agents/plugins/marketplace.json")
+  ) {
+    process.stderr.write(
+      `${".agents/plugins/marketplace.json"}: local plugin ${name} is missing\n`
+    );
+    process.exitCode = 1;
+  }
+  if (
+    existsSync(path.join(root, directory, ".claude-plugin/plugin.json")) &&
+    !catalogs?.has(claudeCatalog)
+  ) {
+    process.stderr.write(
+      `${claudeCatalog}: local plugin ${name} is missing\n`
+    );
+    process.exitCode = 1;
   }
 }
