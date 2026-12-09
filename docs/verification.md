@@ -31,6 +31,9 @@ Invoke pnpm directly so it selects each fixture's `packageManager` pin.
 Consumer checks need package registry access when the local store lacks a dependency.
 They install and build in disposable directories rather than modifying checkout files.
 Package managers may populate their shared download caches.
+The network lane runs the full root dependency audit and the design check in both installed renderer profiles.
+The [design CLI build](../.github/workflows/design-cli.yaml) reproduces the private archive from the upstream version bump and compares it with the shipped bytes.
+Once npm publishes a corrected official build, switch the catalog back to that release and remove the temporary archive, packaging workflow and installer copy together.
 For a single Markdown file, pass `--no-globs` to suppress the configured repository-wide input: `pnpm exec markdownlint-cli2 --no-globs docs/verification.md`.
 
 ## Choose The Relevant Check

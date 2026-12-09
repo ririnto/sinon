@@ -58,6 +58,11 @@ Its canonical `oxfmt.config.ts` excludes `**/*.md` and sets `trailingComma` to `
 Markdown remains owned by Markdownlint CLI2.
 Apply the [React effect policy](pnpm.md#react-effect-policy) when the project uses React directly or through a framework dependency.
 `check:design` runs `designmd lint DESIGN.md` for the design.md format and token checks.
+Frontend and React consumers install the private `0.5.0-sinon.1` build of Google's design CLI from their local `vendor/` catalog entry.
+Keep the generated archive with the project lockfile.
+It contains the upstream 0.5.0 implementation and Apache license, with runtime dependencies installed by pnpm instead of embedded in the executable.
+It is not an official npm release.
+When migrating an existing target, copy the archive from `tooling/frontend/vendor/`, update the design CLI catalog entry and regenerate the target lockfile.
 Passing that check does not establish a complete visual identity or usable interface.
 Read the Ultracite and Storybook `llms-full.txt` references before adapting their integration.
 The supplied frontend and React fragments select HTML-Vite and React-Vite Storybook respectively.

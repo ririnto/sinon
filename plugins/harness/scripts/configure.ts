@@ -181,7 +181,7 @@ const inspect = async (file: string) => {
 };
 
 const addDirectory = async (
-  sources: Map<string, string>,
+  sources: Map<string, string | Buffer>,
   source: string,
   target: string
 ): Promise<void> => {
@@ -237,7 +237,7 @@ const compilerConfiguration = (
   ].join("\n");
 
 const addTypeScriptProfile = async (
-  sources: Map<string, string>,
+  sources: Map<string, string | Buffer>,
   manifest: ManifestFragment,
   profile: BaselineProfile,
   workspace: string,
@@ -316,7 +316,7 @@ const addTypeScriptProfile = async (
 };
 
 const addNativeConfigurations = async (
-  sources: Map<string, string>,
+  sources: Map<string, string | Buffer>,
   root: string,
   profile: BaselineProfile
 ): Promise<void> => {
@@ -389,7 +389,7 @@ export const configureBaseline = async (
   if (!rootEntry.isDirectory() || rootEntry.isSymbolicLink()) {
     throw new Error("The target must be a regular directory.");
   }
-  const sources = new Map<string, string>();
+  const sources = new Map<string, string | Buffer>();
   const manifest = readManifest(await readSource(nativeProfiles[profile]));
   let workspace = await readSource("pnpm/pnpm-workspace.fragment.yaml");
   if (profile === "node" || profile === "frontend" || profile === "react") {
@@ -420,6 +420,11 @@ export const configureBaseline = async (
     manifest.dependencies = extra.dependencies;
     const extraCatalog = await readSource(
       `${profile}/pnpm-workspace.fragment.yaml`
+    );
+    const archive = "vendor/google-design.md-0.5.0-sinon.1.tgz";
+    sources.set(
+      archive,
+      await readFile(path.join(toolingRoot, "frontend", archive))
     );
     workspace += extraCatalog.replace(/^catalog:\n/u, "");
     await addDirectory(sources, `${profile}/.storybook`, ".storybook");
@@ -531,6 +536,7 @@ export const configureBaseline = async (
   };
   const states = await Promise.all(
     [...sources].map(async ([relative, content]) => {
+      const bytes = Buffer.isBuffer(content) ? content : Buffer.from(content);
       await assertAncestors(root, relative);
       const target = path.join(root, relative);
       const entry = await inspect(target);
@@ -538,16 +544,13 @@ export const configureBaseline = async (
         if (!entry.isFile() || entry.isSymbolicLink()) {
           throw new Error(`Unsafe destination ${relative}.`);
         }
-        if (
-          relative !== catalog &&
-          (await readFile(target, "utf-8")) !== content
-        ) {
+        if (relative !== catalog && !bytes.equals(await readFile(target))) {
           throw new Error(
             `Conflict at ${relative}; use a target-owned bounded merge.`
           );
         }
       }
-      return { content, exists: Boolean(entry), relative };
+      return { content: bytes, exists: Boolean(entry), relative };
     })
   );
   result.kept = states
@@ -572,7 +575,7 @@ export const configureBaseline = async (
       settled.map(async (write) => {
         if (write.status === "fulfilled") {
           const { target, content } = write.value;
-          if ((await readFile(target, "utf-8")) === content) {
+          if (content.equals(await readFile(target))) {
             await rm(target);
           }
         }

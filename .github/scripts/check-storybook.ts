@@ -60,6 +60,7 @@ await copyFile(
   path.join(directory, "src/button.stories.js")
 );
 run(directory, ["install", "--ignore-scripts"]);
+run(directory, ["check:design"]);
 run(directory, ["check:ultracite"]);
 const buildTemp = path.join(directory, "storybook-temp");
 await mkdir(buildTemp);

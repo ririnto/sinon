@@ -187,6 +187,7 @@ replay_pid*
 
 # Packaged artifacts
 *.tgz
+!plugins/harness/tooling/frontend/vendor/google-design.md-*.tgz
 
 # Claude Code local files
 *.local.*
