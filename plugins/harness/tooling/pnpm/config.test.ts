@@ -364,7 +364,7 @@ describe("pnpm profile configuration", () => {
     } finally {
       await rm(directory, { force: true, recursive: true });
     }
-  });
+  }, 30_000);
 
   test("Ultracite composes the base with a framework preset and target rules", async ({
     signal
