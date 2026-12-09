@@ -232,7 +232,7 @@ The profile test in `tooling/pnpm/config.test.ts` and the two copyable character
 
 Use `sinon/rules/no-sensitive-content` for the opt-in, diagnostic-only Markdownlint rule.
 The private Sinon package exports JavaScript generated from `tooling/pnpm/rules/no-sensitive-content.ts`.
-Run `pnpm rules:sync` after changing the canonical rule.
+Run `pnpm fix:sensitive-content` after changing the canonical rule.
 The packaged rule loads as native ESM without a TypeScript loader or runtime dependency.
 Node.js 24 does not strip types from a regular installation under `node_modules`.
 The root's `0.0.0` version enables packaging and does not identify an npm registry release.

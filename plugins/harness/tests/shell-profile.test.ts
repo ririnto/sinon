@@ -59,7 +59,11 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
     );
     expect(run("git", ["add", "--", ...tracked, "bash.sh"]).status).toBe(0);
     expect(configure().status).toBe(0);
-    const install = run("pnpm", ["install", "--no-frozen-lockfile"]);
+    const install = run("pnpm", [
+      "install",
+      "--no-frozen-lockfile",
+      "--prefer-offline"
+    ]);
     expect(install.status, install.output).toBe(0);
     const module = run("go", ["mod", "init", "example.invalid/shell-profile"]);
     expect(module.status, module.output).toBe(0);

@@ -97,7 +97,8 @@ const runPackageScript = (
     env: {
       ...fixtureEnvironment(),
       PATH: `${path.join(nodeModulesDirectory, ".bin")}${path.delimiter}${process.env.PATH}`
-    }
+    },
+    timeout: 60_000
   });
 
 const trackedMarkdownFiles = (
@@ -106,7 +107,8 @@ const trackedMarkdownFiles = (
 ): string[] => {
   const tracked = spawnSync("git", ["ls-files", "--", ...pathspecs], {
     cwd: directory,
-    encoding: "utf-8"
+    encoding: "utf-8",
+    timeout: 15_000
   });
   if (tracked.status !== 0 || tracked.stdout === null) {
     throw new Error(
@@ -157,11 +159,14 @@ describe("pnpm profile configuration", () => {
                     HARNESS_FIXTURE_EXIT: String(status),
                     HARNESS_FIXTURE_TRACE: trace,
                     PATH: `${path.join(directory, ".bin")}${path.delimiter}${process.env.PATH}`
-                  }
+                  },
+                  timeout: 15_000
                 }
               );
               expect(result.status, result.stdout + result.stderr).toBe(status);
-              expect(await readFile(trace, "utf-8")).toBe(`${hook}\n`);
+              const forwarded =
+                profilePath === "../../../.." ? "check:local" : hook;
+              expect(await readFile(trace, "utf-8")).toBe(`${forwarded}\n`);
             })
           )
         );
@@ -364,7 +369,7 @@ describe("pnpm profile configuration", () => {
     } finally {
       await rm(directory, { force: true, recursive: true });
     }
-  });
+  }, 30_000);
 
   test("Ultracite composes the base with a framework preset and target rules", async ({
     signal
@@ -577,7 +582,8 @@ describe("pnpm profile configuration", () => {
         "# Sample\n\nFirst sentence.\nSecond sentence.\n"
       );
       const ignored = spawnSync(process.execPath, [markdownlintBin], {
-        cwd: directory
+        cwd: directory,
+        timeout: 15_000
       });
       expect(ignored.status).toBe(0);
       await writeFile(
@@ -585,7 +591,8 @@ describe("pnpm profile configuration", () => {
         "# Sample\n\nFirst sentence. Second sentence.\n\nAvoid \u2014 punctuation and [relative skills](../SKILL.md).\n\n| A |\n| -- |\n| 1 |\n\n\u2500\n"
       );
       const result = spawnSync(process.execPath, [markdownlintBin], {
-        cwd: directory
+        cwd: directory,
+        timeout: 15_000
       });
       const output = result.stderr.toString() + result.stdout.toString();
       expect(result.status).toBe(1);
@@ -672,7 +679,9 @@ describe("pnpm profile configuration", () => {
         path.join(directory, "sample.ts"),
         "export const ready = true;\n"
       );
-      const result = spawnSync(process.execPath, [tscBin, "-p", directory]);
+      const result = spawnSync(process.execPath, [tscBin, "-p", directory], {
+        timeout: 60_000
+      });
       expect(result.stdout.toString()).toBe("");
       expect(result.status).toBe(0);
     } finally {

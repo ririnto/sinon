@@ -22,7 +22,7 @@ Use the [root setup and check commands](../AGENTS.md#setup-and-checks).
 The complete gate needs registry and release access, `java`, `javac`, and `jar` on `PATH`, and the Go version declared in `go.mod`.
 The Java launcher tests compile a JVM agent, the Promtool models use the locked TLC distribution, and the shell check runs Go-managed Task and shfmt.
 
-Run `pnpm versions:sync` after changing the root Node.js engine range or catalog to update the self-contained plugin snapshots.
+Run `pnpm fix:versions` after changing the root Node.js engine range or catalog to update the self-contained plugin snapshots.
 The complete gate checks those snapshots for drift.
 Each installed target owns its resulting manifest and catalog independently.
 
@@ -49,6 +49,9 @@ For a single Markdown file, pass `--no-globs` to suppress the configured reposit
 | Markdown and skill prose | `pnpm check:markdownlint-cli2` | Markdown files satisfy the configured prose and structure rules. |
 
 The root [package scripts](../package.json) own command composition.
+`pnpm check` runs the network lane and three pre-push lanes concurrently.
+The pre-push lanes group CPU-bound checks, light repository checks, and the unit suite, so wall time follows the slowest lane.
+Local hooks run `pnpm check:local`, the light read-only checks, and CI runs the lanes as separate jobs.
 See [Copy Markdownlint rules](copy-markdown-rules.md) for the copyable sources and loader checks.
 The [Harness pnpm reference](../plugins/harness/docs/tools/pnpm.md) explains differences between root checks and installed profile checks.
 The [state-machine inventory](state-machines.md) maps maintained lifecycles to their source and verification.

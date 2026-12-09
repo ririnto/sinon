@@ -4,6 +4,7 @@ import {
   readFile,
   readdir,
   realpath,
+  rm,
   writeFile
 } from "node:fs/promises";
 import path from "node:path";
@@ -356,6 +357,19 @@ const addNativeConfigurations = async (
 };
 
 /**
+ * Derive a valid package name from the target directory.
+ */
+const packageNameFor = (root: string): string => {
+  const sanitized = path
+    .basename(root)
+    .toLowerCase()
+    .replaceAll(/[^a-z\d-]/gu, "-")
+    .replaceAll(/-+/gu, "-")
+    .replaceAll(/^-|-$/gu, "");
+  return sanitized === "" ? "project" : sanitized;
+};
+
+/**
  * Materialize the eligible fresh-root baseline after a complete conflict preview.
  * Preserve identical files, native version catalogs and target-owned Rust and shell configuration.
  * Reject differing files or symlink destinations before creating any source.
@@ -428,13 +442,7 @@ export const configureBaseline = async (
     "package.json",
     `${JSON.stringify(
       Object.fromEntries([
-        [
-          "name",
-          path
-            .basename(root)
-            .toLowerCase()
-            .replaceAll(/[^a-z\d-]/gu, "-")
-        ],
+        ["name", packageNameFor(root)],
         ["private", runtime.private],
         ["type", runtime.type],
         [
@@ -560,6 +568,17 @@ export const configureBaseline = async (
     await Promise.all(writes);
   } catch (error) {
     await Promise.allSettled(writes);
+    await Promise.allSettled(
+      [...sources]
+        .filter(([relative]) => result.created.includes(relative))
+        .map(async ([relative, content]) => {
+          const target = path.join(root, relative);
+          const current = await readFile(target, "utf-8").catch(() => null);
+          if (current === content) {
+            await rm(target, { force: true });
+          }
+        })
+    );
     throw error;
   }
   return result;

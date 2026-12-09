@@ -232,3 +232,14 @@ test("generate-diagram prints the containing directory when the title is missing
   ]);
   expect(errors).not.toHaveBeenCalled();
 });
+
+test("usage reports help and rejects an unknown command", () => {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+  expect(main(["--help"])).toBe(0);
+  expect(main([])).toBe(1);
+  expect(main(["unknown"])).toBe(1);
+  expect(errors.mock.calls.length).toBeGreaterThan(0);
+});

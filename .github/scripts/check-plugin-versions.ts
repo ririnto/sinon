@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -10,6 +10,20 @@ const versionsByPlugin = new Map<
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+const localSourcePath = (source: unknown): string | undefined => {
+  if (typeof source === "string") {
+    return source.startsWith("./") ? source : undefined;
+  }
+  if (
+    isRecord(source) &&
+    source.source === "local" &&
+    typeof source.path === "string"
+  ) {
+    return source.path;
+  }
+  return undefined;
+};
 
 const readObject = (file: string): Record<string, unknown> => {
   const document: unknown = JSON.parse(
@@ -50,6 +64,7 @@ for (const file of globSync("plugins/*/.{claude,codex}-plugin/plugin.json", {
 }
 
 const claudeCatalog = ".claude-plugin/marketplace.json";
+const codexCatalog = ".agents/plugins/marketplace.json";
 for (const file of [claudeCatalog, ".agents/plugins/marketplace.json"]) {
   const catalog = readObject(file);
   if (file === claudeCatalog) {
@@ -79,6 +94,55 @@ for (const [directory, versions] of versionsByPlugin) {
         .map(({ location, version }) => `${location} = ${version}`)
         .join(", ")}\n`
     );
+    process.exitCode = 1;
+  }
+}
+
+const localEntries = new Map<string, Set<string>>();
+for (const file of [claudeCatalog, ".agents/plugins/marketplace.json"]) {
+  const catalog = readObject(file);
+  if (!Array.isArray(catalog.plugins)) {
+    throw new TypeError(`${file} must contain a plugins array`);
+  }
+  const plugins: readonly unknown[] = catalog.plugins;
+  for (const [index, plugin] of plugins.entries()) {
+    if (!isRecord(plugin)) {
+      continue;
+    }
+    const { name, source } = plugin;
+    if (typeof name !== "string") {
+      continue;
+    }
+    const localPath = localSourcePath(source);
+    if (localPath === undefined) {
+      continue;
+    }
+    if (!existsSync(path.resolve(root, localPath))) {
+      process.stderr.write(
+        `${file} plugins[${index}]: missing local path ${localPath}\n`
+      );
+      process.exitCode = 1;
+    }
+    const catalogs = localEntries.get(name) ?? new Set<string>();
+    catalogs.add(file);
+    localEntries.set(name, catalogs);
+  }
+}
+for (const directory of globSync("plugins/*", { cwd: root }).toSorted()) {
+  const name = path.basename(directory);
+  const catalogs = localEntries.get(name);
+  if (
+    existsSync(path.join(root, directory, ".codex-plugin/plugin.json")) &&
+    (catalogs === undefined || !catalogs.has(codexCatalog))
+  ) {
+    process.stderr.write(`${codexCatalog}: local plugin ${name} is missing\n`);
+    process.exitCode = 1;
+  }
+  if (
+    existsSync(path.join(root, directory, ".claude-plugin/plugin.json")) &&
+    (catalogs === undefined || !catalogs.has(claudeCatalog))
+  ) {
+    process.stderr.write(`${claudeCatalog}: local plugin ${name} is missing\n`);
     process.exitCode = 1;
   }
 }

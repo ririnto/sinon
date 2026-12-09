@@ -64,20 +64,25 @@ export const verifiedExecutable = async (
   return Buffer.concat(chunks);
 };
 
+const maximumDecompressedBytes = 256 * 1024 * 1024;
+
 const verifyGzip = async (bytes: Uint8Array): Promise<void> => {
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    let remainingBytes = bytes.byteLength * 1000;
+    let remainingRatioBytes = bytes.byteLength * 1000;
+    let decompressedBytes = 0;
     await ReadableStream.from([bytes])
       .pipeThrough(new DecompressionStream("gzip"))
       .pipeTo(
         new WritableStream<Uint8Array>({
           write(chunk) {
-            remainingBytes -= chunk.byteLength;
-            if (remainingBytes < 0) {
+            remainingRatioBytes -= chunk.byteLength;
+            decompressedBytes += chunk.byteLength;
+            if (
+              remainingRatioBytes < 0 ||
+              decompressedBytes > maximumDecompressedBytes
+            ) {
               throw Object.assign(
-                new Error(
-                  "Gzip archive exceeds the maximum decompression ratio"
-                ),
+                new Error("Gzip archive exceeds the maximum decompressed size"),
                 { code: "TAR_ABORT", tarCode: "TAR_ABORT" }
               );
             }

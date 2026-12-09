@@ -2,4 +2,4 @@
 # vim: set fileencoding=utf-8 :
 set -e
 unset GIT_DIR
-pnpm pre-push
+pnpm check:local

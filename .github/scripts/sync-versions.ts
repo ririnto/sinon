@@ -1,3 +1,4 @@
+import { globSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -34,6 +35,18 @@ const files = [
   "plugins/harness/tooling/pnpm/api-docs.pnpm-workspace.fragment.yaml",
   "plugins/harness/tooling/pnpm/vue.pnpm-workspace.fragment.yaml"
 ];
+const diskFragments = new Set(
+  globSync("plugins/harness/tooling/**/*pnpm-workspace.fragment.yaml", {
+    cwd: root
+  }).map((file) => file.replaceAll(path.sep, "/"))
+);
+const missing = files.filter((file) => !diskFragments.has(file));
+const unmanaged = [...diskFragments].filter((file) => !files.includes(file));
+if (missing.length > 0 || unmanaged.length > 0) {
+  throw new Error(
+    `Fragment set mismatch. Missing from disk: ${missing.join(", ") || "none"}. Unmanaged on disk: ${unmanaged.join(", ") || "none"}.`
+  );
+}
 const snapshots = await Promise.all(
   files.map(async (file) => {
     const target = path.join(root, file);
