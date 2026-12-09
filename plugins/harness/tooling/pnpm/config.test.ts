@@ -161,7 +161,9 @@ describe("pnpm profile configuration", () => {
                 }
               );
               expect(result.status, result.stdout + result.stderr).toBe(status);
-              expect(await readFile(trace, "utf-8")).toBe(`${hook}\n`);
+              const forwarded =
+                profilePath === "../../../.." ? "check:local" : hook;
+              expect(await readFile(trace, "utf-8")).toBe(`${forwarded}\n`);
             })
           )
         );
