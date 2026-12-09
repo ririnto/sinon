@@ -11,6 +11,20 @@ const versionsByPlugin = new Map<
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+const localSourcePath = (source: unknown): string | undefined => {
+  if (typeof source === "string") {
+    return source.startsWith("./") ? source : undefined;
+  }
+  if (
+    isRecord(source) &&
+    source.source === "local" &&
+    typeof source.path === "string"
+  ) {
+    return source.path;
+  }
+  return undefined;
+};
+
 const readObject = (file: string): Record<string, unknown> => {
   const document: unknown = JSON.parse(
     readFileSync(path.join(root, file), "utf-8")
@@ -98,14 +112,7 @@ for (const file of [claudeCatalog, ".agents/plugins/marketplace.json"]) {
     if (typeof name !== "string") {
       continue;
     }
-    const localPath =
-      typeof source === "string" && source.startsWith("./")
-        ? source
-        : isRecord(source) &&
-            source.source === "local" &&
-            typeof source.path === "string"
-          ? source.path
-          : undefined;
+    const localPath = localSourcePath(source);
     if (localPath === undefined) {
       continue;
     }

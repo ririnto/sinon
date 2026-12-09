@@ -45,12 +45,10 @@ const results = await Promise.allSettled(
         ],
         { cwd: cwd === "" ? undefined : cwd, stdio: "inherit" }
       );
-      const [status] = await new Promise<readonly [number | null]>(
-        (resolve, reject) => {
-          child.once("error", reject);
-          child.once("close", (code) => resolve([code]));
-        }
-      );
+      const closed = Promise.withResolvers<readonly [number | null]>();
+      child.once("error", closed.reject);
+      child.once("close", (code) => closed.resolve([code]));
+      const [status] = await closed.promise;
       return typeof status === "number" ? status : 1;
     } finally {
       rmSync(metadata, { force: true, recursive: true });

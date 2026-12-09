@@ -573,9 +573,7 @@ export const configureBaseline = async (
         .filter(([relative]) => result.created.includes(relative))
         .map(async ([relative, content]) => {
           const target = path.join(root, relative);
-          const current = await readFile(target, "utf-8").catch(
-            () => undefined
-          );
+          const current = await readFile(target, "utf-8").catch(() => null);
           if (current === content) {
             await rm(target, { force: true });
           }
