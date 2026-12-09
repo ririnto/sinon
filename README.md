@@ -338,7 +338,7 @@ Keep a local `.claude-plugin/plugin.json` manifest's identity fields aligned wit
 External `git-subdir` sources use matching URLs and subdirectories in both catalogs.
 Omit Git revision selectors from external sources, including `ref` values such as `main` and `sha` commit pins.
 Keep external release metadata in the upstream plugin manifest.
-`pnpm check:plugin-versions` validates each local plugin's release version format and its alignment across both catalog entries and its native manifests.
+`pnpm check:plugin-versions` resolves local entries by directory and checks host coverage, plugin names, and release versions against the native manifests.
 Validate the Claude catalog with `claude plugin validate .` after catalog edits.
 
 ## License
