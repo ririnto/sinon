@@ -10,6 +10,24 @@ const codexCatalog = ".agents/plugins/marketplace.json";
 const claudeManifest = "plugins/example/.claude-plugin/plugin.json";
 const codexManifest = "plugins/example/.codex-plugin/plugin.json";
 
+const runCheck = async (fixtures: Readonly<Record<string, unknown>>) => {
+  const fixture = await mkdtemp(path.join(tmpdir(), "sinon-plugin-versions-"));
+  onTestFinished(async () => {
+    await rm(fixture, { force: true, recursive: true });
+  });
+  const script = path.join(fixture, ".github/scripts/check-plugin-versions.ts");
+  await mkdir(path.dirname(script), { recursive: true });
+  await cp(path.join(import.meta.dirname, "check-plugin-versions.ts"), script);
+  await Promise.all(
+    Object.entries(fixtures).map(async ([file, contents]) => {
+      const target = path.join(fixture, file);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, JSON.stringify(contents));
+    })
+  );
+  return spawnSync(process.execPath, [script], { encoding: "utf-8" });
+};
+
 test.each<
   [version: string | undefined, exit: number, conflictingVersion?: string]
 >([
@@ -23,13 +41,6 @@ test.each<
   ["2026.11.27-12", 0],
   ["2026.11.27-1", 1, "2026.11.27-12"]
 ])("plugin version %s exits %i", async (version, exit, conflictingVersion) => {
-  const fixture = await mkdtemp(path.join(tmpdir(), "sinon-plugin-versions-"));
-  onTestFinished(async () => {
-    await rm(fixture, { force: true, recursive: true });
-  });
-  const script = path.join(fixture, ".github/scripts/check-plugin-versions.ts");
-  await mkdir(path.dirname(script), { recursive: true });
-  await cp(path.join(import.meta.dirname, "check-plugin-versions.ts"), script);
   const plugin = { name: "example", version };
   const claudeOnly = { name: "claude-only", version: "2026.11.27-2" };
   const codexOnly = { name: "codex-only", version: "2026.11.27-3" };
@@ -53,23 +64,22 @@ test.each<
       plugins: [
         { ...plugin, source: "./plugins/example" },
         { ...claudeOnly, source: "./plugins/claude-only" },
+        {
+          name: "catalog-only",
+          source: "./plugins/catalog-only",
+          version: claudeOnly.version
+        },
         external
       ],
       version
     },
     [claudeManifest]: { ...plugin, version: conflictingVersion ?? version },
     [codexManifest]: plugin,
+    "plugins/catalog-only/settings.json": {},
     "plugins/claude-only/.claude-plugin/plugin.json": claudeOnly,
     "plugins/codex-only/.codex-plugin/plugin.json": codexOnly
   };
-  await Promise.all(
-    Object.entries(fixtures).map(async ([file, contents]) => {
-      const target = path.join(fixture, file);
-      await mkdir(path.dirname(target), { recursive: true });
-      await writeFile(target, JSON.stringify(contents));
-    })
-  );
-  const result = spawnSync(process.execPath, [script], { encoding: "utf-8" });
+  const result = await runCheck(fixtures);
   expect(result.status).toBe(exit);
   if (conflictingVersion === undefined) {
     expect(result.stderr.trim().split("\n").filter(Boolean).toSorted()).toEqual(
@@ -95,4 +105,29 @@ test.each<
     expect(result.stderr).toContain(`${claudeCatalog} plugins[0] = ${version}`);
     expect(result.stderr).toContain(`${codexCatalog} plugins[0] = ${version}`);
   }
+});
+
+const release = { name: "example", version: "2026.11.27-1" };
+test.each([
+  ["./plugins/other", "example", "missing listing for plugins/example"],
+  ["./plugins/example", "wrong", "expected example for plugins/example"],
+  [
+    "./plugins/example/.codex-plugin/plugin.json",
+    "example",
+    "expected a plugin directory"
+  ],
+  ["./plugins/missing", "example", "expected a plugin directory"]
+])("rejects Codex listing %s as %s", async (directory, name, diagnostic) => {
+  const result = await runCheck({
+    [claudeCatalog]: { plugins: [], version: release.version },
+    [codexCatalog]: {
+      plugins: [
+        { ...release, name, source: { path: directory, source: "local" } }
+      ]
+    },
+    [codexManifest]: release,
+    "plugins/other/settings.json": {}
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(diagnostic);
 });
