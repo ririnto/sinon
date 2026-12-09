@@ -116,7 +116,13 @@ test.each([
     "example",
     "expected a plugin directory"
   ],
-  ["./plugins/missing", "example", "expected a plugin directory"]
+  ["./plugins/missing", "example", "expected a plugin directory"],
+  ["plugins/example", "example", "expected a relative local plugin path"],
+  [
+    "./plugins/../plugins/example",
+    "example",
+    "expected a relative local plugin path"
+  ]
 ])("rejects Codex listing %s as %s", async (directory, name, diagnostic) => {
   const result = await runCheck({
     [claudeCatalog]: { plugins: [], version: release.version },
@@ -146,4 +152,24 @@ test("rejects ambiguous install names within one catalog", async () => {
   });
   expect(result.status).toBe(1);
   expect(result.stderr).toContain("duplicate plugin name example");
+});
+
+test("requires shared local names to resolve to the same package", async () => {
+  const result = await runCheck({
+    [claudeCatalog]: {
+      plugins: [{ ...release, source: "./plugins/other" }],
+      version: release.version
+    },
+    [codexCatalog]: {
+      plugins: [
+        { ...release, source: { source: "local", path: "./plugins/example" } }
+      ]
+    },
+    [codexManifest]: release,
+    "plugins/other/settings.json": {}
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(
+    "identifies both plugins/other and plugins/example"
+  );
 });

@@ -43,6 +43,7 @@ const checkVersion = (
 };
 
 const names = new Map<string, string>();
+const directories = new Map<string, string>();
 const checkName = (
   name: unknown,
   location: string,
@@ -54,6 +55,11 @@ const checkName = (
   } else if (previous !== undefined && name !== previous) {
     report(`${location}: expected ${previous} for ${directory}, got ${name}`);
   } else {
+    const other = directories.get(name);
+    if (other !== undefined && other !== directory) {
+      report(`${location}: ${name} identifies both ${other} and ${directory}`);
+    }
+    directories.set(name, directory);
     names.set(directory, name);
   }
 };
@@ -99,7 +105,11 @@ for (const [file, host] of [
     ) {
       const location = `${file} plugins[${index}]`;
       const localPath = typeof source === "string" ? source : source.path;
-      if (typeof localPath !== "string" || path.isAbsolute(localPath)) {
+      if (
+        typeof localPath !== "string" ||
+        !localPath.startsWith("./") ||
+        localPath.split("/").includes("..")
+      ) {
         report(`${location}: expected a relative local plugin path`);
       } else {
         const directory = path.relative(root, path.resolve(root, localPath));
