@@ -544,7 +544,7 @@ export const configureBaseline = async (
         if (!entry.isFile() || entry.isSymbolicLink()) {
           throw new Error(`Unsafe destination ${relative}.`);
         }
-        if (relative !== catalog && !(await readFile(target)).equals(bytes)) {
+        if (relative !== catalog && !bytes.equals(await readFile(target))) {
           throw new Error(
             `Conflict at ${relative}; use a target-owned bounded merge.`
           );
@@ -575,7 +575,7 @@ export const configureBaseline = async (
       settled.map(async (write) => {
         if (write.status === "fulfilled") {
           const { target, content } = write.value;
-          if ((await readFile(target)).equals(content)) {
+          if (content.equals(await readFile(target))) {
             await rm(target);
           }
         }
