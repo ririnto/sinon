@@ -122,7 +122,6 @@ For full descriptions, runtime surfaces, and scope notes, see each plugin's own 
 - [reactor](./plugins/reactor/README.md)
 - [spec-driven-development](./plugins/spec-driven-development/README.md)
 - [spring](./plugins/spring/README.md)
-- [workspace-workflow](./plugins/workspace-workflow/README.md)
 
 ## External Plugins
 
@@ -201,7 +200,6 @@ claude plugin install observability-assets@sinon
 claude plugin install reactor@sinon
 claude plugin install spec-driven-development@sinon
 claude plugin install spring@sinon
-claude plugin install workspace-workflow@sinon
 ```
 
 ### `~/.claude/settings.json`
@@ -351,4 +349,3 @@ The following plugins use their local canonical Apache-2.0 license:
 
 - [harness](./plugins/harness/LICENSE)
 - [spec-driven-development](./plugins/spec-driven-development/LICENSE)
-- [workspace-workflow](./plugins/workspace-workflow/LICENSE)

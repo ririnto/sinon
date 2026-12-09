@@ -380,28 +380,6 @@
         "source": "url",
         "url": "https://github.com/ririnto/workgraph.git"
       }
-    },
-    {
-      "author": {
-        "name": "ririnto"
-      },
-      "category": "development",
-      "description": "Coordinate workspace and Git workflow across worktree management, working-tree hygiene, merge and rebase strategies, commit conventions, and Git-contained change descriptions.",
-      "license": "Apache-2.0",
-      "name": "workspace-workflow",
-      "source": "./plugins/workspace-workflow",
-      "version": "2026.10.30-1",
-      "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/workspace-workflow",
-      "keywords": [
-        "git",
-        "git-workflow",
-        "worktree",
-        "merge",
-        "rebase",
-        "commit",
-        "conventional-commits"
-      ],
-      "repository": "https://github.com/ririnto/sinon"
     }
   ]
 }
