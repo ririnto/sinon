@@ -7,9 +7,27 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  light:
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: true
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm pre-push:light
+
+  cpu:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -22,9 +40,40 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - uses: actions/setup-go@v7.1.0
-        with:
-          go-version-file: go.mod
       - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      - run: pnpm pre-push:cpu
+
+  unit:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: true
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm pre-push:test
+
+  network:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: package.json
+          package-manager-cache: true
+      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:network

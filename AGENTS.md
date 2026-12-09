@@ -21,7 +21,7 @@ Pass a test path to `pnpm check:test:unit`, for example `pnpm check:test:unit ru
 
 - [`plugins/`](plugins/AGENTS.md) contains independently installable packages; keep a change and its consumer tests within the owning package.
 - [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) are separate host catalogs.
-- [`rules/`](rules/) contains repository lint rules; [`.github/scripts/`](.github/scripts/) contains repository checks and staged-path dispatch.
+- [`rules/`](rules/) contains repository lint rules; [`.github/scripts/`](.github/scripts/) contains repository checks.
 
 ## Conventions
 

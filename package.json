@@ -9,6 +9,7 @@
   "scripts": {
     "check": "run-p --node-run --print-name pre-push check:network",
     "check:formal-layout": "pnpm --filter @sinon/formal-verification check:layout",
+    "check:local": "run-p --node-run --print-name check:markdownlint-cli2 check:versions check:plugin-versions check:yaml-sequences check:sensitive-content check:rule-copies check:formal-layout",
     "check:markdownlint-cli2": "markdownlint-cli2",
     "check:network": "run-s --node-run --print-name check:network:*",
     "check:network:consumers": "node .github/scripts/check-consumers.ts",
@@ -37,10 +38,9 @@
     "fix:statecharts": "pnpm --filter @sinon/formal-verification render:statechart",
     "fix:ultracite": "ultracite fix",
     "fix:versions": "node .github/scripts/sync-versions.ts --write",
-    "pre-commit": "node --import tsx .github/scripts/pre-commit-scope.ts",
     "pre-push": "run-p --node-run --print-name pre-push:*",
     "pre-push:cpu": "run-s --node-run --print-name check:ultracite check:typescript check:promtool check:statecharts",
-    "pre-push:light": "run-s --node-run --print-name check:markdownlint-cli2 check:versions check:plugin-versions check:yaml-sequences check:sensitive-content check:rule-copies check:formal-layout check:shfmt",
+    "pre-push:light": "run-s --node-run --print-name check:local check:shfmt",
     "pre-push:test": "run-s --node-run --print-name check:test",
     "prepack": "node .github/scripts/sync-sensitive-content.ts",
     "prepare": "husky"

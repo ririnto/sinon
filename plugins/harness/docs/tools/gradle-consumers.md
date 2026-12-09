@@ -56,12 +56,11 @@ Workgraph is inspected at `ba1eb51392bc35590ccd164863a1b19cf33e880a`.
 - Its fixture runs read-only ktlint against passing and failing inputs.
 - The sample plugin supplies `ktlintFormat`.
 - The pnpm Kotlin check runs buildSrc lint and the fixture's root `ktlintCheck`.
-- Scoped pre-commit selects this lane for affected Kotlin assets.
-- Pre-push and CI reach it through `pnpm run check`.
+- CI reaches it through `pnpm check`.
 - The Kotlin lane does not invoke a Gradle lifecycle check or a buildSrc unit-test task.
 - The sources include `THIRD_PARTY_NOTICES.md`, `skills/development/references/kotlin.md`, and `skills/development/assets/gradle/`.
 - The Gradle assets cover the root and buildSrc builds, catalog, wrapper, EditorConfig, and provider descriptor.
-- The remaining sources are `scripts/check-ktlint-consumer.ts`, `scripts/pre-commit-scope.ts`, `package.json`, `.husky/`, and `.github/workflows/check.yaml`.
+- The remaining sources are `scripts/check-ktlint-consumer.ts`, `package.json`, `.husky/`, and `.github/workflows/check.yaml`.
 
 ### Regiscope
 
