@@ -547,7 +547,7 @@ export const configureBaseline = async (
           );
         }
       }
-      return { exists: Boolean(entry), relative };
+      return { content, exists: Boolean(entry), relative };
     })
   );
   result.kept = states
@@ -556,28 +556,27 @@ export const configureBaseline = async (
   result.created = states
     .filter(({ exists }) => !exists)
     .map(({ relative }) => relative);
-  const writes = [...sources]
-    .filter(([relative]) => result.created.includes(relative))
-    .map(async ([relative, content]) => {
-      await mkdir(path.dirname(path.join(root, relative)), {
-        recursive: true
-      });
-      await writeFile(path.join(root, relative), content, { flag: "wx" });
+  const writes = states
+    .filter(({ exists }) => !exists)
+    .map(async ({ relative, content }) => {
+      const target = path.join(root, relative);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, content, { flag: "wx" });
+      return { target, content };
     });
   try {
     await Promise.all(writes);
   } catch (error) {
-    await Promise.allSettled(writes);
+    const settled = await Promise.allSettled(writes);
     await Promise.allSettled(
-      [...sources]
-        .filter(([relative]) => result.created.includes(relative))
-        .map(async ([relative, content]) => {
-          const target = path.join(root, relative);
-          const current = await readFile(target, "utf-8").catch(() => null);
-          if (current === content) {
-            await rm(target, { force: true });
+      settled.map(async (write) => {
+        if (write.status === "fulfilled") {
+          const { target, content } = write.value;
+          if ((await readFile(target, "utf-8")) === content) {
+            await rm(target);
           }
-        })
+        }
+      })
     );
     throw error;
   }

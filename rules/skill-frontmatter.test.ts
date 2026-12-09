@@ -27,6 +27,33 @@ test.each([
   expect(errors(name, markdown).length).toBeGreaterThan(0);
 });
 
+test.each([
+  ["example", "description: Useful", "name"],
+  ["example", "name: different\ndescription: Useful", "name"],
+  ["bad--name", "name: bad--name\ndescription: Useful", "name"],
+  ["example", "name: example", "description"],
+  ["example", 'name: example\ndescription: " "', "description"],
+  ["example", `name: example\ndescription: ${"a".repeat(1025)}`, "description"]
+])(
+  "rejects unusable discovery metadata in %s (case %#)",
+  (directory, fields, field) => {
+    expect(
+      errors(`.claude/skills/${directory}/SKILL.md`, `---\n${fields}\n---\n`)
+        .map(({ errorDetail }) => errorDetail)
+        .join("\n")
+    ).toContain(field);
+  }
+);
+
+test("accepts a Unicode name and a description aliased to a scalar", () => {
+  expect(
+    errors(
+      "plugins/example/skills/도구/SKILL.md",
+      `---\nmetadata:\n  field: &key name\n  summary: &summary ${"😀".repeat(1024)}\n? *key\n: 도구\ndescription: *summary\n---\n`
+    )
+  ).toEqual([]);
+});
+
 test("leaves ordinary Markdown alone", () => {
   expect(errors("README.md", "# Title\n")).toEqual([]);
 });

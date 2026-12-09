@@ -1,6 +1,6 @@
 {
   "name": "harness",
-  "version": "2026.12.10-4",
+  "version": "2026.12.10-5",
   "description": "Shared implementation and review guidance for agent-driven engineering work, with portable skills for implementing, reviewing, and installing current Harness guidance into target repositories.",
   "author": {
     "name": "ririnto"
