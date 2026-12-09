@@ -93,7 +93,7 @@ Use the [contribution guide](CONTRIBUTING.md) for issues, pull requests, writing
 
 ## Promtool Statecharts
 
-Run `pnpm statecharts:render` to regenerate both SVGs from the checked-in Mermaid sources.
+Run `pnpm fix:statecharts` to regenerate both SVGs from the checked-in Mermaid sources.
 
 ### ChildLifecycle
 

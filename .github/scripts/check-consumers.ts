@@ -155,5 +155,4 @@ const checkRenderer = async (renderer: "html" | "react"): Promise<void> => {
     }
   }
 };
-await checkRenderer("html");
-await checkRenderer("react");
+await Promise.all([checkRenderer("html"), checkRenderer("react")]);

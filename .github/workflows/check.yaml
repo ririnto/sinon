@@ -9,6 +9,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -16,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: package.json
-          package-manager-cache: false
+          package-manager-cache: true
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
