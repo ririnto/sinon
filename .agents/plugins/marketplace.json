@@ -254,19 +254,6 @@
         "source": "url",
         "url": "https://github.com/ririnto/workgraph.git"
       }
-    },
-    {
-      "category": "Development",
-      "name": "workspace-workflow",
-      "policy": {
-        "authentication": "ON_INSTALL",
-        "installation": "AVAILABLE"
-      },
-      "source": {
-        "path": "./plugins/workspace-workflow",
-        "source": "local"
-      },
-      "version": "2026.10.30-1"
     }
   ]
 }

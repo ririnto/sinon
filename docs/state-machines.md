@@ -30,9 +30,6 @@ The linked tests cover selected behavior, not every possible filesystem race, pr
 
 - The [specification workflow](../plugins/spec-driven-development/skills/spec-driven-development/references/workflow.md) defines approval, review, implementation, and revision stages for people and agents.
   The [SPEC schema](../plugins/spec-driven-development/skills/spec-driven-development/assets/schemas/spec-frontmatter.schema.json) validates status membership, not whether a transition or approval occurred.
-- The [workspace workflow](../plugins/workspace-workflow/README.md) provides Git instructions for worktrees, commits, rebases, merges, and change descriptions.
-  Its [PR-first review reference](../plugins/workspace-workflow/references/pr-first-review.md) describes publication, review, and integration boundaries.
-  These instructions describe decisions and actions by people or agents rather than an enforced runtime state machine.
 
 ## Verification boundaries
 
