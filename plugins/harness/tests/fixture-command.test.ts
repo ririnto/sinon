@@ -381,3 +381,31 @@ test.each([
     });
   }
 );
+
+test("rollback preserves an identical file created by a competing writer", async () => {
+  await using fixture = await createCommandFixture(
+    "sinon-configure-contention-"
+  );
+  const occupied = path.join(fixture.directory, "package.json");
+  using mock = vi.doMock("node:fs/promises", async (importOriginal) => {
+    const fs = await importOriginal<typeof import("node:fs/promises")>();
+    return {
+      ...fs,
+      writeFile: vi.fn<typeof fs.writeFile>(async (file, data, options) => {
+        if (file === occupied) {
+          await fs.writeFile(file, data, { flag: "wx" });
+        }
+        await fs.writeFile(file, data, options);
+      })
+    };
+  });
+  vi.resetModules();
+  const { configureBaseline } = await import("../scripts/configure.js");
+  await expect(
+    configureBaseline(fixture.directory, "node", "eligible")
+  ).rejects.toMatchObject({ code: "EEXIST" });
+  expect(await readFile(occupied, "utf-8")).toContain('"private": true');
+  await expect(
+    stat(path.join(fixture.directory, "pnpm-workspace.yaml"))
+  ).rejects.toMatchObject({ code: "ENOENT" });
+});
