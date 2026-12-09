@@ -45,7 +45,7 @@ const runCheck = async (
     await writeFiles(previous);
     const git = (...command: string[]) =>
       execFileSync("git", command, { cwd: fixture, encoding: "utf-8", env });
-    git("init", "--quiet");
+    git("init", "--quiet", "--object-format=sha1", "--template=");
     git("add", ".");
     git(
       "-c",
