@@ -67,7 +67,6 @@ test("source and configuration changes select affected checks and tests", () => 
     "rules/body-title.ts",
     "rules/no-em-dash.ts",
     "rules/plugin-instruction-links.ts",
-    "rules/prose-format.ts",
     "plugins/harness/tooling/pnpm/rules/prose-format.ts"
   ]) {
     expect(selectChecks([file])).toContain("check:markdownlint-cli2");

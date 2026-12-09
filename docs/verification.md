@@ -1,3 +1,20 @@
+---
+metadata:
+  reference:
+    Markdownlint CLI2 overrides:
+      version: v0.24.2
+      url: https://github.com/DavidAnson/markdownlint-cli2/blob/v0.24.2/README.md#markdownlint-cli2jsonc
+    Node.js disposable directories:
+      version: 24.x
+      url: https://nodejs.org/docs/latest-v24.x/api/fs.html#fspromisesmkdtempdisposableprefix-options
+    Oxlint type-aware linting:
+      url: https://oxc.rs/docs/guide/usage/linter/type-aware.html
+    pnpm install:
+      url: https://pnpm.io/cli/install
+    Storybook CLI:
+      url: https://storybook.js.org/docs/api/cli-options
+---
+
 # Verify A Change
 
 Run commands from the repository root unless a command selects a package directory.
@@ -14,6 +31,7 @@ Invoke pnpm directly so it selects each fixture's `packageManager` pin.
 Consumer checks need package registry access when the local store lacks a dependency.
 They install and build in disposable directories rather than modifying checkout files.
 Package managers may populate their shared download caches.
+For a single Markdown file, pass `--no-globs` to suppress the configured repository-wide input: `pnpm exec markdownlint-cli2 --no-globs docs/verification.md`.
 
 ## Choose The Relevant Check
 
@@ -27,7 +45,7 @@ Package managers may populate their shared download caches.
 | Prometheus rule examples | `pnpm check:network:promtool-fixtures` | The verified official executable checks the limits and runs their expected alert cases. |
 | TypeScript source | `pnpm check:typescript` | The repository compiler configuration passes with emission disabled. |
 | Source lint, formatting, and React effect policy | `pnpm check:ultracite` | Root source and Harness tooling pass their configured lint and formatting checks, including the React effect policy. |
-| Independent workspace and Storybook consumers | `pnpm check:network:consumers` | Installed consumers pass type-aware lint and build real HTML-Vite and React-Vite stories without rewriting the source fixtures. |
+| Independent workspace and Storybook consumers | `pnpm check:network:consumers` | Installed consumers diagnose an unhandled promise, build HTML and React stories, and reject an invalid story without leaving build output. |
 | Markdown and skill prose | `pnpm check:markdownlint-cli2` | Markdown files satisfy the configured prose and structure rules. |
 
 The root [package scripts](../package.json) own command composition.

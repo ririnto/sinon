@@ -23,11 +23,15 @@ const markdownlintBin = path.join(
 );
 
 const runMarkdownlint = (directory: string, ...files: string[]) => {
-  const result = spawnSync(process.execPath, [markdownlintBin, ...files], {
-    cwd: directory,
-    encoding: "utf-8",
-    timeout: 15_000
-  });
+  const result = spawnSync(
+    process.execPath,
+    [markdownlintBin, ...(files.length > 0 ? ["--no-globs", ...files] : [])],
+    {
+      cwd: directory,
+      encoding: "utf-8",
+      timeout: 15_000
+    }
+  );
   if (result.error) {
     throw result.error;
   }
@@ -74,7 +78,7 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       path.join(directory, "included.md"),
       "# Included\n\nFirst sentence. Second sentence.\n"
     );
-    const ignored = runMarkdownlint(directory, "**/*.md");
+    const ignored = runMarkdownlint(directory);
     expect(ignored.status).toBe(0);
     await waitForFixtureTasks([
       rm(path.join(directory, "ignored.local.md")),
@@ -99,8 +103,23 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
         "# Other plugin\n\nRead the guide \u2014 then check [the skill](../skills/example/SKILL.md).\n"
       )
     ]);
+    await waitForFixtureTasks(
+      ["docs", "plugins/harness/docs"].map(async (scope) => {
+        const prose = `${scope}/line-scope.md`;
+        const source = "# Line scope\n\nFirst sentence. Second sentence.\n";
+        await mkdir(path.join(directory, scope), { recursive: true });
+        await writeFile(path.join(directory, prose), source);
+        const result = runMarkdownlint(directory, prose);
+        expect(result.status, result.output).toBe(1);
+        expect(result.output).toContain("docs/prose-format");
+        expect(await readFile(path.join(directory, prose), "utf-8")).toBe(
+          source
+        );
+      })
+    );
     const generalRules = runMarkdownlint(directory, "plugins/harness/rules.md");
     expect(generalRules.status).toBe(1);
+    expect(generalRules.output).not.toContain("docs/prose-format");
     for (const rule of ["docs/no-box-drawing", "docs/table-separators"]) {
       expect(generalRules.output).toContain(rule);
     }

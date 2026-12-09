@@ -3,12 +3,23 @@ import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-using output = mkdtempDisposableSync(path.join(tmpdir(), "sinon-storybook-"));
+using scratch = mkdtempDisposableSync(path.join(tmpdir(), "sinon-storybook-"));
 const { error, status } = spawnSync(
   "storybook",
-  ["build", "--test", "--output-dir", output.path],
+  [
+    "build",
+    "--test",
+    "--disable-telemetry",
+    "--output-dir",
+    path.join(scratch.path, "output")
+  ],
   {
-    env: { ...process.env, STORYBOOK_DISABLE_TELEMETRY: "1" },
+    env: {
+      ...process.env,
+      TEMP: scratch.path,
+      TMP: scratch.path,
+      TMPDIR: scratch.path
+    },
     stdio: "inherit"
   }
 );

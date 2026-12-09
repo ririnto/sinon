@@ -23,6 +23,10 @@ Use uppercase constants, lowercase variables, function docstrings, and visible d
 
 ## Source Changes
 
+Before using `continue` or an early `return`, try inverting the condition around the work that remains.
+When inversion alone would obscure separate paths, use an `else` branch if it keeps their behavior clear.
+Keep the early exit when restructuring would change evaluation, cleanup, or the control-flow contract.
+
 Prefer an available AST, PSI, or parser.
 Use text or regex surgery only for lexical, small, or no-parser work, and name the edited node when you do.
 Use meaningful named regex groups and name-based access whenever extracting captures, including the full match.

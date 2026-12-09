@@ -27,7 +27,7 @@ const scopes = [
       /\.md$/u,
       /^\.gitignore$/u,
       /^\.markdownlint-cli2\.jsonc$/u,
-      /^rules\/(?:body-title|no-box-drawing|no-em-dash|no-relative-skill-links|plugin-instruction-links|prose-format|skill-frontmatter|table-separators)\.ts$/u,
+      /^rules\/(?:body-title|no-box-drawing|no-em-dash|no-relative-skill-links|plugin-instruction-links|skill-frontmatter|table-separators)\.ts$/u,
       /^plugins\/harness\/tooling\/pnpm\/rules\/(?:markdown-prose|no-em-dash|no-relative-skill-links|prose-format|table-separators)\.ts$/u
     ]
   },

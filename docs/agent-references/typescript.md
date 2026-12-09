@@ -18,7 +18,7 @@ metadata:
 # TypeScript Conventions
 
 Apply these rules to TypeScript source under `plugins/*/tests/`, skill-internal scripts, `rules/`, `plugins/harness/tooling/pnpm/plugins/`, and `plugins/harness/tooling/pnpm/rules/`.
-Use [Source Changes](repository-conventions.md#source-changes) for shared source rules, including function-body spacing.
+Use [Source Changes](repository-conventions.md#source-changes) for shared source and control-flow rules.
 
 ## Runtime And Tooling
 
@@ -49,11 +49,9 @@ Use `const` for values that do not need reassignment.
 Prefer immutable data structures when the contract does not require mutation.
 Use `readonly` for properties and arrays that must not change.
 Put braces around every `if` and `else` branch, including guard returns and one-line branches.
-When a guard only exits before trailing work, invert its condition and enclose that work when behavior stays identical.
 Use `if`/`else` or `switch` for mutually exclusive branches when it improves clarity.
 Use a plain `if`/`else if`/`else` chain for repeated guards when the lint contract permits it.
 Active lint rules and formatter output take precedence over control-flow preferences.
-Keep validation, loop-exit, cleanup, and other genuine early exits.
 Prefer recursion only when the actual call bound is stack-safe and the recursive form is clearer than an iterative form.
 Do not replace an unbounded or unknown-depth loop with recursion.
 

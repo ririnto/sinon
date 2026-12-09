@@ -12,7 +12,9 @@ metadata:
     GPT-6 instruction design:
       url: https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra.md
     Agent Skills specification:
-      url: https://agentskills.io/specification
+      url: https://agentskills.io/specification.md
+    Agent Skills authoring practices:
+      url: https://agentskills.io/skill-creation/best-practices.md
     Codex skills:
       url: https://learn.chatgpt.com/docs/build-skills.md
     Codex project instructions:

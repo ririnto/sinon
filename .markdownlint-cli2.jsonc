@@ -7,13 +7,9 @@
     "docs/body-title": true,
     "docs/no-box-drawing": true,
     "docs/no-em-dash": true,
-    "docs/no-relative-skill-links": {
-      "paths": ["plugins/harness/"]
-    },
+    "docs/no-relative-skill-links": false,
     "docs/plugin-instruction-links": true,
-    "docs/prose-format": {
-      "paths": ["docs", "plugins/harness/docs"]
-    },
+    "docs/prose-format": false,
     "docs/table-separators": true,
     "line-length": false,
     "no-duplicate-heading": {
@@ -34,10 +30,30 @@
     "rules/no-em-dash.ts",
     "rules/no-relative-skill-links.ts",
     "rules/plugin-instruction-links.ts",
-    "rules/prose-format.ts",
+    "plugins/harness/tooling/pnpm/rules/prose-format.ts",
     "rules/skill-frontmatter.ts",
     "rules/table-separators.ts"
   ],
   "gitignore": true,
-  "globs": ["**/*.md"]
+  "globs": ["**/*.md"],
+  "overrides": [
+    {
+      "combine": "merge",
+      "config": {
+        "docs/no-relative-skill-links": true,
+        "docs/prose-format": true
+      },
+      "filter": ["plugins/harness/docs/**/*.md"]
+    },
+    {
+      "combine": "merge",
+      "config": { "docs/no-relative-skill-links": true },
+      "filter": ["plugins/harness/**/*.md"]
+    },
+    {
+      "combine": "merge",
+      "config": { "docs/prose-format": true },
+      "filter": ["docs/**/*.md"]
+    }
+  ]
 }
