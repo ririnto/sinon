@@ -21,14 +21,17 @@ const runCheck = async (
   const script = path.join(fixture, ".github/scripts/check-plugin-versions.ts");
   await mkdir(path.dirname(script), { recursive: true });
   await cp(path.join(import.meta.dirname, "check-plugin-versions.ts"), script);
-  const writeFiles = async (files: Readonly<Record<string, unknown>>) =>
-    Promise.all(
+  const writeFiles = async (
+    files: Readonly<Record<string, unknown>>
+  ): Promise<void> => {
+    await Promise.all(
       Object.entries(files).map(async ([file, contents]) => {
         const target = path.join(fixture, file);
         await mkdir(path.dirname(target), { recursive: true });
         await writeFile(target, JSON.stringify(contents));
       })
     );
+  };
   const args = [script];
   if (previous !== undefined) {
     await writeFiles(previous);
