@@ -1,7 +1,14 @@
 import path from "node:path";
 
 import type { Rule } from "markdownlint";
-import { isAlias, isMap, LineCounter, parseDocument, visit } from "yaml";
+import {
+  isAlias,
+  isMap,
+  isScalar,
+  LineCounter,
+  parseDocument,
+  visit
+} from "yaml";
 
 /**
  * Check the YAML mapping used to load packaged skills without rewriting metadata.
@@ -43,6 +50,40 @@ export default {
         });
       }
     } else if (isMap(document.contents)) {
+      const field = (key: string): unknown => {
+        const node = document.get(key, true);
+        const value = isAlias(node) ? node.resolve(document) : node;
+        return isScalar(value) ? value.value : undefined;
+      };
+      const identifier = field("name");
+      const normalized =
+        typeof identifier === "string" ? identifier.normalize("NFKC") : "";
+      if (
+        normalized !==
+          path.basename(path.dirname(relative)).normalize("NFKC") ||
+        normalized !== normalized.toLowerCase() ||
+        !/^.{1,64}$/su.test(normalized) ||
+        !/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(normalized)
+      ) {
+        onError({
+          detail: "Expected a valid skill name matching its directory.",
+          frontMatter: true,
+          lineNumber: 1
+        });
+      }
+      const description = field("description");
+      if (
+        typeof description !== "string" ||
+        description.trim() === "" ||
+        !/^.{1,1024}$/su.test(description)
+      ) {
+        onError({
+          detail:
+            "Expected a nonempty skill description of at most 1024 characters.",
+          frontMatter: true,
+          lineNumber: 1
+        });
+      }
       const anchors = new Set<string>();
       visit(document, {
         Node: (_key, node) => {
