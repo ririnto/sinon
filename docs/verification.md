@@ -45,7 +45,7 @@ For a single Markdown file, pass `--no-globs` to suppress the configured reposit
 | Prometheus rule examples | `pnpm check:network:promtool-fixtures` | The verified official executable checks the limits and runs their expected alert cases. |
 | TypeScript source | `pnpm check:typescript` | The repository compiler configuration passes with emission disabled. |
 | Source lint, formatting, and React effect policy | `pnpm check:ultracite` | Root source and Harness tooling pass their configured lint and formatting checks, including the React effect policy. |
-| Independent workspace and Storybook consumers | `pnpm check:network:consumers` | Installed consumers reject invalid TypeScript and clean up after both successful and failed Storybook builds. |
+| Independent workspace and Storybook consumers | `pnpm check:network:consumers` | Every materialized sample installs from its frozen lockfile, and both renderers exercise type diagnostics and disposable Storybook builds. |
 | Markdown and skill prose | `pnpm check:markdownlint-cli2` | Markdown files satisfy the configured prose and structure rules. |
 
 The root [package scripts](../package.json) own command composition.
@@ -89,6 +89,7 @@ HARNESS_GO_DOCS_TEST=1 pnpm exec vitest run plugins/harness/tests/go-doc-generat
 The first fixture installs its temporary Node and dependencies and needs Cargo and uv.
 The JVM fixture is verified with JDK 21 and needs Gradle, Maven, and dependency access.
 The Go fixture needs Go and dependency access for the pinned tools.
+The [native consumer workflow](../.github/workflows/native-consumers.yaml) runs the documentation, Go workspace and shell fixtures on GitHub for relevant pull requests or manual dispatch.
 These fixtures generate documentation and exercise diagnostic failures.
 The default Go test run skips the external-tool checks.
 
