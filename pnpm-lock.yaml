@@ -184,8 +184,8 @@ settings:
 catalogs:
   default:
     '@google/design.md':
-      specifier: ^0.4.0
-      version: 0.4.0
+      specifier: file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz
+      version: file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz
     '@oxlint/plugins':
       specifier: ^1.97.0
       version: 1.97.0
@@ -259,7 +259,7 @@ importers:
     devDependencies:
       '@google/design.md':
         specifier: 'catalog:'
-        version: 0.4.0
+        version: file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz
       '@oxlint/plugins':
         specifier: 'catalog:'
         version: 1.97.0
@@ -623,8 +623,9 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@google/design.md@0.4.0':
-    resolution: {integrity: sha512-7aNIv6hslxIZ9igXq1abbVu+ue/ft/oFMUrAuhzpVFijGr9v+l0CkkCBQsHozucNiZHIBS43XC6l8gYDZRys9Q==}
+  '@google/design.md@file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz':
+    resolution: {integrity: sha512-FElUk4NQw+tFKaUbQmKVmCglvoCnIzipI7XrlTumqIomd1CpZ6C/ZwS8bbjFT2qF7jBh7VN6tnERKpVgN6B37A==, tarball: file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz}
+    version: 0.5.0-sinon.1
     engines: {node: '>=18.0.0'}
     hasBin: true
 
@@ -2552,9 +2553,6 @@ packages:
     peerDependencies:
       zod: ^3.25.0 || ^4.0.0
 
-  zod@3.25.76:
-    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
-
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
@@ -2796,7 +2794,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@google/design.md@0.4.0':
+  '@google/design.md@file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz':
     dependencies:
       citty: 0.1.6
       remark-frontmatter: 5.0.0
@@ -2806,7 +2804,7 @@ snapshots:
       unified: 11.0.5
       unist-util-visit: 5.2.0
       yaml: 2.9.1
-      zod: 3.25.76
+      zod: 4.6.7
     transitivePeerDependencies:
       - supports-color
 
@@ -4664,8 +4662,6 @@ snapshots:
   zod-validation-error@4.0.2(zod@4.6.7):
     dependencies:
       zod: 4.6.7
-
-  zod@3.25.76: {}
 
   zod@4.6.7: {}
 

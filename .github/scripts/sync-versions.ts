@@ -70,7 +70,13 @@ const snapshots = await Promise.all(
       if (typeof version !== "string") {
         throw new TypeError(`Missing root catalog version for ${name}`);
       }
-      snapshot.set(name, version);
+      snapshot.set(
+        name,
+        version.replace(
+          /^file:plugins\/harness\/tooling\/frontend\/vendor\//u,
+          "file:vendor/"
+        )
+      );
     }
     return { file, original, target, updated: String(document) };
   })

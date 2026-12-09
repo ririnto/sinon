@@ -17,6 +17,7 @@
     "check:local": "run-p --node-run --print-name check:markdownlint-cli2 check:versions check:plugin-versions check:yaml-sequences check:sensitive-content check:rule-copies check:formal-layout",
     "check:markdownlint-cli2": "markdownlint-cli2",
     "check:network": "run-s --node-run --print-name check:network:*",
+    "check:network:audit": "pnpm audit",
     "check:network:consumers": "run-p --continue-on-error --node-run --print-name check:consumers:*",
     "check:network:promtool-fixtures": "pnpm --dir plugins/observability-assets promtool",
     "check:plugin-versions": "node .github/scripts/check-plugin-versions.ts",
