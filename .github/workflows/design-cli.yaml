@@ -1,0 +1,59 @@
+name: Build design CLI from upstream source
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/design-cli.yaml
+      - plugins/harness/tooling/frontend/vendor/*.tgz
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: google-labs-code/design.md
+          ref: main
+          fetch-depth: 0
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: package.json
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.3.9
+      - name: Select upstream's merged version bump
+        working-directory: upstream
+        run: |
+          release=$(git log --first-parent -1 --format=%H -G '"version": "0\.5\.0"' -- packages/cli/package.json)
+          test -n "$release"
+          git checkout --detach "$release"
+          node -e 'if (require("./packages/cli/package.json").version !== "0.5.0") process.exit(1)'
+          bun install --frozen-lockfile --ignore-scripts
+      - name: Pack a private build with external runtime dependencies
+        working-directory: upstream/packages/cli
+        run: |
+          bun build src/index.ts src/linter/index.ts --outdir dist --target node --packages external
+          bun run tsc --project tsconfig.build.json --emitDeclarationOnly --skipLibCheck
+          cp src/linter/spec-config.yaml ../../docs/spec.md dist/linter/
+          cp src/linter/spec-config.yaml ../../docs/spec.md dist/
+          cp ../../LICENSE ../../README.md .
+          npm pkg set version=0.5.0-sinon.1 --workspaces=false
+          npm pkg set private=true --json --workspaces=false
+          npm pkg delete publishConfig --workspaces=false
+          printf '\nPrivate Sinon build from upstream 0.5.0 source. Runtime dependencies are external. Not an official npm release.\n' >> README.md
+          npm pack --ignore-scripts --workspaces=false --pack-destination "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: design-cli
+          path: ${{ runner.temp }}/google-design.md-0.5.0-sinon.1.tgz
+          if-no-files-found: error
