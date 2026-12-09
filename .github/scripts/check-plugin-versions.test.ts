@@ -35,7 +35,12 @@ const runCheck = async (
     );
   };
   const args = [script];
-  const env = { ...fixtureEnvironment(), PLUGIN_RELEASE_BASE: "" };
+  const env = {
+    ...fixtureEnvironment(),
+    GIT_CONFIG_GLOBAL: path.join(fixture, "fixture.gitconfig"),
+    GIT_CONFIG_NOSYSTEM: "1",
+    PLUGIN_RELEASE_BASE: ""
+  };
   if (previous !== undefined) {
     await writeFiles(previous);
     const git = (...command: string[]) =>
