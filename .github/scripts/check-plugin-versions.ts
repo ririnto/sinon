@@ -1,4 +1,4 @@
-import { globSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -80,5 +80,56 @@ for (const [directory, versions] of versionsByPlugin) {
         .join(", ")}\n`
     );
     process.exitCode = 1;
+  }
+}
+
+const localEntries = new Map<string, Set<string>>();
+for (const file of [claudeCatalog, ".agents/plugins/marketplace.json"]) {
+  const catalog = readObject(file);
+  if (!Array.isArray(catalog.plugins)) {
+    throw new TypeError(`${file} must contain a plugins array`);
+  }
+  const plugins: readonly unknown[] = catalog.plugins;
+  for (const [index, plugin] of plugins.entries()) {
+    if (!isRecord(plugin)) {
+      continue;
+    }
+    const { name, source } = plugin;
+    if (typeof name !== "string") {
+      continue;
+    }
+    const localPath =
+      typeof source === "string" && source.startsWith("./")
+        ? source
+        : isRecord(source) &&
+            source.source === "local" &&
+            typeof source.path === "string"
+          ? source.path
+          : undefined;
+    if (localPath === undefined) {
+      continue;
+    }
+    if (!existsSync(path.resolve(root, localPath))) {
+      process.stderr.write(
+        `${file} plugins[${index}]: missing local path ${localPath}\n`
+      );
+      process.exitCode = 1;
+    }
+    const catalogs = localEntries.get(name) ?? new Set<string>();
+    catalogs.add(file);
+    localEntries.set(name, catalogs);
+  }
+}
+for (const directory of globSync("plugins/*", { cwd: root }).toSorted()) {
+  if (!existsSync(path.join(root, directory, ".codex-plugin/plugin.json"))) {
+    continue;
+  }
+  const name = path.basename(directory);
+  const catalogs = localEntries.get(name);
+  for (const file of [claudeCatalog, ".agents/plugins/marketplace.json"]) {
+    if (!catalogs?.has(file)) {
+      process.stderr.write(`${file}: local plugin ${name} is missing\n`);
+      process.exitCode = 1;
+    }
   }
 }

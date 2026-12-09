@@ -9,11 +9,10 @@ import { isAlias, isMap, LineCounter, parseDocument, visit } from "yaml";
 export default {
   description: "Packaged skills must start with a valid YAML mapping",
   function: ({ name, frontMatterLines }, onError) => {
+    const relative = path.relative(process.cwd(), name);
     if (
-      !path.matchesGlob(
-        path.relative(process.cwd(), name),
-        "plugins/*/skills/*/SKILL.md"
-      )
+      !path.matchesGlob(relative, "plugins/*/skills/*/SKILL.md") &&
+      !path.matchesGlob(relative, ".claude/skills/*/SKILL.md")
     ) {
       return;
     }

@@ -4,6 +4,8 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "../..");
 const canonical = path.join(root, "rules");
 const profile = path.join(root, "plugins/harness/tooling/pnpm/rules");
+// table-separators is excluded because rules/table-separators.ts re-exports the
+// profile implementation, so there is no duplicate copy to compare.
 const shared = [
   "markdown-prose.ts",
   "no-box-drawing.LICENSE",

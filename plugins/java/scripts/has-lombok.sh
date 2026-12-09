@@ -3,6 +3,8 @@
 set -e
 
 # Minimum Lombok version accepted for Java 25-compatible project-resolved jars.
+# Bump it when adopting a newer Lombok for the supported Java line, and verify the
+# resolved jar still loads in the Java launcher tests.
 COMPATIBLE_VERSION="1.18.40"
 mode="uses-lombok"
 

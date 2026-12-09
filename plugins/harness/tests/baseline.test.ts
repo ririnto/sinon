@@ -649,3 +649,18 @@ describe("Maven and Go hook entrypoints", () => {
     }
   );
 });
+
+test("a non-ASCII target directory falls back to a valid package name", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "sinon-package-name-"));
+  onTestFinished(async () => {
+    await rm(directory, { force: true, recursive: true });
+  });
+  const target = path.join(directory, "\uD504\uB85C\uC81D\uD2B8");
+  await mkdir(target);
+  const result = await configureBaseline(target, "node", "eligible");
+  expect(result.status).toBe("configured");
+  const manifest: unknown = JSON.parse(
+    await readFile(path.join(target, "package.json"), "utf-8")
+  );
+  expect(manifest).toMatchObject({ name: "project" });
+});

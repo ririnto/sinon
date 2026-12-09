@@ -19,15 +19,18 @@ Pass a test path to `pnpm check:test:unit`, for example `pnpm check:test:unit ru
 
 ## Where to work
 
-- [`plugins/`](plugins/AGENTS.md) contains independently installable packages; keep a change and its consumer tests within the owning package.
+- [`plugins/`](plugins/AGENTS.md) contains independently installable packages.
+  Keep a change and its consumer tests within the owning package.
 - [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) and [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json) are separate host catalogs.
-- [`rules/`](rules/) contains repository lint rules; [`.github/scripts/`](.github/scripts/) contains repository checks.
+- [`rules/`](rules/) contains repository lint rules.
+  [`.github/scripts/`](.github/scripts/) contains repository checks.
 
 ## Conventions
 
 Place Markdownlint extensions and their standalone tests in `rules/`, and Oxlint JavaScript plugins in the `plugins/` directory of the owning configuration.
 Keep one rule per locally maintained lint module and put shared parsing helpers in separate modules.
-Keep root tooling with its caller instead of adding a root `scripts/`; follow the [Agent Skills layout](https://agentskills.io/llms.txt) for repository skills under `.claude/skills/`.
+Keep root tooling with its caller instead of adding a root `scripts/`.
+Follow the [Agent Skills layout](https://agentskills.io/llms.txt) for repository skills under `.claude/skills/`.
 Name read-only validation scripts `check:<scope>` and source-writing counterparts `fix:<scope>`.
 
 - **Source and documentation:** Read [repository conventions](docs/agent-references/repository-conventions.md) and, for TypeScript, [TypeScript conventions](docs/agent-references/typescript.md).

@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -46,8 +45,12 @@ const results = await Promise.allSettled(
         ],
         { cwd: cwd === "" ? undefined : cwd, stdio: "inherit" }
       );
-      const outcome: unknown[] = await once(child, "close");
-      const [status] = outcome;
+      const [status] = await new Promise<readonly [number | null]>(
+        (resolve, reject) => {
+          child.once("error", reject);
+          child.once("close", (code) => resolve([code]));
+        }
+      );
       return typeof status === "number" ? status : 1;
     } finally {
       rmSync(metadata, { force: true, recursive: true });

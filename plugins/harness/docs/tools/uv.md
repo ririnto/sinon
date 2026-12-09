@@ -98,6 +98,7 @@ Its 120-column line length matches the Python EditorConfig section.
 Use the [project baseline](baseline.md) for the root pnpm manifest, catalog, Markdownlint configuration and real Husky hooks.
 The hooks in `tooling/uv/.husky/` run the shared check before Ruff lint and format checks on both commit and push.
 Retain the target's own Python test owner when composing an additional push gate.
+The uv profile ships no test lane because the sample workspace declares no test suite.
 
 Run inside the project root after `uv sync`:
 

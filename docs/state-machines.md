@@ -19,7 +19,7 @@ The linked tests cover selected behavior, not every possible filesystem race, pr
 - The [Java wrapper](../plugins/java/scripts/jdtls-wrapper.sh) optionally selects an override or project Lombok jar, adjusts Java options when a usable jar is selected, and launches JDTLS.
   The [Lombok detector](../plugins/java/scripts/has-lombok.sh) resolves project candidates, and the [script tests](../plugins/java/tests/scripts.test.ts) cover selection and launch behavior.
 
-## One-shot flows and selectors
+## One-shot flows
 
 - The [version snapshot command](../.github/scripts/sync-versions.ts) computes snapshots from root configuration, reports differences in check mode, or writes changed files in write mode.
   Concurrent writes are not a transaction, so a write failure can leave partial updates.

@@ -7,7 +7,7 @@ lombok_override_jar="${JAVA_ASSISTANT_LOMBOK_JAR:-}"
 lombok_support_enabled="${JAVA_ASSISTANT_LOMBOK_ENABLED:-true}"
 lombok_project_jar_enabled="${JAVA_ASSISTANT_LOMBOK_PROJECT_JAR_ENABLED:-false}"
 
-# Check whether a path contains no whitespace or unsafe characters.
+# Check whether a path contains whitespace.
 #
 # @param path Filesystem path to validate.
 # @return 0 if safe, 1 if whitespace or unsafe characters found.

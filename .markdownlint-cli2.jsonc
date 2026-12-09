@@ -54,6 +54,11 @@
       "combine": "merge",
       "config": { "docs/prose-format": true },
       "filter": ["docs/**/*.md"]
+    },
+    {
+      "combine": "merge",
+      "config": { "docs/prose-format": true },
+      "filter": ["README.md", "AGENTS.md", "CONTRIBUTING.md"]
     }
   ]
 }
