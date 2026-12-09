@@ -1,3 +1,6 @@
+overrides:
+  micromark-extension-math>katex: ^0.19.1
+
 catalog:
   husky: ^9.1.7
   markdownlint: ^0.42.2

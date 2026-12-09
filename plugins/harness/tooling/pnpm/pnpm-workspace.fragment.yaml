@@ -1,3 +1,6 @@
+overrides:
+  micromark-extension-math>katex: ^0.19.1
+
 catalog:
   "@oxlint/plugins": ^1.97.0
   "@google/design.md": ^0.4.0

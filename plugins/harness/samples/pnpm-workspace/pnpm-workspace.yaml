@@ -4,6 +4,9 @@ packages:
 allowBuilds:
   esbuild: true
 
+overrides:
+  micromark-extension-math>katex: ^0.19.1
+
 catalog:
   "@oxlint/plugins": ^1.97.0
   "@tsconfig/node24": ^24.0.6

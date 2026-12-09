@@ -7,6 +7,10 @@ allowBuilds:
   esbuild: true
   pnpm: true
 
+overrides:
+  # micromark requires ^0.16.0, which excludes the fix for GHSA-238p-pmpm-9mq7.
+  micromark-extension-math>katex: ^0.19.1
+
 catalog:
   "@oxlint/plugins": ^1.97.0
   "@radix-ui/colors": ^3.0.0
