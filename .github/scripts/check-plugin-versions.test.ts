@@ -173,3 +173,16 @@ test("requires shared local names to resolve to the same package", async () => {
     "identifies both plugins/other and plugins/example"
   );
 });
+
+test("rejects a malformed catalog-only Claude source", async () => {
+  const result = await runCheck({
+    [claudeCatalog]: {
+      plugins: [{ ...release, source: "plugins/example" }],
+      version: release.version
+    },
+    [codexCatalog]: { plugins: [] },
+    "plugins/example/settings.json": {}
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("expected a relative local plugin path");
+});

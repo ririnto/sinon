@@ -100,7 +100,7 @@ for (const [file, host] of [
       listedNames.add(name);
     }
     if (
-      (typeof source === "string" && source.startsWith("./")) ||
+      typeof source === "string" ||
       (isRecord(source) && source.source === "local")
     ) {
       const location = `${file} plugins[${index}]`;
@@ -108,7 +108,9 @@ for (const [file, host] of [
       if (
         typeof localPath !== "string" ||
         !localPath.startsWith("./") ||
-        localPath.split("/").includes("..")
+        localPath.split("/").includes("..") ||
+        localPath.startsWith("././") ||
+        localPath.startsWith(".//")
       ) {
         report(`${location}: expected a relative local plugin path`);
       } else {
