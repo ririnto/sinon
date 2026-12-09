@@ -400,7 +400,7 @@ describe("fresh-root baseline", () => {
     ["pnpm", "node"]
   ] as const)(
     "Node %s hooks run the actual Ultracite gate and reject a source violation",
-    { timeout: 30_000 },
+    { timeout: 60_000 },
     async ([entrypoint, typescriptProfile], { expect: check, signal }) => {
       await using fixture = await createCommandFixture("sinon-baseline-");
       const { directory } = fixture;

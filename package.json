@@ -35,7 +35,7 @@
     "fix:ultracite": "ultracite fix",
     "pre-commit": "node --import tsx .github/scripts/pre-commit-scope.ts",
     "prepack": "node .github/scripts/sync-sensitive-content.ts",
-    "pre-push": "run-p --node-run --print-name check:formal-layout check:markdownlint-cli2 check:plugin-versions check:promtool check:shfmt check:sensitive-content check:statecharts check:test check:typescript check:ultracite check:versions check:yaml-sequences",
+    "pre-push": "run-s --node-run --print-name check:formal-layout check:markdownlint-cli2 check:plugin-versions check:promtool check:shfmt check:sensitive-content check:statecharts check:test check:typescript check:ultracite check:versions check:yaml-sequences",
     "prepare": "husky",
     "rules:sync": "node .github/scripts/sync-sensitive-content.ts --write",
     "statecharts:render": "pnpm --filter @sinon/formal-verification render:statechart",
@@ -63,5 +63,5 @@
   "engines": {
     "node": "^24.22.3"
   },
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.28.0"
 }

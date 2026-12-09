@@ -14,6 +14,8 @@ export default defineConfig({
       "{.github/scripts,rules}/**/*.test.ts",
       "plugins/*/tests/**/*.test.ts",
       "plugins/harness/tooling/pnpm/**/*.test.ts"
-    ]
+    ],
+    maxConcurrency: 2,
+    maxWorkers: 3
   }
 });

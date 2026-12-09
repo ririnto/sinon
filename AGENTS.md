@@ -26,6 +26,7 @@ Pass a test path to `pnpm check:test:unit`, for example `pnpm check:test:unit ru
 ## Conventions
 
 Place Markdownlint extensions and their standalone tests in `rules/`, and Oxlint JavaScript plugins in the `plugins/` directory of the owning configuration.
+Keep one rule per locally maintained lint module and put shared parsing helpers in separate modules.
 Keep root tooling with its caller instead of adding a root `scripts/`; follow the [Agent Skills layout](https://agentskills.io/llms.txt) for repository skills under `.claude/skills/`.
 Name read-only validation scripts `check:<scope>` and source-writing counterparts `fix:<scope>`.
 

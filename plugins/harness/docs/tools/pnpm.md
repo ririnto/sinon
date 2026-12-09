@@ -328,7 +328,7 @@ The custom call diagnostic covers a separate requirement from the upstream check
 The shared check and fix commands each run once, without additional formatter-writing passes.
 Sinon runs `ultracite check` once from the repository root across scripts, tests, and Harness tooling.
 The standalone workspace sample and Storybook fixtures use their own installed consumer dependencies through `check:network:consumers`, rather than the publishing repository's Node-only types.
-Oxlint discovers the nested Harness configuration and applies its additional rules within that directory.
+Oxlint applies type checking from the project root only, so the nested Harness configuration inherits that mode while adding its rules.
 Both configurations register the same React effect module from the Harness profile.
 The root `.eslintignore` keeps independently checked consumer configurations out of root discovery.
 Each consumer runs the same bare command from its own directory.
@@ -338,7 +338,7 @@ Verify both positive and negative target fixtures before claiming consumer adopt
 
 Install the profile's compatible `oxlint-tsgolint` development dependency alongside Ultracite.
 Run the profile check against the target TypeScript configuration to verify that it reports unhandled promises.
-The regression fixture invokes only Ultracite, proves the diagnostic disappears when type awareness is off, and proves normal fixes preserve `void` expressions.
+The regression fixture invokes the installed Ultracite and checks that normal fixes preserve `void` expressions.
 The rule diagnoses unhandled promises rather than every use of `void`.
 It accepts explicit rejection handling, awaited calls, and returned promises.
 It provides suggestions upstream, but normal Ultracite fixes do not rewrite `void` into `await`.
@@ -355,7 +355,7 @@ Install the selected base as a target-owned development dependency and add its v
 Keep the Node runtime version independent of the TypeScript base package's version.
 A fresh root can use the configurator's `--typescript-profile` option; JavaScript-only roots omit the framework selection but still receive a non-emitting compiler configuration for type-aware linting.
 The configurator applies the strictness fragment while omitting options already supplied by the base.
-A fresh Node TypeScript profile writes JavaScript to `dist/` and rewrites relative TypeScript import extensions for the emitted modules.
+When a profile emits JavaScript, TypeScript rewrites relative TypeScript import extensions so the emitted modules still resolve.
 React Native uses bundler module resolution for Metro and omits `verbatimModuleSyntax`, which conflicts with the base's CommonJS module setting.
 Next source includes and the Vite build-info path are target-relative.
 The Vue profile selects TypeScript 6 through a named catalog for compatibility with Vue language tooling.

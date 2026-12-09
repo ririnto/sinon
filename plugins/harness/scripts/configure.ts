@@ -248,6 +248,7 @@ const addTypeScriptProfile = async (
         "tsconfig.json",
         compilerConfiguration({
           compilerOptions: {
+            allowImportingTsExtensions: true,
             allowJs: true,
             noEmit: true,
             module: "NodeNext",
@@ -274,7 +275,6 @@ const addTypeScriptProfile = async (
   const compilerOptions = { ...fragment.compilerOptions };
   if (typescriptProfile === "node") {
     compilerOptions.outDir = "./dist";
-    compilerOptions.rewriteRelativeImportExtensions = true;
   }
   if (typescriptProfile === "react-native") {
     delete compilerOptions.verbatimModuleSyntax;

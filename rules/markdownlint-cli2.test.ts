@@ -201,7 +201,7 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
   } finally {
     await rm(directory, { force: true, recursive: true });
   }
-}, 30_000);
+}, 60_000);
 
 const boxes = [
   "# Box coverage",

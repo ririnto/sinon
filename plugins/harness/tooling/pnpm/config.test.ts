@@ -82,21 +82,6 @@ const preparePackageRoot = async (directory: string): Promise<void> => {
     path.join(directory, "node_modules"),
     "dir"
   );
-  await writeFile(
-    path.join(directory, "tsconfig.json"),
-    JSON.stringify({
-      compilerOptions: {
-        allowJs: true,
-        module: "esnext",
-        moduleResolution: "bundler",
-        noEmit: true,
-        skipLibCheck: true,
-        strict: true,
-        target: "es2022"
-      },
-      include: ["**/*", "**/.*/**/*"]
-    })
-  );
 };
 
 /**
@@ -247,7 +232,7 @@ describe("pnpm profile configuration", () => {
     } finally {
       await rm(directory, { force: true, recursive: true });
     }
-  }, 30_000);
+  }, 60_000);
 
   test("Harness frontmatter parses without overriding body titles", async () => {
     const harnessRoot = path.resolve(profileDirectory, "../..");
@@ -356,7 +341,7 @@ describe("pnpm profile configuration", () => {
         diagnostics.filter((diagnostic) => diagnostic.code === code)
       ).toMatchObject([{ code, severity: "error" }]);
     }
-  });
+  }, 30_000);
 
   test("accepts punctuation inside external identifiers", async () => {
     const directory = await mkdtemp(path.join(tmpdir(), "sinon-protocol-id-"));

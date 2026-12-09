@@ -45,7 +45,7 @@ For a single Markdown file, pass `--no-globs` to suppress the configured reposit
 | Prometheus rule examples | `pnpm check:network:promtool-fixtures` | The verified official executable checks the limits and runs their expected alert cases. |
 | TypeScript source | `pnpm check:typescript` | The repository compiler configuration passes with emission disabled. |
 | Source lint, formatting, and React effect policy | `pnpm check:ultracite` | Root source and Harness tooling pass their configured lint and formatting checks, including the React effect policy. |
-| Independent workspace and Storybook consumers | `pnpm check:network:consumers` | Installed consumers diagnose an unhandled promise, build HTML and React stories, and reject an invalid story without leaving build output. |
+| Independent workspace and Storybook consumers | `pnpm check:network:consumers` | Installed consumers reject invalid TypeScript and clean up after both successful and failed Storybook builds. |
 | Markdown and skill prose | `pnpm check:markdownlint-cli2` | Markdown files satisfy the configured prose and structure rules. |
 
 The root [package scripts](../package.json) own command composition.

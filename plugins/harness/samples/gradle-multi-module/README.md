@@ -12,7 +12,7 @@ The application modules and Kotlin ruleset target Java 25.
 Run `./gradlew :check :buildSrc:check` to build, test, and lint the modules.
 Run `./gradlew :app:run --args=Ada` to run the application.
 
-Use Node 24.22.3 and pnpm 12.21.0 to install the optional Markdown checks and Git hooks:
+Use the Node.js range and pnpm pin in `package.json` to install the optional Markdown checks and Git hooks:
 
 ```sh
 pnpm install

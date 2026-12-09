@@ -92,7 +92,16 @@ const checkRenderer = async (renderer: "html" | "react"): Promise<void> => {
     );
   }
   const boundary = path.join("src", "type-aware-boundary.ts");
-  await writeFile(path.join(directory, boundary), "void Promise.resolve();\n");
+  await writeFile(
+    path.join(directory, boundary),
+    [
+      'const count: number = "wrong";',
+      'const decoded: { count: number } = JSON.parse("{}");',
+      "JSON.stringify([count, decoded]);",
+      "void Promise.resolve();",
+      ""
+    ].join("\n")
+  );
   const { status, diagnostics } = readUltraciteResult(
     spawnSync("pnpm", [
       "--dir",
@@ -102,17 +111,25 @@ const checkRenderer = async (renderer: "html" | "react"): Promise<void> => {
       "json"
     ])
   );
+  const expected = [
+    ["typescript(TS2322)", "error"],
+    ["typescript(no-floating-promises)", "error"],
+    ["typescript(no-unsafe-assignment)", "error"]
+  ];
   if (
     status !== 1 ||
-    !diagnostics.some(
-      ({ code, filename }) =>
-        code === "typescript(no-floating-promises)" &&
-        filename !== undefined &&
-        path.normalize(filename) === boundary
+    !expected.every(([rule, level]) =>
+      diagnostics.some(
+        ({ code, filename, severity }) =>
+          code === rule &&
+          severity === level &&
+          filename !== undefined &&
+          path.normalize(filename) === boundary
+      )
     )
   ) {
     throw new Error(
-      `Missing no-floating-promises diagnostic for ${boundary}: ${JSON.stringify(diagnostics)}`
+      `Missing expected type diagnostics for ${boundary}: ${JSON.stringify(diagnostics)}`
     );
   }
   if (renderer === "html") {
