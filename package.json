@@ -55,6 +55,8 @@
     "husky": "catalog:",
     "markdownlint": "catalog:",
     "markdownlint-cli2": "catalog:",
+    "micromark-util-decode-string": "catalog:",
+    "micromark-util-sanitize-uri": "catalog:",
     "npm-run-all2": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

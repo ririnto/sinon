@@ -199,6 +199,73 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       "Expected an existing packaged path: ../../references/missing.md."
     );
     expect(unavailable.output).toContain("resolves outside its plugin");
+    const docs = path.join(otherDirectory, "docs");
+    await mkdir(docs, { recursive: true });
+    const packagedFiles = [
+      "guide(v2).md",
+      "a&b.md",
+      "e_f.md",
+      "c d.md",
+      "d\\e.md"
+    ];
+    await waitForFixtureTasks([
+      ...packagedFiles.map(async (file) => {
+        await writeFile(path.join(docs, file), "# Packaged destination\n");
+      }),
+      ...[...packagedFiles, "escape.md", "escape(v2).md"].map(async (file) => {
+        await writeFile(
+          path.join(directory, "plugins", file),
+          "# Outside destination\n"
+        );
+      })
+    ]);
+    const destinations = [
+      [String.raw`guide\(v2\).md`, String.raw`../../escape\(v2\).md`],
+      ["guide&#40;v2&#41;.md", "../&#46;&#46;/escape.md"],
+      ["guide&#x28;v2&#x29;.md", "../&#x2e;&#x2e;/escape.md"],
+      ["guide&lpar;v2&rpar;.md", "../&period;&period;/escape.md"],
+      ["a&amp;b.md", "../../a&amp;b.md"],
+      [String.raw`e\_f.md`, String.raw`../\.\./e\_f.md`],
+      ["<c d.md>", "<../../c d.md>"],
+      [String.raw`d\\e.md`, String.raw`../../d\\e.md`],
+      ["c%20d.md", "%2e%2e/%2e%2e/c%20d.md"],
+      ["guide(v2).md", "../../escape(v2).md"]
+    ] as const;
+    await waitForFixtureTasks(
+      ([0, 1] as const).map(async (side) => {
+        const file = path.join(docs, `destinations-${side}.md`);
+        await writeFile(
+          file,
+          [
+            "# Destination forms",
+            ...destinations.map((targets) => `[Guide](${targets[side]})`),
+            "[Guide][package]",
+            `[package]: ${side === 0 ? "guide&lpar;v2&rpar;.md" : "../&period;&period;/escape.md"}\n`
+          ].join("\n\n")
+        );
+        const relativeFile = path.relative(directory, file);
+        const result = runMarkdownlint(directory, relativeFile);
+        expect.soft(result.status, result.output).toBe(side);
+        if (side === 1) {
+          const diagnostics = result.output
+            .split("\n")
+            .filter((line) => line.startsWith(`${relativeFile}:`));
+          expect
+            .soft(diagnostics, result.output)
+            .toHaveLength(destinations.length + 1);
+          for (const diagnostic of diagnostics) {
+            expect
+              .soft(diagnostic, result.output)
+              .toContain("error docs/plugin-instruction-links");
+            expect
+              .soft(diagnostic, result.output)
+              .toContain(
+                "The linked path names a location outside its plugin:"
+              );
+          }
+        }
+      })
+    );
     const external = path.join(workspace, "external");
     await mkdir(path.join(external, "nested"), { recursive: true });
     await waitForFixtureTasks([

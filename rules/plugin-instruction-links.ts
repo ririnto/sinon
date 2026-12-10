@@ -2,6 +2,8 @@ import { realpathSync } from "node:fs";
 import path from "node:path";
 
 import type { Rule } from "markdownlint";
+import { decodeString } from "micromark-util-decode-string";
+import { normalizeUri } from "micromark-util-sanitize-uri";
 
 const escapes = (root: string, target: string): boolean => {
   const relative = path.relative(root, target);
@@ -14,6 +16,7 @@ const escapes = (root: string, target: string): boolean => {
 
 /**
  * Require both the spelled path and the resolved destination to stay inside the plugin.
+ * Use Micromark's destination semantics before applying filesystem rules.
  * Native resolution must see parent segments before they are collapsed across symlinks.
  */
 const instructionLinks: Rule = {
@@ -32,14 +35,14 @@ const instructionLinks: Rule = {
       const pending = [...(parsers.micromark?.tokens ?? [])];
       for (let token = pending.pop(); token; token = pending.pop()) {
         if (
-          token.type !== "resourceDestination" &&
-          token.type !== "definitionDestination"
+          token.type !== "resourceDestinationString" &&
+          token.type !== "definitionDestinationString"
         ) {
           for (const child of token.children) {
             pending.push(child);
           }
         } else {
-          const link = token.text.replaceAll(/^<|>$/gu, "");
+          const link = normalizeUri(decodeString(token.text));
           if (!/^(?:[a-z][a-z\d+.-]*:|\/|#)/iu.test(link)) {
             const [target] = link.split(/[?#]/u, 1);
             if (target) {
