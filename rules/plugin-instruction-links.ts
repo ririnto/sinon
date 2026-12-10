@@ -13,7 +13,7 @@ const escapes = (root: string, target: string): boolean => {
 };
 
 /**
- * Check that relative Markdown links in packaged instructions resolve inside their plugin.
+ * Require both the spelled path and the resolved destination to stay inside the plugin.
  * Native resolution must see parent segments before they are collapsed across symlinks.
  */
 const instructionLinks: Rule = {
@@ -46,16 +46,19 @@ const instructionLinks: Rule = {
               let detail: string | undefined;
               try {
                 const decoded = decodeURIComponent(target);
-                const destination = realpathSync.native(
-                  path.isAbsolute(decoded)
-                    ? decoded
-                    : `${path.dirname(name)}${path.sep}${decoded}`
-                );
-                if (
-                  escapes(realpathSync.native(repository), destination) ||
-                  escapes(realpathSync.native(root), destination)
-                ) {
-                  detail = `The linked path resolves outside its plugin: ${target}.`;
+                const spelled = path.isAbsolute(decoded)
+                  ? decoded
+                  : `${path.dirname(name)}${path.sep}${decoded}`;
+                if (escapes(root, spelled)) {
+                  detail = `The linked path names a location outside its plugin: ${target}.`;
+                } else {
+                  const destination = realpathSync.native(spelled);
+                  if (
+                    escapes(realpathSync.native(repository), destination) ||
+                    escapes(realpathSync.native(root), destination)
+                  ) {
+                    detail = `The linked path resolves outside its plugin: ${target}.`;
+                  }
                 }
               } catch {
                 detail = `Expected an existing packaged path: ${target}.`;

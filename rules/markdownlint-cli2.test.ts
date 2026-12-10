@@ -195,7 +195,9 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
     await writeFile(skillFile, metadata + unavailableLinks);
     const unavailable = runMarkdownlint(directory, relativeSkill);
     expect(unavailable.status, unavailable.output).toBe(1);
-    expect(unavailable.output).toContain("Expected an existing packaged path");
+    expect(unavailable.output).toContain(
+      "Expected an existing packaged path: ../../references/missing.md."
+    );
     expect(unavailable.output).toContain("resolves outside its plugin");
     const external = path.join(workspace, "external");
     await mkdir(path.join(external, "nested"), { recursive: true });
@@ -207,26 +209,42 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
         "dir"
       ),
       symlink(references, path.join(workspace, "inward"), "dir"),
+      symlink(references, path.join(directory, "checkout-alias"), "dir"),
       symlink(skillDirectory, path.join(references, "internal"), "dir")
     ]);
     await waitForFixtureTasks(
       [
         {
+          detail: "The linked path resolves outside its plugin",
           name: "outward",
           status: 1,
           target: "../../references/outward/../guide%20one.md"
         },
         {
+          detail: "The linked path names a location outside its plugin",
           name: "inward",
-          status: 0,
+          status: 1,
           target: "../../../../../inward/guide%20one.md"
         },
         {
+          detail: "The linked path names a location outside its plugin",
+          name: "checkout-alias",
+          status: 1,
+          target: "../../../../checkout-alias/guide%20one.md"
+        },
+        {
+          detail: "The linked path names a location outside its plugin",
+          name: "outside",
+          status: 1,
+          target: "../../../../fixtures/plugins/vendor/skills/example/SKILL.md"
+        },
+        {
+          detail: null,
           name: "internal",
           status: 0,
           target: "../../references/internal/../example/SKILL.md"
         }
-      ].map(async ({ name, status, target }) => {
+      ].map(async ({ detail, name, status, target }) => {
         const file = path.join(skillDirectory, `${name}.md`);
         await writeFile(file, `# Symlinked target\n\n[Guide](${target})\n`);
         const result = runMarkdownlint(
@@ -234,10 +252,11 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
           path.relative(directory, file)
         );
         expect.soft(result.status, `${target}\n${result.output}`).toBe(status);
-        if (status === 1 && result.status === 1) {
-          expect(result.output).toContain(
-            `The linked path resolves outside its plugin: ${target}.`
-          );
+        if (detail !== null && result.status === 1) {
+          expect.soft(result.output).toContain(`${detail}: ${target}.`);
+          expect
+            .soft(result.output.match(/error docs\/plugin-instruction-links/gu))
+            .toHaveLength(1);
         }
       })
     );
