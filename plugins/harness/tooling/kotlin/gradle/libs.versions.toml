@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.5.0"
-ktlint = "14.2.0"
+ktlint = "15.0.0"
 ktlint-engine = "1.8.0"
 slf4j = "2.0.20"
 kotest = "6.2.7"
