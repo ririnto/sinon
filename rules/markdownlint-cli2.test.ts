@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import {
   cp,
   mkdtemp,
@@ -11,7 +12,10 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { micromark } from "micromark";
+import { decodeString } from "micromark-util-decode-string";
 import { expect, test } from "vitest";
 
 import { waitForFixtureTasks } from "../plugins/harness/tests/fixture-command.ts";
@@ -206,7 +210,8 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       "a&b.md",
       "e_f.md",
       "c d.md",
-      "d\\e.md"
+      "d\\e.md",
+      "diagram.png"
     ];
     await waitForFixtureTasks([
       ...packagedFiles.map(async (file) => {
@@ -231,39 +236,76 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       ["c%20d.md", "%2e%2e/%2e%2e/c%20d.md"],
       ["guide(v2).md", "../../escape(v2).md"]
     ] as const;
+    const documents = [
+      ...([0, 1] as const).map((side) => ({
+        extraReference: "",
+        source: [
+          ...destinations.map((targets) => `[Guide](${targets[side]})`),
+          "[Guide][package]",
+          `[package]: ${side === 0 ? "guide&lpar;v2&rpar;.md" : "../&period;&period;/escape.md"}`
+        ]
+      })),
+      {
+        extraReference: "\n[//]\n",
+        source: [
+          "![See [guide](draft.md)](diagram.png)",
+          "![Nested ![inner](missing.png)](diagram.png)",
+          "[![Real](missing-image.png)](guide.md)",
+          "[![See [guide](draft.md)](diagram.png)](guide.md)",
+          "[//]: unused.md",
+          "[Guide][used]",
+          "[used]: used.md",
+          "<https://example.com/guide.md>",
+          "![Real](missing-image.png)"
+        ]
+      }
+    ];
     await waitForFixtureTasks(
-      ([0, 1] as const).map(async (side) => {
-        const file = path.join(docs, `destinations-${side}.md`);
-        await writeFile(
-          file,
-          [
-            "# Destination forms",
-            ...destinations.map((targets) => `[Guide](${targets[side]})`),
-            "[Guide][package]",
-            `[package]: ${side === 0 ? "guide&lpar;v2&rpar;.md" : "../&period;&period;/escape.md"}\n`
-          ].join("\n\n")
-        );
-        const relativeFile = path.relative(directory, file);
-        const result = runMarkdownlint(directory, relativeFile);
-        expect.soft(result.status, result.output).toBe(side);
-        if (side === 1) {
-          const diagnostics = result.output
-            .split("\n")
-            .filter((line) => line.startsWith(`${relativeFile}:`));
-          expect
-            .soft(diagnostics, result.output)
-            .toHaveLength(destinations.length + 1);
-          for (const diagnostic of diagnostics) {
-            expect
-              .soft(diagnostic, result.output)
-              .toContain("error docs/plugin-instruction-links");
-            expect
-              .soft(diagnostic, result.output)
-              .toContain(
-                "The linked path names a location outside its plugin:"
+      documents.map(async ({ extraReference, source }, index) => {
+        const file = path.join(docs, `destinations-${index}.md`);
+        const markdown = `# Destination forms\n\n${source.join("\n\n")}\n`;
+        await writeFile(file, markdown);
+        const expected = [];
+        for (const match of micromark(markdown + extraReference).matchAll(
+          /<(?:a href|img src)="(?<destination>[^"]+)"/gu
+        )) {
+          const href = decodeString(match.groups?.destination ?? "");
+          if (
+            !URL.canParse(href) &&
+            !href.startsWith("/") &&
+            !href.startsWith("#")
+          ) {
+            const target = new URL(href, pathToFileURL(file));
+            if (
+              !fileURLToPath(target).startsWith(`${otherDirectory}${path.sep}`)
+            ) {
+              expected.push(
+                `The linked path names a location outside its plugin: ${href}.`
               );
+            } else if (!existsSync(target)) {
+              expected.push(`Expected an existing packaged path: ${href}.`);
+            }
           }
         }
+        const relativeFile = path.relative(directory, file);
+        const result = runMarkdownlint(directory, relativeFile);
+        const diagnostics = result.output
+          .split("\n")
+          .filter((line) => line.startsWith(`${relativeFile}:`))
+          .map((line) => line.split(" error ")[1]);
+        expect
+          .soft(result.status, result.output)
+          .toBe(expected.length > 0 ? 1 : 0);
+        expect
+          .soft(diagnostics.toSorted(), result.output)
+          .toEqual(
+            expected
+              .map(
+                (detail) =>
+                  `docs/plugin-instruction-links Packaged instruction links must resolve inside their plugin [${detail}]`
+              )
+              .toSorted()
+          );
       })
     );
     const external = path.join(workspace, "external");
@@ -309,7 +351,7 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
           detail: null,
           name: "internal",
           status: 0,
-          target: "../../references/internal/../example/SKILL.md"
+          target: "../../references/internal/SKILL.md"
         }
       ].map(async ({ detail, name, status, target }) => {
         const file = path.join(skillDirectory, `${name}.md`);
@@ -319,6 +361,9 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
           path.relative(directory, file)
         );
         expect.soft(result.status, `${target}\n${result.output}`).toBe(status);
+        if (status === 0) {
+          expect(existsSync(new URL(target, pathToFileURL(file)))).toBe(true);
+        }
         if (detail !== null && result.status === 1) {
           expect.soft(result.output).toContain(`${detail}: ${target}.`);
           expect

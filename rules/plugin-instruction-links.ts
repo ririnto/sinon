@@ -38,7 +38,9 @@ const instructionLinks: Rule = {
           token.type !== "resourceDestinationString" &&
           token.type !== "definitionDestinationString"
         ) {
-          for (const child of token.children) {
+          for (const child of token.type === "image"
+            ? token.children.filter(({ type }) => type !== "label")
+            : token.children) {
             pending.push(child);
           }
         } else {
