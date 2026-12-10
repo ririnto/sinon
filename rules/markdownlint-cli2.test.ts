@@ -5,6 +5,7 @@ import {
   mkdtemp,
   mkdir,
   readFile,
+  realpath,
   rm,
   symlink,
   writeFile
@@ -12,7 +13,7 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 
 import { micromark } from "micromark";
 import { decodeString } from "micromark-util-decode-string";
@@ -204,20 +205,47 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
     );
     expect(unavailable.output).toContain("resolves outside its plugin");
     const docs = path.join(otherDirectory, "docs");
-    await mkdir(docs, { recursive: true });
-    const packagedFiles = [
+    const external = path.join(workspace, "external");
+    await waitForFixtureTasks([
+      mkdir(path.join(docs, "nested"), { recursive: true }),
+      mkdir(path.join(references, "nested"), { recursive: true }),
+      mkdir(path.join(references, "url-outside"), { recursive: true }),
+      mkdir(path.join(external, "nested"), { recursive: true })
+    ]);
+    await waitForFixtureTasks([
+      symlink("../references/nested", path.join(docs, "alias"), "dir"),
+      symlink(path.join(external, "nested"), path.join(docs, "outward"), "dir"),
+      symlink(references, path.join(external, "inward"), "dir"),
+      symlink(external, path.join(docs, "url-outside"), "dir"),
+      writeFile(path.join(references, "guide.md"), "# Native guide\n"),
+      writeFile(path.join(references, "both.md"), "# Native guide\n"),
+      writeFile(
+        path.join(references, "url-outside/guide.md"),
+        "# Native guide\n"
+      ),
+      writeFile(path.join(external, "guide.md"), "# Outside guide\n")
+    ]);
+    const sharedFiles = [
       "guide(v2).md",
       "a&b.md",
       "e_f.md",
       "c d.md",
-      "d\\e.md",
-      "diagram.png"
+      "d\\e.md"
+    ];
+    const packagedFiles = [
+      ...sharedFiles,
+      "diagram.png",
+      "2026:guide.md",
+      String.raw`nested\guide.md`,
+      "nested/guide.md",
+      "both.md",
+      "url-only.md"
     ];
     await waitForFixtureTasks([
       ...packagedFiles.map(async (file) => {
         await writeFile(path.join(docs, file), "# Packaged destination\n");
       }),
-      ...[...packagedFiles, "escape.md", "escape(v2).md"].map(async (file) => {
+      ...[...sharedFiles, "escape.md", "escape(v2).md"].map(async (file) => {
         await writeFile(
           path.join(directory, "plugins", file),
           "# Outside destination\n"
@@ -236,6 +264,15 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       ["c%20d.md", "%2e%2e/%2e%2e/c%20d.md"],
       ["guide(v2).md", "../../escape(v2).md"]
     ] as const;
+    const resolutionForms = [
+      ["alias/../guide.md", "alias/../missing.md"],
+      ["alias/%2e%2e/guide.md", "alias/%2e%2e/missing.md"],
+      ["alias/.%2e/guide.md", "alias/.%2e/missing.md"],
+      ["outward/../inward/guide.md", "outward/../inward/missing.md"],
+      ["2026:guide.md", "2026:missing.md"],
+      [String.raw`nested\guide.md`, String.raw`nested\missing.md`],
+      ["nested%2Fguide.md", "nested%2Fmissing.md"]
+    ] as const;
     const documents = [
       ...([0, 1] as const).map((side) => ({
         extraReference: "",
@@ -245,6 +282,30 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
           `[package]: ${side === 0 ? "guide&lpar;v2&rpar;.md" : "../&period;&period;/escape.md"}`
         ]
       })),
+      ...([0, 1] as const).map((side) => ({
+        extraReference: "",
+        source: resolutionForms.map((targets) => `[Guide](${targets[side]})`)
+      })),
+      {
+        extraReference: "",
+        source: [
+          "[Both inside](alias/../both.md)",
+          "[Only URL exists](alias/../url-only.md)",
+          "[URL outside](alias/../url-outside/guide.md)",
+          "![Colon in source](2026:guide.md)",
+          "![Colon in missing source](2026:missing.md)",
+          "![Explicitly empty source](<>)",
+          "[Explicitly empty link]()",
+          "[Mail link](mailto:reader@example.com)",
+          "![Mail source](mailto:reader@example.com)",
+          "[Mail link reference][Mail Address]",
+          "![Mail source reference][MAIL   ADDRESS]",
+          "[Mail Address]: mailto:reader@example.com",
+          "![empty source reference][]",
+          "[empty source reference]: <>",
+          "<ftp:guide.md>"
+        ]
+      },
       {
         extraReference: "\n[//]\n",
         source: [
@@ -265,33 +326,74 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
         const file = path.join(docs, `destinations-${index}.md`);
         const markdown = `# Destination forms\n\n${source.join("\n\n")}\n`;
         await writeFile(file, markdown);
-        const expected = [];
-        for (const match of micromark(markdown + extraReference).matchAll(
-          /<(?:a href|img src)="(?<destination>[^"]+)"/gu
-        )) {
-          const href = decodeString(match.groups?.destination ?? "");
-          if (
-            !URL.canParse(href) &&
-            !href.startsWith("/") &&
-            !href.startsWith("#")
-          ) {
-            const target = new URL(href, pathToFileURL(file));
-            if (
-              !fileURLToPath(target).startsWith(`${otherDirectory}${path.sep}`)
-            ) {
-              expected.push(
-                `The linked path names a location outside its plugin: ${href}.`
-              );
-            } else if (!existsSync(target)) {
-              expected.push(`Expected an existing packaged path: ${href}.`);
+        const attributes = /<(?:a href|img src)="(?<destination>[^"]*)"/gu;
+        const render = markdown + extraReference;
+        const unchecked = [
+          ...micromark(render, { allowDangerousProtocol: true }).matchAll(
+            attributes
+          )
+        ];
+        const physicalPlugin = await realpath(otherDirectory);
+        const details = await Promise.all(
+          [...micromark(render).matchAll(attributes)].map(
+            async (match, position) => {
+              const href = decodeString(match.groups?.destination ?? "");
+              if (!href) {
+                const original = decodeString(
+                  unchecked[position]?.groups?.destination ?? ""
+                );
+                return `The rendered link destination is empty: ${JSON.stringify(original)}.`;
+              }
+              if (
+                URL.canParse(href) ||
+                href.startsWith("/") ||
+                href.startsWith("#")
+              ) {
+                return null;
+              }
+              const target = href.split(/[?#]/u, 1)[0] ?? "";
+              const native = `${path.dirname(file)}${path.sep}${decodeURIComponent(target)}`;
+              const spelled = path.resolve(native);
+              if (
+                spelled !== otherDirectory &&
+                !spelled.startsWith(`${otherDirectory}${path.sep}`)
+              ) {
+                return `The linked path names a location outside its plugin: ${target}.`;
+              }
+              const [nativeTarget, urlTarget] = await Promise.all([
+                realpath(native).catch(() => null),
+                realpath(new URL(href, pathToFileURL(file))).catch(() => null)
+              ]);
+              if (nativeTarget === null) {
+                return `Expected an existing packaged path: ${target}.`;
+              }
+              if (
+                nativeTarget !== physicalPlugin &&
+                !nativeTarget.startsWith(`${physicalPlugin}${path.sep}`)
+              ) {
+                return `The linked path resolves outside its plugin: ${target}.`;
+              }
+              if (urlTarget === null) {
+                return `Expected an existing packaged URL path: ${target}.`;
+              }
+              if (
+                urlTarget !== physicalPlugin &&
+                !urlTarget.startsWith(`${physicalPlugin}${path.sep}`)
+              ) {
+                return `The linked URL resolves outside its plugin: ${target}.`;
+              }
+              return null;
             }
-          }
-        }
+          )
+        );
+        const expected = details.filter((detail) => detail !== null);
         const relativeFile = path.relative(directory, file);
         const result = runMarkdownlint(directory, relativeFile);
         const diagnostics = result.output
           .split("\n")
-          .filter((line) => line.startsWith(`${relativeFile}:`))
+          .filter((line) =>
+            line.includes(" error docs/plugin-instruction-links ")
+          )
           .map((line) => line.split(" error ")[1]);
         expect
           .soft(result.status, result.output)
@@ -308,8 +410,6 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
           );
       })
     );
-    const external = path.join(workspace, "external");
-    await mkdir(path.join(external, "nested"), { recursive: true });
     await waitForFixtureTasks([
       writeFile(path.join(external, "guide one.md"), "# Outside guide\n"),
       symlink(

@@ -52,7 +52,7 @@ Choose one owner and verify that each consumer can reach it before the governed 
 Preserve a broad rule and a narrow rule when the narrower rule adds scope, an exception, or a later-stage condition.
 Preserve repeated wording when a difference in timing, authority, audience, packaging, or host behavior changes what a reader can do.
 Compare the obligations before consolidating identical wording or content loaded together.
-Do not rely on source-repository guidance that the consumer does not receive.
+Do not create cross-plugin content links or rely on source-repository guidance that the consumer does not receive.
 
 ## Compose Actionable Instructions
 
