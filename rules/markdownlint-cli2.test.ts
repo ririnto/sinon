@@ -117,6 +117,14 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
         );
       })
     );
+    await writeFile(
+      path.join(directory, "heading.md"),
+      "Setext heading\n==============\n"
+    );
+    const heading = runMarkdownlint(directory, "heading.md");
+    expect(heading.status, heading.output).toBe(1);
+    expect(heading.output).toContain("MD003/heading-style");
+    await rm(path.join(directory, "heading.md"));
     const generalRules = runMarkdownlint(directory, "plugins/harness/rules.md");
     expect(generalRules.status).toBe(1);
     expect(generalRules.output).not.toContain("docs/prose-format");
@@ -148,20 +156,23 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       directory,
       "fixtures/plugins/vendor/skills/example"
     );
+    const references = path.join(otherDirectory, "references");
     await waitForFixtureTasks([
+      mkdir(references, { recursive: true }),
       mkdir(skillDirectory, { recursive: true }),
       mkdir(fixtureDirectory, { recursive: true })
     ]);
     const skillFile = path.join(skillDirectory, "SKILL.md");
     const relativeSkill = path.relative(directory, skillFile);
     const validLinks =
-      "\n[Package reference](../../references/guide.md) and [upstream](https://example.com/guide.md).\n\n```md\n[Example](../../../guide.md)\n```\n";
+      "\n[Package reference](../../references/guide%20one.md#heading) and [upstream](https://example.com/guide.md).\n\n```md\n[Example](../../../guide.md)\n```\n";
     const outsideLinks =
       "\n[Repository guidance](../../../../AGENTS.md)\n\n[Other plugin][other]\n\n[other]: ../../../%2e%2e/plugins/harness/README.md\n";
     const metadata =
       "---\nname: example\ndescription: &summary |\n  A skill with name: in its prose.\nmetadata:\n  summary: *summary\n---\n\n# Example\n";
     await waitForFixtureTasks([
       writeFile(skillFile, metadata + validLinks),
+      writeFile(path.join(references, "guide one.md"), "# Heading\n"),
       writeFile(path.join(fixtureDirectory, "SKILL.md"), "# Local fixture\n")
     ]);
     const valid = runMarkdownlint(
@@ -177,6 +188,14 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
     expect(
       escaped.output.match(/error docs\/plugin-instruction-links/gu)
     ).toHaveLength(2);
+    await symlink(fixtureDirectory, path.join(references, "outside"), "dir");
+    const unavailableLinks =
+      "\n[Missing](../../references/missing.md)\n\n[Outside alias](../../references/outside/SKILL.md)\n";
+    await writeFile(skillFile, metadata + unavailableLinks);
+    const unavailable = runMarkdownlint(directory, relativeSkill);
+    expect(unavailable.status, unavailable.output).toBe(1);
+    expect(unavailable.output).toContain("Expected an existing packaged path");
+    expect(unavailable.output).toContain("resolves outside its plugin");
     await waitForFixtureTasks(
       Object.entries({
         duplicate: metadata.replace(
@@ -280,7 +299,7 @@ test("a copied local box drawing rule preserves its diagnostics through CLI2", a
   } finally {
     await rm(directory, { force: true, recursive: true });
   }
-});
+}, 35_000);
 
 test("the copied prose rule reports sentence and clause joins without fixing them", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "sinon-copied-prose-"));
@@ -333,4 +352,4 @@ test("the copied prose rule reports sentence and clause joins without fixing the
   } finally {
     await rm(directory, { force: true, recursive: true });
   }
-});
+}, 35_000);

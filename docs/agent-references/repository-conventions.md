@@ -71,9 +71,6 @@ Preserve target-owned configuration and apply authorized bounded merges.
 Use English headings unless an existing document intentionally differs.
 Indent nested-list continuation lines to align under their item text.
 Never split a sentence inside code, URLs, or version strings.
-Relative references that load instruction or implementation content must stay inside the same publishable plugin.
-Use real `#` heading syntax for structural headings instead of bold text on its own line.
-A natural prose lead-in to a code block does not need to become a heading.
 Derive specification record titles from the body H1 for validation and graph labels.
 
 ## YAML Authoring

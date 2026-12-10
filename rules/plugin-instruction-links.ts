@@ -1,12 +1,22 @@
+import { realpathSync } from "node:fs";
 import path from "node:path";
 
 import type { Rule } from "markdownlint";
 
+const escapes = (root: string, target: string): boolean => {
+  const relative = path.relative(root, target);
+  return (
+    relative === ".." ||
+    relative.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relative)
+  );
+};
+
 /**
- * Keep relative Markdown links in packaged instructions within the plugin.
+ * Check that relative Markdown links in packaged instructions resolve inside their plugin.
  */
 const instructionLinks: Rule = {
-  description: "Packaged instruction links must stay inside their plugin",
+  description: "Packaged instruction links must resolve inside their plugin",
   function: ({ name, parsers }, onError) => {
     const [directory, plugin, surface] = path
       .relative(process.cwd(), name)
@@ -31,19 +41,23 @@ const instructionLinks: Rule = {
           if (!/^(?:[a-z][a-z\d+.-]*:|\/|#)/iu.test(link)) {
             const [target] = link.split(/[?#]/u, 1);
             if (target) {
-              const relative = path.relative(
-                root,
-                path.resolve(
+              let detail: string | undefined;
+              try {
+                const destination = path.resolve(
                   path.dirname(name),
-                  target.replaceAll(/%2e/giu, ".").replaceAll(/%2f/giu, "/")
-                )
-              );
-              if (relative === ".." || relative.startsWith(`..${path.sep}`)) {
-                onError({
-                  detail:
-                    "Move the linked instruction into the same plugin or link to an external source for attribution only.",
-                  lineNumber: token.startLine
-                });
+                  decodeURIComponent(target)
+                );
+                if (
+                  escapes(root, destination) ||
+                  escapes(realpathSync(root), realpathSync(destination))
+                ) {
+                  detail = `The linked path resolves outside its plugin: ${target}.`;
+                }
+              } catch {
+                detail = `Expected an existing packaged path: ${target}.`;
+              }
+              if (detail !== undefined) {
+                onError({ detail, lineNumber: token.startLine });
               }
             }
           }
