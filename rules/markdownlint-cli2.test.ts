@@ -39,9 +39,10 @@ const runMarkdownlint = (directory: string, ...files: string[]) => {
 };
 
 test("root Markdownlint checks character rules and preserves skill-link scope", async () => {
-  const directory = await mkdtemp(
+  const workspace = await mkdtemp(
     path.join(tmpdir(), "sinon-root-markdownlint-")
   );
+  const directory = path.join(workspace, "repository");
   try {
     const harnessDirectory = path.join(directory, "plugins/harness");
     await mkdir(harnessDirectory, { recursive: true });
@@ -196,6 +197,50 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
     expect(unavailable.status, unavailable.output).toBe(1);
     expect(unavailable.output).toContain("Expected an existing packaged path");
     expect(unavailable.output).toContain("resolves outside its plugin");
+    const external = path.join(workspace, "external");
+    await mkdir(path.join(external, "nested"), { recursive: true });
+    await waitForFixtureTasks([
+      writeFile(path.join(external, "guide one.md"), "# Outside guide\n"),
+      symlink(
+        path.join(external, "nested"),
+        path.join(references, "outward"),
+        "dir"
+      ),
+      symlink(references, path.join(workspace, "inward"), "dir"),
+      symlink(skillDirectory, path.join(references, "internal"), "dir")
+    ]);
+    await waitForFixtureTasks(
+      [
+        {
+          name: "outward",
+          status: 1,
+          target: "../../references/outward/../guide%20one.md"
+        },
+        {
+          name: "inward",
+          status: 0,
+          target: "../../../../../inward/guide%20one.md"
+        },
+        {
+          name: "internal",
+          status: 0,
+          target: "../../references/internal/../example/SKILL.md"
+        }
+      ].map(async ({ name, status, target }) => {
+        const file = path.join(skillDirectory, `${name}.md`);
+        await writeFile(file, `# Symlinked target\n\n[Guide](${target})\n`);
+        const result = runMarkdownlint(
+          directory,
+          path.relative(directory, file)
+        );
+        expect.soft(result.status, `${target}\n${result.output}`).toBe(status);
+        if (status === 1 && result.status === 1) {
+          expect(result.output).toContain(
+            `The linked path resolves outside its plugin: ${target}.`
+          );
+        }
+      })
+    );
     await waitForFixtureTasks(
       Object.entries({
         duplicate: metadata.replace(
@@ -218,7 +263,7 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       })
     );
   } finally {
-    await rm(directory, { force: true, recursive: true });
+    await rm(workspace, { force: true, recursive: true });
   }
 }, 60_000);
 

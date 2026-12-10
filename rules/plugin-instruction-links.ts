@@ -14,19 +14,21 @@ const escapes = (root: string, target: string): boolean => {
 
 /**
  * Check that relative Markdown links in packaged instructions resolve inside their plugin.
+ * Native resolution must see parent segments before they are collapsed across symlinks.
  */
 const instructionLinks: Rule = {
   description: "Packaged instruction links must resolve inside their plugin",
   function: ({ name, parsers }, onError) => {
+    const repository = process.cwd();
     const [directory, plugin, surface] = path
-      .relative(process.cwd(), name)
+      .relative(repository, name)
       .split(path.sep);
     if (
       directory === "plugins" &&
       plugin &&
       ["agents", "docs", "references", "skills"].includes(surface ?? "")
     ) {
-      const root = path.resolve("plugins", plugin);
+      const root = path.join(repository, "plugins", plugin);
       const pending = [...(parsers.micromark?.tokens ?? [])];
       for (let token = pending.pop(); token; token = pending.pop()) {
         if (
@@ -43,13 +45,15 @@ const instructionLinks: Rule = {
             if (target) {
               let detail: string | undefined;
               try {
-                const destination = path.resolve(
-                  path.dirname(name),
-                  decodeURIComponent(target)
+                const decoded = decodeURIComponent(target);
+                const destination = realpathSync.native(
+                  path.isAbsolute(decoded)
+                    ? decoded
+                    : `${path.dirname(name)}${path.sep}${decoded}`
                 );
                 if (
-                  escapes(root, destination) ||
-                  escapes(realpathSync(root), realpathSync(destination))
+                  escapes(realpathSync.native(repository), destination) ||
+                  escapes(realpathSync.native(root), destination)
                 ) {
                   detail = `The linked path resolves outside its plugin: ${target}.`;
                 }
