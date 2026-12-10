@@ -5,7 +5,6 @@ import {
   mkdtemp,
   mkdir,
   readFile,
-  realpath,
   rm,
   symlink,
   writeFile
@@ -13,10 +12,9 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { micromark } from "micromark";
-import { decodeString } from "micromark-util-decode-string";
 import { expect, test } from "vitest";
 
 import { waitForFixtureTasks } from "../plugins/harness/tests/fixture-command.ts";
@@ -208,15 +206,24 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
     const external = path.join(workspace, "external");
     await waitForFixtureTasks([
       mkdir(path.join(docs, "nested"), { recursive: true }),
+      mkdir(path.join(docs, "inward"), { recursive: true }),
       mkdir(path.join(references, "nested"), { recursive: true }),
       mkdir(path.join(references, "url-outside"), { recursive: true }),
       mkdir(path.join(external, "nested"), { recursive: true })
     ]);
     await waitForFixtureTasks([
       symlink("../references/nested", path.join(docs, "alias"), "dir"),
-      symlink(path.join(external, "nested"), path.join(docs, "outward"), "dir"),
+      symlink(
+        path.relative(docs, path.join(external, "nested")),
+        path.join(docs, "outward"),
+        "dir"
+      ),
       symlink(references, path.join(external, "inward"), "dir"),
-      symlink(external, path.join(docs, "url-outside"), "dir"),
+      symlink(
+        path.relative(docs, external),
+        path.join(docs, "url-outside"),
+        "dir"
+      ),
       writeFile(path.join(references, "guide.md"), "# Native guide\n"),
       writeFile(path.join(references, "both.md"), "# Native guide\n"),
       writeFile(
@@ -238,6 +245,8 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       "2026:guide.md",
       String.raw`nested\guide.md`,
       "nested/guide.md",
+      "inward/guide.md",
+      "guide\uFFFD.md",
       "both.md",
       "url-only.md"
     ];
@@ -271,7 +280,8 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       ["outward/../inward/guide.md", "outward/../inward/missing.md"],
       ["2026:guide.md", "2026:missing.md"],
       [String.raw`nested\guide.md`, String.raw`nested\missing.md`],
-      ["nested%2Fguide.md", "nested%2Fmissing.md"]
+      ["nested%2Fguide.md", "nested%2Fmissing.md"],
+      ["guide\u0000.md", "missing\u0000.md"]
     ] as const;
     const documents = [
       ...([0, 1] as const).map((side) => ({
@@ -321,6 +331,14 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
         ]
       }
     ];
+    const installed = path.join(
+      workspace,
+      "installed/repository/plugins/example"
+    );
+    await cp(otherDirectory, installed, {
+      recursive: true,
+      verbatimSymlinks: true
+    });
     await waitForFixtureTasks(
       documents.map(async ({ extraReference, source }, index) => {
         const file = path.join(docs, `destinations-${index}.md`);
@@ -333,81 +351,71 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
             attributes
           )
         ];
-        const physicalPlugin = await realpath(otherDirectory);
-        const details = await Promise.all(
+        const installedDocument = path.join(
+          installed,
+          "docs",
+          path.basename(file)
+        );
+        const failures = await Promise.all(
           [...micromark(render).matchAll(attributes)].map(
             async (match, position) => {
-              const href = decodeString(match.groups?.destination ?? "");
+              const href =
+                match.groups?.destination?.replaceAll("&amp;", "&") ?? "";
               if (!href) {
-                const original = decodeString(
-                  unchecked[position]?.groups?.destination ?? ""
+                return JSON.stringify(
+                  unchecked[position]?.groups?.destination?.replaceAll(
+                    "&amp;",
+                    "&"
+                  ) ?? ""
                 );
-                return `The rendered link destination is empty: ${JSON.stringify(original)}.`;
               }
-              if (
-                URL.canParse(href) ||
-                href.startsWith("/") ||
-                href.startsWith("#")
-              ) {
+              const [target] = href.split(/[?#]/u, 1);
+              if (!target || URL.canParse(href) || href.startsWith("/")) {
                 return null;
               }
-              const target = href.split(/[?#]/u, 1)[0] ?? "";
-              const native = `${path.dirname(file)}${path.sep}${decodeURIComponent(target)}`;
-              const spelled = path.resolve(native);
-              if (
-                spelled !== otherDirectory &&
-                !spelled.startsWith(`${otherDirectory}${path.sep}`)
-              ) {
-                return `The linked path names a location outside its plugin: ${target}.`;
+              try {
+                await readFile(
+                  `${path.dirname(installedDocument)}${path.sep}${decodeURIComponent(target)}`
+                );
+                await readFile(
+                  fileURLToPath(new URL(href, pathToFileURL(installedDocument)))
+                );
+                return null;
+              } catch {
+                return target;
               }
-              const [nativeTarget, urlTarget] = await Promise.all([
-                realpath(native).catch(() => null),
-                realpath(new URL(href, pathToFileURL(file))).catch(() => null)
-              ]);
-              if (nativeTarget === null) {
-                return `Expected an existing packaged path: ${target}.`;
-              }
-              if (
-                nativeTarget !== physicalPlugin &&
-                !nativeTarget.startsWith(`${physicalPlugin}${path.sep}`)
-              ) {
-                return `The linked path resolves outside its plugin: ${target}.`;
-              }
-              if (urlTarget === null) {
-                return `Expected an existing packaged URL path: ${target}.`;
-              }
-              if (
-                urlTarget !== physicalPlugin &&
-                !urlTarget.startsWith(`${physicalPlugin}${path.sep}`)
-              ) {
-                return `The linked URL resolves outside its plugin: ${target}.`;
-              }
-              return null;
             }
           )
         );
-        const expected = details.filter((detail) => detail !== null);
+        const expected = failures.filter((failure) => failure !== null);
         const relativeFile = path.relative(directory, file);
         const result = runMarkdownlint(directory, relativeFile);
         const diagnostics = result.output
           .split("\n")
           .filter((line) =>
             line.includes(" error docs/plugin-instruction-links ")
-          )
-          .map((line) => line.split(" error ")[1]);
+          );
         expect
           .soft(result.status, result.output)
           .toBe(expected.length > 0 ? 1 : 0);
-        expect
-          .soft(diagnostics.toSorted(), result.output)
-          .toEqual(
-            expected
-              .map(
-                (detail) =>
-                  `docs/plugin-instruction-links Packaged instruction links must resolve inside their plugin [${detail}]`
-              )
-              .toSorted()
-          );
+        expect.soft(diagnostics, result.output).toHaveLength(expected.length);
+        for (const target of new Set(expected)) {
+          expect
+            .soft(
+              diagnostics.filter((line) => line.includes(`: ${target}.]`)),
+              result.output
+            )
+            .toHaveLength(
+              expected.filter((failure) => failure === target).length
+            );
+        }
+        for (const target of expected.filter((failure) =>
+          failure.startsWith("outward/")
+        )) {
+          expect
+            .soft(diagnostics.find((line) => line.includes(`: ${target}.]`)))
+            .toContain('[Context: "docs/outward"]');
+        }
       })
     );
     await waitForFixtureTasks([
