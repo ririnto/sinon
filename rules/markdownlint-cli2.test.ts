@@ -1,10 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import {
   cp,
   mkdtemp,
   mkdir,
   readFile,
+  rename,
   rm,
   symlink,
   writeFile
@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { micromark } from "micromark";
+import { micromark, parse, postprocess, preprocess } from "micromark";
 import { expect, test } from "vitest";
 
 import { waitForFixtureTasks } from "../plugins/harness/tests/fixture-command.ts";
@@ -40,6 +40,35 @@ const runMarkdownlint = (directory: string, ...files: string[]) => {
   }
   return { output: result.stderr + result.stdout, status: result.status };
 };
+
+const configureLinkFixture = async (directory: string) => {
+  await waitForFixtureTasks([
+    symlink(
+      path.join(repositoryRoot, "node_modules"),
+      path.join(directory, "node_modules"),
+      "dir"
+    ),
+    cp(
+      path.join(repositoryRoot, "rules/plugin-instruction-links.ts"),
+      path.join(directory, "plugin-instruction-links.ts")
+    ),
+    writeFile(
+      path.join(directory, ".markdownlint-cli2.jsonc"),
+      JSON.stringify({
+        config: { default: false, "docs/plugin-instruction-links": true },
+        customRules: ["plugin-instruction-links.ts"]
+      })
+    )
+  ]);
+};
+
+const attributes = /<(?<kind>a href|img src)="(?<destination>[^"]*)"/gu;
+
+const renderedAttributes = (html: string) =>
+  [...html.matchAll(attributes)].map(({ groups }) => ({
+    destination: groups?.destination?.replaceAll("&amp;", "&") ?? "",
+    kind: groups?.kind
+  }));
 
 test("root Markdownlint checks character rules and preserves skill-link scope", async () => {
   const workspace = await mkdtemp(
@@ -284,140 +313,121 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       ["guide\u0000.md", "missing\u0000.md"]
     ] as const;
     const documents = [
-      ...([0, 1] as const).map((side) => ({
-        extraReference: "",
-        source: [
-          ...destinations.map((targets) => `[Guide](${targets[side]})`),
-          "[Guide][package]",
-          `[package]: ${side === 0 ? "guide&lpar;v2&rpar;.md" : "../&period;&period;/escape.md"}`
-        ]
-      })),
-      ...([0, 1] as const).map((side) => ({
-        extraReference: "",
-        source: resolutionForms.map((targets) => `[Guide](${targets[side]})`)
-      })),
-      {
-        extraReference: "",
-        source: [
-          "[Both inside](alias/../both.md)",
-          "[Only URL exists](alias/../url-only.md)",
-          "[URL outside](alias/../url-outside/guide.md)",
-          "![Colon in source](2026:guide.md)",
-          "![Colon in missing source](2026:missing.md)",
-          "![Explicitly empty source](<>)",
-          "[Explicitly empty link]()",
-          "[Mail link](mailto:reader@example.com)",
-          "![Mail source](mailto:reader@example.com)",
-          "[Mail link reference][Mail Address]",
-          "![Mail source reference][MAIL   ADDRESS]",
-          "[Mail Address]: mailto:reader@example.com",
-          "![empty source reference][]",
-          "[empty source reference]: <>",
-          "<ftp:guide.md>"
-        ]
-      },
-      {
-        extraReference: "\n[//]\n",
-        source: [
-          "![See [guide](draft.md)](diagram.png)",
-          "![Nested ![inner](missing.png)](diagram.png)",
-          "[![Real](missing-image.png)](guide.md)",
-          "[![See [guide](draft.md)](diagram.png)](guide.md)",
-          "[//]: unused.md",
-          "[Guide][used]",
-          "[used]: used.md",
-          "<https://example.com/guide.md>",
-          "![Real](missing-image.png)"
-        ]
-      }
+      ...([0, 1] as const).map((side) => [
+        ...destinations.map((targets) => `[Guide](${targets[side]})`),
+        "[Guide][package]",
+        `[package]: ${side === 0 ? "guide&lpar;v2&rpar;.md" : "../&period;&period;/escape.md"}`
+      ]),
+      ...([0, 1] as const).map((side) =>
+        resolutionForms.map((targets) => `[Guide](${targets[side]})`)
+      ),
+      [
+        "[Both inside](alias/../both.md)",
+        "[Only URL exists](alias/../url-only.md)",
+        "[URL outside](alias/../url-outside/guide.md)",
+        "![Colon in source](2026:guide.md)",
+        "![Colon in missing source](2026:missing.md)",
+        "![Explicitly empty source](<>)",
+        "[Explicitly empty link]()",
+        "[Mail link](mailto:reader@example.com)",
+        "![Mail source](mailto:reader@example.com)",
+        "[Mail link reference][Mail Address]",
+        "![Mail source reference][MAIL   ADDRESS]",
+        "[Mail Address]: mailto:reader@example.com",
+        "![empty source reference][]",
+        "[empty source reference]: <>",
+        "<ftp:guide.md>"
+      ],
+      [
+        "![See [guide](draft.md)](diagram.png)",
+        "![Nested ![inner](missing.png)](diagram.png)",
+        "[![Real](missing-image.png)](guide.md)",
+        "[![See [guide](draft.md)](diagram.png)](guide.md)",
+        "[//]: unused.md",
+        "[Guide][used]",
+        "[used]: used.md",
+        "<https://example.com/guide.md>",
+        "![Real](missing-image.png)"
+      ]
     ];
-    const installed = path.join(
-      workspace,
-      "installed/repository/plugins/example"
-    );
+    const installedRepository = path.join(workspace, "installed/repository");
+    const installed = path.join(installedRepository, "plugins/example");
     await cp(otherDirectory, installed, {
       recursive: true,
       verbatimSymlinks: true
     });
-    await waitForFixtureTasks(
-      documents.map(async ({ extraReference, source }, index) => {
-        const file = path.join(docs, `destinations-${index}.md`);
-        const markdown = `# Destination forms\n\n${source.join("\n\n")}\n`;
-        await writeFile(file, markdown);
-        const attributes = /<(?:a href|img src)="(?<destination>[^"]*)"/gu;
-        const render = markdown + extraReference;
-        const unchecked = [
-          ...micromark(render, { allowDangerousProtocol: true }).matchAll(
-            attributes
-          )
-        ];
-        const installedDocument = path.join(
-          installed,
-          "docs",
-          path.basename(file)
-        );
-        const failures = await Promise.all(
-          [...micromark(render).matchAll(attributes)].map(
-            async (match, position) => {
-              const href =
-                match.groups?.destination?.replaceAll("&amp;", "&") ?? "";
-              if (!href) {
-                return JSON.stringify(
-                  unchecked[position]?.groups?.destination?.replaceAll(
-                    "&amp;",
-                    "&"
-                  ) ?? ""
-                );
-              }
-              const [target] = href.split(/[?#]/u, 1);
-              if (!target || URL.canParse(href) || href.startsWith("/")) {
-                return null;
-              }
-              try {
-                await readFile(
-                  `${path.dirname(installedDocument)}${path.sep}${decodeURIComponent(target)}`
-                );
-                await readFile(
-                  fileURLToPath(new URL(href, pathToFileURL(installedDocument)))
-                );
-                return null;
-              } catch {
-                return target;
-              }
-            }
-          )
-        );
-        const expected = failures.filter((failure) => failure !== null);
-        const relativeFile = path.relative(directory, file);
-        const result = runMarkdownlint(directory, relativeFile);
-        const diagnostics = result.output
-          .split("\n")
-          .filter((line) =>
-            line.includes(" error docs/plugin-instruction-links ")
+    await configureLinkFixture(installedRepository);
+    const offline = path.join(workspace, "offline");
+    await rename(directory, offline);
+    try {
+      await waitForFixtureTasks(
+        documents.map(async (source, index) => {
+          const file = path.join(installed, "docs", `destinations-${index}.md`);
+          const markdown = `# Destination forms\n\n${source.join("\n\n")}\n`;
+          await writeFile(file, markdown);
+          const unchecked = renderedAttributes(
+            micromark(markdown, { allowDangerousProtocol: true })
           );
-        expect
-          .soft(result.status, result.output)
-          .toBe(expected.length > 0 ? 1 : 0);
-        expect.soft(diagnostics, result.output).toHaveLength(expected.length);
-        for (const target of new Set(expected)) {
-          expect
-            .soft(
-              diagnostics.filter((line) => line.includes(`: ${target}.]`)),
-              result.output
+          const failures = await Promise.all(
+            renderedAttributes(micromark(markdown)).map(
+              async ({ destination: href }, position) => {
+                if (!href) {
+                  return JSON.stringify(unchecked[position]?.destination ?? "");
+                }
+                const [target] = href.split(/[?#]/u, 1);
+                if (!target || URL.canParse(href) || href.startsWith("/")) {
+                  return null;
+                }
+                try {
+                  await readFile(
+                    `${path.dirname(file)}${path.sep}${decodeURIComponent(target)}`
+                  );
+                  await readFile(
+                    fileURLToPath(new URL(href, pathToFileURL(file)))
+                  );
+                  return null;
+                } catch {
+                  return target;
+                }
+              }
             )
-            .toHaveLength(
-              expected.filter((failure) => failure === target).length
+          );
+          const expected = failures.filter((failure) => failure !== null);
+          const result = runMarkdownlint(
+            installedRepository,
+            path.relative(installedRepository, file)
+          );
+          const diagnostics = result.output
+            .split("\n")
+            .filter((line) =>
+              line.includes(" error docs/plugin-instruction-links ")
             );
-        }
-        for (const target of expected.filter((failure) =>
-          failure.startsWith("outward/")
-        )) {
           expect
-            .soft(diagnostics.find((line) => line.includes(`: ${target}.]`)))
-            .toContain('[Context: "docs/outward"]');
-        }
-      })
-    );
+            .soft(result.status, result.output)
+            .toBe(expected.length > 0 ? 1 : 0);
+          expect.soft(diagnostics, result.output).toHaveLength(expected.length);
+          for (const target of new Set(expected)) {
+            expect
+              .soft(
+                diagnostics.filter((line) => line.includes(`: ${target}.]`)),
+                result.output
+              )
+              .toHaveLength(
+                expected.filter((failure) => failure === target).length
+              );
+          }
+          for (const target of expected.filter((failure) =>
+            failure.startsWith("outward/")
+          )) {
+            expect
+              .soft(diagnostics.find((line) => line.includes(`: ${target}.]`)))
+              .toContain('[Context: "docs/outward"]');
+          }
+        })
+      );
+    } finally {
+      await rename(offline, directory);
+    }
     await waitForFixtureTasks([
       writeFile(path.join(external, "guide one.md"), "# Outside guide\n"),
       symlink(
@@ -434,50 +444,40 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
         {
           detail: "The linked path resolves outside its plugin",
           name: "outward",
-          status: 1,
           target: "../../references/outward/../guide%20one.md"
         },
         {
           detail: "The linked path names a location outside its plugin",
           name: "inward",
-          status: 1,
           target: "../../../../../inward/guide%20one.md"
         },
         {
           detail: "The linked path names a location outside its plugin",
           name: "checkout-alias",
-          status: 1,
           target: "../../../../checkout-alias/guide%20one.md"
         },
         {
           detail: "The linked path names a location outside its plugin",
           name: "outside",
-          status: 1,
           target: "../../../../fixtures/plugins/vendor/skills/example/SKILL.md"
         },
         {
-          detail: null,
+          detail: "The linked path resolves outside its plugin",
           name: "internal",
-          status: 0,
           target: "../../references/internal/SKILL.md"
         }
-      ].map(async ({ detail, name, status, target }) => {
+      ].map(async ({ detail, name, target }) => {
         const file = path.join(skillDirectory, `${name}.md`);
         await writeFile(file, `# Symlinked target\n\n[Guide](${target})\n`);
         const result = runMarkdownlint(
           directory,
           path.relative(directory, file)
         );
-        expect.soft(result.status, `${target}\n${result.output}`).toBe(status);
-        if (status === 0) {
-          expect(existsSync(new URL(target, pathToFileURL(file)))).toBe(true);
-        }
-        if (detail !== null && result.status === 1) {
-          expect.soft(result.output).toContain(`${detail}: ${target}.`);
-          expect
-            .soft(result.output.match(/error docs\/plugin-instruction-links/gu))
-            .toHaveLength(1);
-        }
+        expect.soft(result.status, `${target}\n${result.output}`).toBe(1);
+        expect.soft(result.output).toContain(`${detail}: ${target}.`);
+        expect
+          .soft(result.output.match(/error docs\/plugin-instruction-links/gu))
+          .toHaveLength(1);
       })
     );
     await waitForFixtureTasks(
@@ -505,6 +505,184 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
     await rm(workspace, { force: true, recursive: true });
   }
 }, 60_000);
+
+const missingTargets = [
+  "missing.md",
+  "<missing file.md>",
+  String.raw`missing\(file\).md`,
+  "missing&amp;file.md",
+  "missing%20file.md"
+];
+
+const destinationForms = [
+  ...["", "!"].flatMap((image) =>
+    missingTargets.flatMap((target) =>
+      ["", ' "title"'].map((title) => `${image}[label](${target}${title})`)
+    )
+  ),
+  ...["", "!"].flatMap((image) =>
+    ["[label][target]", "[target][]", "[target]"].map(
+      (use) => `${image}${use}\n\n[target]: missing.md`
+    )
+  ),
+  "[label][target]\n![label][target]\n\n[target]: missing.md",
+  "[target]: missing.md",
+  "[first][target]\n[second][target]\n\n[target]: missing.md",
+  "<ftp:missing.md>",
+  "<https://missing.invalid/missing.md>",
+  "<missing@example.invalid>",
+  "# [heading](missing.md)",
+  "- [list](missing.md)",
+  "> [quote](missing.md)",
+  "| Heading |\n| --- |\n| [cell](missing.md) |",
+  "![See [guide](missing-alt.md)](missing-image.md)",
+  "![Nested ![inner](missing-alt.md)](missing-image.md)",
+  "[![image](missing-inner.md)](missing-outer.md)",
+  "[![image](missing-inner.md)\n](missing-outer.md)",
+  "[label](\nmissing.md\n)",
+  "[label](missing<!--token-->.md)",
+  "[missing<!--token-->]\n\n[missing<!--other-->]: missing.md"
+];
+
+const corpus = [
+  ...destinationForms.flatMap((form, index) =>
+    Object.entries({
+      plain: form,
+      open: `<details>\n\n${form}\n\n</details>`,
+      tight: `<details>\n${form.replaceAll("\n\n", "\n")}\n</details>`,
+      span: `\`${form.replaceAll("\n", " ")}\``,
+      fence: `\`\`\`markdown\n${form}\n\`\`\``,
+      comment: `<!--\n${form.replaceAll("-->", "-- >")}\n-->`
+    }).map(([context, source]) => [`${context}-${index}`, source] as const)
+  ),
+  ["html-review", "<details>\n[inside an HTML block](missing.md)\n</details>"],
+  ["url-review", "[Guide](alias/../bounce/guide.md)"],
+  ["absolute-review", "[Guide](abs/guide.md)"],
+  [
+    "reference-review",
+    "![image][\u0000]\n\n[�]: mailto:missing@example.invalid"
+  ]
+] as const;
+
+const expectedMissing = (markdown: string) => {
+  const events = postprocess(
+    parse()
+      .document()
+      .write(preprocess()(markdown, undefined, true))
+  );
+  const constructs = events
+    .filter(([phase]) => phase === "enter")
+    .map(([, token]) => token);
+  const images = constructs.filter(({ type }) => type === "image");
+  const emitted = constructs.filter(
+    (token) =>
+      ["link", "image", "autolinkProtocol", "autolinkEmail"].includes(
+        token.type
+      ) &&
+      !images.some(
+        (image) =>
+          image.start.offset < token.start.offset &&
+          token.end.offset <= image.end.offset
+      )
+  );
+  const rendered = renderedAttributes(micromark(markdown));
+  const unchecked = renderedAttributes(
+    micromark(markdown, { allowDangerousProtocol: true })
+  );
+  expect(
+    rendered.map(({ kind }) => kind),
+    markdown
+  ).toEqual(
+    emitted.map(({ type }) => (type === "image" ? "img src" : "a href"))
+  );
+  return emitted.flatMap(({ start }, index) => {
+    const destination = rendered[index]?.destination ?? "";
+    return URL.canParse(destination) ||
+      destination.startsWith("/") ||
+      destination.startsWith("#") ||
+      destination.startsWith("?")
+      ? []
+      : [
+          {
+            destination:
+              destination || JSON.stringify(unchecked[index]?.destination),
+            line: String(start.line)
+          }
+        ];
+  });
+};
+
+test("instruction-link diagnostics agree with the whole-document renderer", async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), "sinon-rendered-links-"));
+  const docs = path.join(directory, "plugins/example/docs");
+  const references = path.join(directory, "plugins/example/references");
+  try {
+    await waitForFixtureTasks([
+      configureLinkFixture(directory),
+      mkdir(docs, { recursive: true }),
+      mkdir(path.join(references, "nested"), { recursive: true }),
+      mkdir(path.join(references, "bounce"), { recursive: true }),
+      mkdir(path.join(directory, "outside"))
+    ]);
+    await waitForFixtureTasks([
+      symlink("../references/nested", path.join(docs, "alias"), "dir"),
+      symlink("../../../outside/back", path.join(docs, "bounce"), "dir"),
+      symlink(
+        "../plugins/example/references",
+        path.join(directory, "outside/back"),
+        "dir"
+      ),
+      symlink(references, path.join(docs, "abs"), "dir"),
+      writeFile(path.join(references, "guide.md"), "# Guide\n"),
+      writeFile(path.join(references, "bounce/guide.md"), "# Guide\n")
+    ]);
+    const documents = corpus.map(([name, source]) => ({
+      file: `plugins/example/docs/${name}.md`,
+      markdown: `# Destination forms\n\n${source}\n`
+    }));
+    await waitForFixtureTasks(
+      documents.map(async ({ file, markdown }) => {
+        await writeFile(path.join(directory, file), markdown);
+      })
+    );
+    const result = runMarkdownlint(
+      directory,
+      ...documents.map(({ file }) => file)
+    );
+    expect(result.status, result.output).toBe(1);
+    const diagnostics = result.output
+      .split("\n")
+      .filter((line) => line.includes(" error docs/plugin-instruction-links "));
+    const parsed = diagnostics.map(
+      (line) =>
+        /^(?<file>[^:]+):(?<line>\d+) error docs\/plugin-instruction-links [^[]+\[[^:]+: (?<destination>.*?)\.\](?: \[Context: .*\])?$/u.exec(
+          line
+        )?.groups
+    );
+    expect(parsed, result.output).not.toContain(undefined);
+    for (const { file, markdown } of documents) {
+      expect
+        .soft(
+          parsed
+            .filter((group) => group?.file === file)
+            .map((group) => ({
+              destination: group?.destination,
+              line: group?.line
+            })),
+          file
+        )
+        .toEqual(expectedMissing(markdown));
+    }
+    expect(result.output).toContain(
+      '[The linked URL resolves outside its plugin: alias/../bounce/guide.md.] [Context: "docs/bounce"]'
+    );
+    expect(result.output).toContain(
+      '[The linked path resolves outside its plugin: abs/guide.md.] [Context: "docs/abs"]'
+    );
+  } finally {
+    await rm(directory, { force: true, recursive: true });
+  }
+}, 35_000);
 
 const boxes = [
   "# Box coverage",

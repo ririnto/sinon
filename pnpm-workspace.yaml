@@ -34,7 +34,6 @@ catalog:
   markdownlint: ^0.42.2
   markdownlint-cli2: ^0.24.2
   micromark: 4.0.3
-  micromark-util-normalize-identifier: 2.0.1
   npm-run-all2: ^9.1.0
   oxfmt: ^0.82.0
   oxlint: ^1.97.0

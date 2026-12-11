@@ -216,9 +216,6 @@ catalogs:
     micromark:
       specifier: 4.0.3
       version: 4.0.3
-    micromark-util-normalize-identifier:
-      specifier: 2.0.1
-      version: 2.0.1
     npm-run-all2:
       specifier: ^9.1.0
       version: 9.1.0
@@ -290,9 +287,6 @@ importers:
       micromark:
         specifier: 'catalog:'
         version: 4.0.3
-      micromark-util-normalize-identifier:
-        specifier: 'catalog:'
-        version: 2.0.1
       npm-run-all2:
         specifier: 'catalog:'
         version: 9.1.0

@@ -1,10 +1,15 @@
-import { lstatSync, readlinkSync, realpathSync, statSync } from "node:fs";
+import {
+  lstatSync,
+  readFileSync,
+  readlinkSync,
+  realpathSync,
+  statSync
+} from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
-import type { MicromarkToken, MicromarkTokenType, Rule } from "markdownlint";
-import { micromark } from "micromark";
-import { normalizeIdentifier } from "micromark-util-normalize-identifier";
+import type { Rule } from "markdownlint";
+import { compile, parse, postprocess, preprocess } from "micromark";
 
 const escapes = (root: string, target: string): boolean => {
   const relative = path.relative(root, target);
@@ -28,38 +33,10 @@ const rootedTail = (root: string, target: string): string | undefined => {
 };
 
 /**
- * Locate the physical plugin root in an absolute symlink target without
- * collapsing the steps that follow it (for example after macOS's /var alias).
- */
-const absoluteTail = (
-  physicalRoot: string,
-  target: string
-): string | undefined => {
-  const anchor = path.parse(target).root;
-  const parts = target.slice(anchor.length).split(separators);
-  let prefix = anchor;
-  try {
-    for (const [index, part] of parts.entries()) {
-      const ancestor = realpathSync.native(prefix);
-      if (ancestor === physicalRoot) {
-        return parts.slice(index).join(path.sep);
-      }
-      if (escapes(ancestor, physicalRoot)) {
-        return undefined;
-      }
-      prefix += `${part}${path.sep}`;
-    }
-    return realpathSync.native(prefix) === physicalRoot ? "" : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-/**
  * Follow each native component without normalizing away parent segments.
  * Walk symlink expansions too: an alias can leave and re-enter within one prefix.
  */
-const outsideNativePrefix = (
+const outsidePrefix = (
   root: string,
   physicalRoot: string,
   spelled: string
@@ -86,17 +63,9 @@ const outsideNativePrefix = (
         }
         const target = readlinkSync(location);
         if (path.isAbsolute(target)) {
-          const tail =
-            rootedTail(physicalRoot, target) ??
-            absoluteTail(physicalRoot, target);
-          if (tail === undefined) {
-            return parts.slice(0, index + 1).join("/");
-          }
-          directory = physicalRoot;
-          pending.push(...tail.split(separators).toReversed());
-        } else {
-          pending.push(...target.split(separators).toReversed());
+          return parts.slice(0, index + 1).join("/");
         }
+        pending.push(...target.split(separators).toReversed());
       } else {
         directory = location;
         if (
@@ -111,24 +80,80 @@ const outsideNativePrefix = (
   return undefined;
 };
 
-const renderedDestination = (
-  markdown: string,
-  allowDangerousProtocol = false
-): string =>
-  /<(?:a href|img src)="(?<destination>[^"]*)"/u
-    .exec(micromark(markdown, { allowDangerousProtocol }))
-    ?.groups?.destination?.replaceAll("&amp;", "&") ?? "";
+const attributes = /<(?:a href|img src)="(?<destination>[^"]*)"/gu;
+
+/**
+ * Pair the renderer's attributes with parser positions in opening-tag order.
+ * Media inside an image label contributes alt text, not another tag.
+ */
+const renderedLinks = (markdown: string) => {
+  const events = postprocess(
+    parse()
+      .document()
+      .write(preprocess()(markdown, undefined, true))
+  );
+  const destinations = compile()(events).matchAll(attributes);
+  const unchecked = compile({ allowDangerousProtocol: true })(events).matchAll(
+    attributes
+  );
+  let imageDepth = 0;
+  const links: {
+    lineNumber: number;
+    link: string;
+    unchecked: string;
+  }[] = [];
+  for (const [phase, token] of events) {
+    if (phase === "enter") {
+      if (
+        imageDepth === 0 &&
+        (token.type === "link" ||
+          token.type === "image" ||
+          token.type === "autolinkProtocol" ||
+          token.type === "autolinkEmail")
+      ) {
+        const link = destinations.next().value?.groups?.destination;
+        const original = unchecked.next().value?.groups?.destination;
+        if (link === undefined || original === undefined) {
+          throw new Error(
+            "Expected an attribute for each rendered link or image"
+          );
+        }
+        links.push({
+          lineNumber: token.start.line,
+          link: link.replaceAll("&amp;", "&"),
+          unchecked: original.replaceAll("&amp;", "&")
+        });
+      }
+      if (token.type === "image") {
+        imageDepth += 1;
+      }
+    } else if (token.type === "image") {
+      imageDepth -= 1;
+    }
+  }
+  if (destinations.next().done !== true || unchecked.next().done !== true) {
+    throw new Error(
+      "Expected a source position for each rendered link or image"
+    );
+  }
+  return links;
+};
+
+interface LinkError {
+  readonly detail: string;
+  readonly context?: string;
+}
 
 const linkError = (
-  markdown: string,
+  link: string,
+  unchecked: string,
   name: string,
   root: string,
   repository: string
-): { readonly detail: string; readonly context?: string } | undefined => {
-  const link = renderedDestination(markdown);
+): LinkError | undefined => {
   if (!link) {
     return {
-      detail: `The rendered link destination is empty: ${JSON.stringify(renderedDestination(markdown, true))}.`
+      detail: `The rendered link destination is empty: ${JSON.stringify(unchecked)}.`
     };
   }
   const [target] = link.split(/[?#]/u, 1);
@@ -137,6 +162,27 @@ const linkError = (
   }
   let physicalRoot: string;
   let physicalRepository: string;
+  const checkPath = (
+    spelled: string,
+    reader: "path" | "URL"
+  ): LinkError | undefined => {
+    const outside = outsidePrefix(root, physicalRoot, spelled);
+    if (outside !== undefined) {
+      return {
+        detail: `The linked ${reader} resolves outside its plugin: ${target}.`,
+        context: outside
+      };
+    }
+    if (escapes(physicalRepository, physicalRoot)) {
+      return {
+        detail: `The linked ${reader} resolves outside its plugin: ${target}.`
+      };
+    }
+    if (!statSync(spelled).isFile()) {
+      throw new Error("A packaged path does not name a file");
+    }
+    return undefined;
+  };
   try {
     const decoded = decodeURIComponent(target);
     const spelled = path.isAbsolute(decoded)
@@ -149,120 +195,17 @@ const linkError = (
     }
     physicalRepository = realpathSync.native(repository);
     physicalRoot = realpathSync.native(root);
-    const outside = outsideNativePrefix(root, physicalRoot, spelled);
-    if (outside !== undefined) {
-      return {
-        detail: `The linked path resolves outside its plugin: ${target}.`,
-        context: outside
-      };
-    }
-    const destination = realpathSync.native(spelled);
-    if (
-      escapes(physicalRepository, destination) ||
-      escapes(physicalRoot, destination)
-    ) {
-      return {
-        detail: `The linked path resolves outside its plugin: ${target}.`
-      };
-    }
-    if (!statSync(destination).isFile()) {
-      return { detail: `Expected an existing packaged path: ${target}.` };
+    const error = checkPath(spelled, "path");
+    if (error !== undefined) {
+      return error;
     }
   } catch {
     return { detail: `Expected an existing packaged path: ${target}.` };
   }
   try {
-    const destination = realpathSync.native(new URL(link, pathToFileURL(name)));
-    if (
-      escapes(physicalRepository, destination) ||
-      escapes(physicalRoot, destination)
-    ) {
-      return {
-        detail: `The linked URL resolves outside its plugin: ${target}.`
-      };
-    }
-    if (!statSync(destination).isFile()) {
-      return { detail: `Expected an existing packaged URL path: ${target}.` };
-    }
+    return checkPath(fileURLToPath(new URL(link, pathToFileURL(name))), "URL");
   } catch {
     return { detail: `Expected an existing packaged URL path: ${target}.` };
-  }
-  return undefined;
-};
-
-const childOfType = (
-  token: MicromarkToken | undefined,
-  type: MicromarkTokenType
-) => token?.children.find((child) => child.type === type);
-
-const identifier = (label: MicromarkToken | undefined): string =>
-  normalizeIdentifier(
-    label?.children
-      .filter(({ type }) => type !== "blockQuotePrefix")
-      .map(({ text }) => text)
-      .join("") ?? ""
-  );
-
-/**
- * Render each destination in its original syntactic form. Check definitions
- * at their source, using an image for the first definition of each image reference.
- */
-const checkDestinations = (
-  tokens: readonly MicromarkToken[],
-  check: (markdown: string, lineNumber: number) => void
-) => {
-  const pending = tokens.toReversed();
-  const definitions: MicromarkToken[] = [];
-  const imageReferences = new Set<string>();
-  const checkDestination = (container: MicromarkToken, image: boolean) => {
-    const label = image ? "![target]" : "[target]";
-    const definition = container.type === "definition";
-    const destination = childOfType(
-      container,
-      definition ? "definitionDestination" : "resourceDestination"
-    );
-    check(
-      definition
-        ? `${label}[destination]\n\n[destination]: ${destination?.text ?? "<>"}`
-        : `${label}(${destination?.text ?? ""})`,
-      destination?.startLine ?? container.startLine
-    );
-  };
-  for (let token = pending.pop(); token; token = pending.pop()) {
-    if (token.type === "definition") {
-      definitions.push(token);
-    } else if (token.type === "autolinkProtocol") {
-      check(`<${token.text}>`, token.startLine);
-    } else if (token.type === "resource") {
-      checkDestination(token, token.parent?.type === "image");
-    } else {
-      if (token.type === "image" && !childOfType(token, "resource")) {
-        imageReferences.add(
-          identifier(
-            childOfType(childOfType(token, "reference"), "referenceString") ??
-              childOfType(childOfType(token, "label"), "labelText")
-          )
-        );
-      }
-      for (const child of token.children.toReversed()) {
-        if (token.type !== "image" || child.type !== "label") {
-          pending.push(child);
-        }
-      }
-    }
-  }
-  for (const definition of definitions) {
-    checkDestination(
-      definition,
-      imageReferences.delete(
-        identifier(
-          childOfType(
-            childOfType(definition, "definitionLabel"),
-            "definitionLabelString"
-          )
-        )
-      )
-    );
   }
 };
 
@@ -272,7 +215,7 @@ const checkDestinations = (
  */
 const instructionLinks: Rule = {
   description: "Packaged instruction links must resolve inside their plugin",
-  function: ({ name, parsers }, onError) => {
+  function: ({ name, frontMatterLines }, onError) => {
     const repository = process.cwd();
     const [directory, plugin, surface] = path
       .relative(repository, name)
@@ -283,19 +226,20 @@ const instructionLinks: Rule = {
       ["agents", "docs", "references", "skills"].includes(surface ?? "")
     ) {
       const root = path.join(repository, "plugins", plugin);
-      checkDestinations(
-        parsers.micromark?.tokens ?? [],
-        (markdown, lineNumber) => {
-          const error = linkError(markdown, name, root, repository);
-          if (error !== undefined) {
-            onError({ ...error, lineNumber });
-          }
+      const markdown = readFileSync(name, "utf-8")
+        .split(/\r\n?|\n/u)
+        .slice(frontMatterLines.length)
+        .join("\n");
+      for (const { lineNumber, link, unchecked } of renderedLinks(markdown)) {
+        const error = linkError(link, unchecked, name, root, repository);
+        if (error !== undefined) {
+          onError({ ...error, lineNumber });
         }
-      );
+      }
     }
   },
   names: ["docs/plugin-instruction-links"],
-  parser: "micromark",
+  parser: "none",
   tags: ["docs", "links"]
 };
 
