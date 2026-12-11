@@ -613,16 +613,20 @@ const expectedMissing = (markdown: string) => {
 };
 
 test("instruction-link diagnostics agree with the whole-document renderer", async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-rendered-links-"));
+  const workspace = await mkdtemp(path.join(tmpdir(), "sinon-rendered-links-"));
+  const directory = path.join(workspace, "repository");
+  const external = path.join(workspace, "external");
   const docs = path.join(directory, "plugins/example/docs");
   const references = path.join(directory, "plugins/example/references");
   try {
+    await mkdir(directory);
     await waitForFixtureTasks([
       configureLinkFixture(directory),
       mkdir(docs, { recursive: true }),
       mkdir(path.join(references, "nested"), { recursive: true }),
       mkdir(path.join(references, "bounce"), { recursive: true }),
-      mkdir(path.join(directory, "outside"))
+      mkdir(path.join(directory, "outside")),
+      mkdir(path.join(external, "docs"), { recursive: true })
     ]);
     await waitForFixtureTasks([
       symlink("../references/nested", path.join(docs, "alias"), "dir"),
@@ -633,11 +637,24 @@ test("instruction-link diagnostics agree with the whole-document renderer", asyn
         "dir"
       ),
       symlink(references, path.join(docs, "abs"), "dir"),
+      symlink("loop", path.join(docs, "loop"), "dir"),
+      symlink(external, path.join(directory, "plugins/external"), "dir"),
+      writeFile(path.join(external, "docs/guide.md"), "# Guide\n"),
       writeFile(path.join(references, "guide.md"), "# Guide\n"),
       writeFile(path.join(references, "bounce/guide.md"), "# Guide\n")
     ]);
-    const documents = corpus.map(([name, source]) => ({
-      file: `plugins/example/docs/${name}.md`,
+    const documents = [
+      ...corpus.map(
+        ([name, source]) => [`plugins/example/docs/${name}.md`, source] as const
+      ),
+      ["plugins/example/docs/loop-cap.md", "[Guide](loop/guide.md)"],
+      ["plugins/external/docs/canonical-root.md", "[Guide](guide.md)"],
+      [
+        "plugins/example/docs/directory-target.md",
+        "[Guide](../references/nested)"
+      ]
+    ].map(([file, source]) => ({
+      file,
       markdown: `# Destination forms\n\n${source}\n`
     }));
     await waitForFixtureTasks(
@@ -680,7 +697,7 @@ test("instruction-link diagnostics agree with the whole-document renderer", asyn
       '[The linked path resolves outside its plugin: abs/guide.md.] [Context: "docs/abs"]'
     );
   } finally {
-    await rm(directory, { force: true, recursive: true });
+    await rm(workspace, { force: true, recursive: true });
   }
 }, 35_000);
 
