@@ -119,9 +119,9 @@ Update tool versions in the root module after checking compatibility with the ta
 
 ### Environment Variable Migration
 
-Taskfile에서 Go 도구를 찾는 루트 디렉터리에는 이제 `HARNESS_GO_MODULE` 대신 Task의 표준 변수 `ROOT_DIR`를 사용합니다.
-기존 설치에서 이 경로를 환경 변수로 지정했다면, Taskfile을 업데이트할 때 같은 값을 `ROOT_DIR`로 옮기세요.
-경로를 별도로 지정하지 않았다면 설정을 바꿀 필요가 없습니다.
+The Taskfile now uses Task's standard `ROOT_DIR` variable instead of `HARNESS_GO_MODULE` for the root directory where it looks up Go tools.
+If your installation set `HARNESS_GO_MODULE`, move the same value to `ROOT_DIR` when you update the Taskfile.
+If your installation sets neither variable, no changes are needed.
 
 ## API Documentation
 
