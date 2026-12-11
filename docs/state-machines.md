@@ -7,12 +7,15 @@ The linked tests cover selected behavior, not every possible filesystem race, pr
 ## Runtime lifecycles
 
 - The [baseline installer](../plugins/harness/scripts/configure.ts) checks eligibility, prepares files, previews conflicts, and creates missing files.
-  The [baseline state reference](baseline-state.md) describes its outcomes, partial-write limitation, and property coverage.
+  After a write fails, the installer waits for outstanding writes and attempts to remove only files it successfully created that still have the expected contents.
+  Cleanup is best effort, not a transaction against concurrent filesystem changes.
+  The [baseline property test](../plugins/harness/tests/baseline-state-properties.test.ts) checks that rejected conflicts leave the target untouched.
 - The [sample materializer](../plugins/harness/scripts/materialize-sample.ts) validates an empty regular target and source entries before copying the selected sample.
   Copy or filesystem failures can leave a partially populated target.
   Its [tests](../plugins/harness/tests/) cover the maintained sample and installer behavior.
 - The [specification validator](../plugins/spec-driven-development/skills/spec-driven-development/scripts/sdd/commands/validate.ts) discovers documents, validates them, and aggregates results for each invocation.
-  The [validation state reference](spec-validation-state.md) describes its outcomes and property coverage.
+  Unexpected filesystem errors can abort validation before the summary.
+  The [validation property test](../plugins/spec-driven-development/tests/validation-state-properties.test.ts) checks aggregate counts and exit status across all valid and invalid combinations of the three document kinds.
 - The [Promtool runner](../plugins/observability-assets/tests/promtool/run.ts) downloads the release archive and checksum index concurrently, aborts and settles both on failure, verifies the archive, and runs the selected executable.
   It forwards interruption signals to the child and removes its temporary directory in a `finally` block after installation or execution.
   The [Promtool reference](../plugins/observability-assets/tests/promtool/README.md) describes supported hosts, commands, and integrity checks, and the [release tests](../plugins/observability-assets/tests/promtool/release.test.ts) cover selected failure and child-process cases.

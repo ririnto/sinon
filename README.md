@@ -89,7 +89,7 @@ The [upstream mapping](plugins/harness/docs/tools/lint-rule-mapping.md) records 
 ## Development
 
 Use the [contribution guide](CONTRIBUTING.md) for issues, pull requests, writing rules, and commit evidence.
-`AGENTS.md` lists the setup and check commands, and the [verification map](docs/verification.md) selects focused checks with their evidence limits.
+The [verification map](docs/verification.md) lists the setup and check commands and selects focused checks with their evidence limits.
 
 ## Promtool Statecharts
 

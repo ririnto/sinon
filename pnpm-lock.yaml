@@ -213,6 +213,9 @@ catalogs:
     markdownlint-cli2:
       specifier: ^0.24.2
       version: 0.24.2
+    micromark:
+      specifier: 4.0.3
+      version: 4.0.3
     npm-run-all2:
       specifier: ^9.1.0
       version: 9.1.0
@@ -281,6 +284,9 @@ importers:
       markdownlint-cli2:
         specifier: 'catalog:'
         version: 0.24.2
+      micromark:
+        specifier: 'catalog:'
+        version: 4.0.3
       npm-run-all2:
         specifier: 'catalog:'
         version: 9.1.0

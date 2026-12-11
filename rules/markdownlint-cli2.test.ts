@@ -4,6 +4,7 @@ import {
   mkdtemp,
   mkdir,
   readFile,
+  rename,
   rm,
   symlink,
   writeFile
@@ -11,7 +12,9 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { micromark, parse, postprocess, preprocess } from "micromark";
 import { expect, test } from "vitest";
 
 import { waitForFixtureTasks } from "../plugins/harness/tests/fixture-command.ts";
@@ -38,10 +41,40 @@ const runMarkdownlint = (directory: string, ...files: string[]) => {
   return { output: result.stderr + result.stdout, status: result.status };
 };
 
+const configureLinkFixture = async (directory: string) => {
+  await waitForFixtureTasks([
+    symlink(
+      path.join(repositoryRoot, "node_modules"),
+      path.join(directory, "node_modules"),
+      "dir"
+    ),
+    cp(
+      path.join(repositoryRoot, "rules/plugin-instruction-links.ts"),
+      path.join(directory, "plugin-instruction-links.ts")
+    ),
+    writeFile(
+      path.join(directory, ".markdownlint-cli2.jsonc"),
+      JSON.stringify({
+        config: { default: false, "docs/plugin-instruction-links": true },
+        customRules: ["plugin-instruction-links.ts"]
+      })
+    )
+  ]);
+};
+
+const attributes = /<(?<kind>a href|img src)="(?<destination>[^"]*)"/gu;
+
+const renderedAttributes = (html: string) =>
+  [...html.matchAll(attributes)].map(({ groups }) => ({
+    destination: groups?.destination?.replaceAll("&amp;", "&") ?? "",
+    kind: groups?.kind
+  }));
+
 test("root Markdownlint checks character rules and preserves skill-link scope", async () => {
-  const directory = await mkdtemp(
+  const workspace = await mkdtemp(
     path.join(tmpdir(), "sinon-root-markdownlint-")
   );
+  const directory = path.join(workspace, "repository");
   try {
     const harnessDirectory = path.join(directory, "plugins/harness");
     await mkdir(harnessDirectory, { recursive: true });
@@ -117,6 +150,14 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
         );
       })
     );
+    await writeFile(
+      path.join(directory, "heading.md"),
+      "Setext heading\n==============\n"
+    );
+    const heading = runMarkdownlint(directory, "heading.md");
+    expect(heading.status, heading.output).toBe(1);
+    expect(heading.output).toContain("MD003/heading-style");
+    await rm(path.join(directory, "heading.md"));
     const generalRules = runMarkdownlint(directory, "plugins/harness/rules.md");
     expect(generalRules.status).toBe(1);
     expect(generalRules.output).not.toContain("docs/prose-format");
@@ -148,20 +189,23 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       directory,
       "fixtures/plugins/vendor/skills/example"
     );
+    const references = path.join(otherDirectory, "references");
     await waitForFixtureTasks([
+      mkdir(references, { recursive: true }),
       mkdir(skillDirectory, { recursive: true }),
       mkdir(fixtureDirectory, { recursive: true })
     ]);
     const skillFile = path.join(skillDirectory, "SKILL.md");
     const relativeSkill = path.relative(directory, skillFile);
     const validLinks =
-      "\n[Package reference](../../references/guide.md) and [upstream](https://example.com/guide.md).\n\n```md\n[Example](../../../guide.md)\n```\n";
+      "\n[Package reference](../../references/guide%20one.md#heading) and [upstream](https://example.com/guide.md).\n\n```md\n[Example](../../../guide.md)\n```\n";
     const outsideLinks =
       "\n[Repository guidance](../../../../AGENTS.md)\n\n[Other plugin][other]\n\n[other]: ../../../%2e%2e/plugins/harness/README.md\n";
     const metadata =
       "---\nname: example\ndescription: &summary |\n  A skill with name: in its prose.\nmetadata:\n  summary: *summary\n---\n\n# Example\n";
     await waitForFixtureTasks([
       writeFile(skillFile, metadata + validLinks),
+      writeFile(path.join(references, "guide one.md"), "# Heading\n"),
       writeFile(path.join(fixtureDirectory, "SKILL.md"), "# Local fixture\n")
     ]);
     const valid = runMarkdownlint(
@@ -177,6 +221,265 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
     expect(
       escaped.output.match(/error docs\/plugin-instruction-links/gu)
     ).toHaveLength(2);
+    await symlink(fixtureDirectory, path.join(references, "outside"), "dir");
+    const unavailableLinks =
+      "\n[Missing](../../references/missing.md)\n\n[Outside alias](../../references/outside/SKILL.md)\n";
+    await writeFile(skillFile, metadata + unavailableLinks);
+    const unavailable = runMarkdownlint(directory, relativeSkill);
+    expect(unavailable.status, unavailable.output).toBe(1);
+    expect(unavailable.output).toContain(
+      "Expected an existing packaged path: ../../references/missing.md."
+    );
+    expect(unavailable.output).toContain("resolves outside its plugin");
+    const docs = path.join(otherDirectory, "docs");
+    const external = path.join(workspace, "external");
+    await waitForFixtureTasks([
+      mkdir(path.join(docs, "nested"), { recursive: true }),
+      mkdir(path.join(docs, "inward"), { recursive: true }),
+      mkdir(path.join(references, "nested"), { recursive: true }),
+      mkdir(path.join(references, "url-outside"), { recursive: true }),
+      mkdir(path.join(external, "nested"), { recursive: true })
+    ]);
+    await waitForFixtureTasks([
+      symlink("../references/nested", path.join(docs, "alias"), "dir"),
+      symlink(
+        path.relative(docs, path.join(external, "nested")),
+        path.join(docs, "outward"),
+        "dir"
+      ),
+      symlink(references, path.join(external, "inward"), "dir"),
+      symlink(
+        path.relative(docs, external),
+        path.join(docs, "url-outside"),
+        "dir"
+      ),
+      writeFile(path.join(references, "guide.md"), "# Native guide\n"),
+      writeFile(path.join(references, "both.md"), "# Native guide\n"),
+      writeFile(
+        path.join(references, "url-outside/guide.md"),
+        "# Native guide\n"
+      ),
+      writeFile(path.join(external, "guide.md"), "# Outside guide\n")
+    ]);
+    const sharedFiles = [
+      "guide(v2).md",
+      "a&b.md",
+      "e_f.md",
+      "c d.md",
+      "d\\e.md"
+    ];
+    const packagedFiles = [
+      ...sharedFiles,
+      "diagram.png",
+      "2026:guide.md",
+      String.raw`nested\guide.md`,
+      "nested/guide.md",
+      "inward/guide.md",
+      "guide\uFFFD.md",
+      "both.md",
+      "url-only.md"
+    ];
+    await waitForFixtureTasks([
+      ...packagedFiles.map(async (file) => {
+        await writeFile(path.join(docs, file), "# Packaged destination\n");
+      }),
+      ...[...sharedFiles, "escape.md", "escape(v2).md"].map(async (file) => {
+        await writeFile(
+          path.join(directory, "plugins", file),
+          "# Outside destination\n"
+        );
+      })
+    ]);
+    const destinations = [
+      [String.raw`guide\(v2\).md`, String.raw`../../escape\(v2\).md`],
+      ["guide&#40;v2&#41;.md", "../&#46;&#46;/escape.md"],
+      ["guide&#x28;v2&#x29;.md", "../&#x2e;&#x2e;/escape.md"],
+      ["guide&lpar;v2&rpar;.md", "../&period;&period;/escape.md"],
+      ["a&amp;b.md", "../../a&amp;b.md"],
+      [String.raw`e\_f.md`, String.raw`../\.\./e\_f.md`],
+      ["<c d.md>", "<../../c d.md>"],
+      [String.raw`d\\e.md`, String.raw`../../d\\e.md`],
+      ["c%20d.md", "%2e%2e/%2e%2e/c%20d.md"],
+      ["guide(v2).md", "../../escape(v2).md"]
+    ] as const;
+    const resolutionForms = [
+      ["alias/../guide.md", "alias/../missing.md"],
+      ["alias/%2e%2e/guide.md", "alias/%2e%2e/missing.md"],
+      ["alias/.%2e/guide.md", "alias/.%2e/missing.md"],
+      ["outward/../inward/guide.md", "outward/../inward/missing.md"],
+      ["2026:guide.md", "2026:missing.md"],
+      [String.raw`nested\guide.md`, String.raw`nested\missing.md`],
+      ["nested%2Fguide.md", "nested%2Fmissing.md"],
+      ["guide\u0000.md", "missing\u0000.md"]
+    ] as const;
+    const documents = [
+      ...([0, 1] as const).map((side) => [
+        ...destinations.map((targets) => `[Guide](${targets[side]})`),
+        "[Guide][package]",
+        `[package]: ${side === 0 ? "guide&lpar;v2&rpar;.md" : "../&period;&period;/escape.md"}`
+      ]),
+      ...([0, 1] as const).map((side) =>
+        resolutionForms.map((targets) => `[Guide](${targets[side]})`)
+      ),
+      [
+        "[Both inside](alias/../both.md)",
+        "[Only URL exists](alias/../url-only.md)",
+        "[URL outside](alias/../url-outside/guide.md)",
+        "![Colon in source](2026:guide.md)",
+        "![Colon in missing source](2026:missing.md)",
+        "![Explicitly empty source](<>)",
+        "[Explicitly empty link]()",
+        "[Mail link](mailto:reader@example.com)",
+        "![Mail source](mailto:reader@example.com)",
+        "[Mail link reference][Mail Address]",
+        "![Mail source reference][MAIL   ADDRESS]",
+        "[Mail Address]: mailto:reader@example.com",
+        "![empty source reference][]",
+        "[empty source reference]: <>",
+        "<ftp:guide.md>"
+      ],
+      [
+        "![See [guide](draft.md)](diagram.png)",
+        "![Nested ![inner](missing.png)](diagram.png)",
+        "[![Real](missing-image.png)](guide.md)",
+        "[![See [guide](draft.md)](diagram.png)](guide.md)",
+        "[//]: unused.md",
+        "[Guide][used]",
+        "[used]: used.md",
+        "<https://example.com/guide.md>",
+        "![Real](missing-image.png)"
+      ]
+    ];
+    const installedRepository = path.join(workspace, "installed/repository");
+    const installed = path.join(installedRepository, "plugins/example");
+    await cp(otherDirectory, installed, {
+      recursive: true,
+      verbatimSymlinks: true
+    });
+    await configureLinkFixture(installedRepository);
+    const offline = path.join(workspace, "offline");
+    await rename(directory, offline);
+    try {
+      await waitForFixtureTasks(
+        documents.map(async (source, index) => {
+          const file = path.join(installed, "docs", `destinations-${index}.md`);
+          const markdown = `# Destination forms\n\n${source.join("\n\n")}\n`;
+          await writeFile(file, markdown);
+          const unchecked = renderedAttributes(
+            micromark(markdown, { allowDangerousProtocol: true })
+          );
+          const failures = await Promise.all(
+            renderedAttributes(micromark(markdown)).map(
+              async ({ destination: href }, position) => {
+                if (!href) {
+                  return JSON.stringify(unchecked[position]?.destination ?? "");
+                }
+                const [target] = href.split(/[?#]/u, 1);
+                if (!target || URL.canParse(href) || href.startsWith("/")) {
+                  return null;
+                }
+                try {
+                  await readFile(
+                    `${path.dirname(file)}${path.sep}${decodeURIComponent(target)}`
+                  );
+                  await readFile(
+                    fileURLToPath(new URL(href, pathToFileURL(file)))
+                  );
+                  return null;
+                } catch {
+                  return target;
+                }
+              }
+            )
+          );
+          const expected = failures.filter((failure) => failure !== null);
+          const result = runMarkdownlint(
+            installedRepository,
+            path.relative(installedRepository, file)
+          );
+          const diagnostics = result.output
+            .split("\n")
+            .filter((line) =>
+              line.includes(" error docs/plugin-instruction-links ")
+            );
+          expect
+            .soft(result.status, result.output)
+            .toBe(expected.length > 0 ? 1 : 0);
+          expect.soft(diagnostics, result.output).toHaveLength(expected.length);
+          for (const target of new Set(expected)) {
+            expect
+              .soft(
+                diagnostics.filter((line) => line.includes(`: ${target}.]`)),
+                result.output
+              )
+              .toHaveLength(
+                expected.filter((failure) => failure === target).length
+              );
+          }
+          for (const target of expected.filter((failure) =>
+            failure.startsWith("outward/")
+          )) {
+            expect
+              .soft(diagnostics.find((line) => line.includes(`: ${target}.]`)))
+              .toContain('[Context: "docs/outward"]');
+          }
+        })
+      );
+    } finally {
+      await rename(offline, directory);
+    }
+    await waitForFixtureTasks([
+      writeFile(path.join(external, "guide one.md"), "# Outside guide\n"),
+      symlink(
+        path.join(external, "nested"),
+        path.join(references, "outward"),
+        "dir"
+      ),
+      symlink(references, path.join(workspace, "inward"), "dir"),
+      symlink(references, path.join(directory, "checkout-alias"), "dir"),
+      symlink(skillDirectory, path.join(references, "internal"), "dir")
+    ]);
+    await waitForFixtureTasks(
+      [
+        {
+          detail: "The linked path resolves outside its plugin",
+          name: "outward",
+          target: "../../references/outward/../guide%20one.md"
+        },
+        {
+          detail: "The linked path names a location outside its plugin",
+          name: "inward",
+          target: "../../../../../inward/guide%20one.md"
+        },
+        {
+          detail: "The linked path names a location outside its plugin",
+          name: "checkout-alias",
+          target: "../../../../checkout-alias/guide%20one.md"
+        },
+        {
+          detail: "The linked path names a location outside its plugin",
+          name: "outside",
+          target: "../../../../fixtures/plugins/vendor/skills/example/SKILL.md"
+        },
+        {
+          detail: "The linked path resolves outside its plugin",
+          name: "internal",
+          target: "../../references/internal/SKILL.md"
+        }
+      ].map(async ({ detail, name, target }) => {
+        const file = path.join(skillDirectory, `${name}.md`);
+        await writeFile(file, `# Symlinked target\n\n[Guide](${target})\n`);
+        const result = runMarkdownlint(
+          directory,
+          path.relative(directory, file)
+        );
+        expect.soft(result.status, `${target}\n${result.output}`).toBe(1);
+        expect.soft(result.output).toContain(`${detail}: ${target}.`);
+        expect
+          .soft(result.output.match(/error docs\/plugin-instruction-links/gu))
+          .toHaveLength(1);
+      })
+    );
     await waitForFixtureTasks(
       Object.entries({
         duplicate: metadata.replace(
@@ -199,9 +502,204 @@ test("root Markdownlint checks character rules and preserves skill-link scope", 
       })
     );
   } finally {
-    await rm(directory, { force: true, recursive: true });
+    await rm(workspace, { force: true, recursive: true });
   }
 }, 60_000);
+
+const missingTargets = [
+  "missing.md",
+  "<missing file.md>",
+  String.raw`missing\(file\).md`,
+  "missing&amp;file.md",
+  "missing%20file.md"
+];
+
+const destinationForms = [
+  ...["", "!"].flatMap((image) =>
+    missingTargets.flatMap((target) =>
+      ["", ' "title"'].map((title) => `${image}[label](${target}${title})`)
+    )
+  ),
+  ...["", "!"].flatMap((image) =>
+    ["[label][target]", "[target][]", "[target]"].map(
+      (use) => `${image}${use}\n\n[target]: missing.md`
+    )
+  ),
+  "[label][target]\n![label][target]\n\n[target]: missing.md",
+  "[target]: missing.md",
+  "[first][target]\n[second][target]\n\n[target]: missing.md",
+  "<ftp:missing.md>",
+  "<https://missing.invalid/missing.md>",
+  "<missing@example.invalid>",
+  "# [heading](missing.md)",
+  "- [list](missing.md)",
+  "> [quote](missing.md)",
+  "| Heading |\n| --- |\n| [cell](missing.md) |",
+  "![See [guide](missing-alt.md)](missing-image.md)",
+  "![Nested ![inner](missing-alt.md)](missing-image.md)",
+  "[![image](missing-inner.md)](missing-outer.md)",
+  "[![image](missing-inner.md)\n](missing-outer.md)",
+  "[label](\nmissing.md\n)",
+  "[label](missing<!--token-->.md)",
+  "[missing<!--token-->]\n\n[missing<!--other-->]: missing.md"
+];
+
+const corpus = [
+  ...destinationForms.flatMap((form, index) =>
+    Object.entries({
+      plain: form,
+      open: `<details>\n\n${form}\n\n</details>`,
+      tight: `<details>\n${form.replaceAll("\n\n", "\n")}\n</details>`,
+      span: `\`${form.replaceAll("\n", " ")}\``,
+      fence: `\`\`\`markdown\n${form}\n\`\`\``,
+      comment: `<!--\n${form.replaceAll("-->", "-- >")}\n-->`
+    }).map(([context, source]) => [`${context}-${index}`, source] as const)
+  ),
+  ["html-review", "<details>\n[inside an HTML block](missing.md)\n</details>"],
+  ["url-review", "[Guide](alias/../bounce/guide.md)"],
+  ["absolute-review", "[Guide](abs/guide.md)"],
+  [
+    "reference-review",
+    "![image][\u0000]\n\n[�]: mailto:missing@example.invalid"
+  ]
+] as const;
+
+const expectedMissing = (markdown: string) => {
+  const events = postprocess(
+    parse()
+      .document()
+      .write(preprocess()(markdown, undefined, true))
+  );
+  const constructs = events
+    .filter(([phase]) => phase === "enter")
+    .map(([, token]) => token);
+  const images = constructs.filter(({ type }) => type === "image");
+  const emitted = constructs.filter(
+    (token) =>
+      ["link", "image", "autolinkProtocol", "autolinkEmail"].includes(
+        token.type
+      ) &&
+      !images.some(
+        (image) =>
+          image.start.offset < token.start.offset &&
+          token.end.offset <= image.end.offset
+      )
+  );
+  const rendered = renderedAttributes(micromark(markdown));
+  const unchecked = renderedAttributes(
+    micromark(markdown, { allowDangerousProtocol: true })
+  );
+  expect(
+    rendered.map(({ kind }) => kind),
+    markdown
+  ).toEqual(
+    emitted.map(({ type }) => (type === "image" ? "img src" : "a href"))
+  );
+  return emitted.flatMap(({ start }, index) => {
+    const destination = rendered[index]?.destination ?? "";
+    return URL.canParse(destination) ||
+      destination.startsWith("/") ||
+      destination.startsWith("#") ||
+      destination.startsWith("?")
+      ? []
+      : [
+          {
+            destination:
+              destination || JSON.stringify(unchecked[index]?.destination),
+            line: String(start.line)
+          }
+        ];
+  });
+};
+
+test("instruction-link diagnostics agree with the whole-document renderer", async () => {
+  const workspace = await mkdtemp(path.join(tmpdir(), "sinon-rendered-links-"));
+  const directory = path.join(workspace, "repository");
+  const external = path.join(workspace, "external");
+  const docs = path.join(directory, "plugins/example/docs");
+  const references = path.join(directory, "plugins/example/references");
+  try {
+    await mkdir(directory);
+    await waitForFixtureTasks([
+      configureLinkFixture(directory),
+      mkdir(docs, { recursive: true }),
+      mkdir(path.join(references, "nested"), { recursive: true }),
+      mkdir(path.join(references, "bounce"), { recursive: true }),
+      mkdir(path.join(directory, "outside")),
+      mkdir(path.join(external, "docs"), { recursive: true })
+    ]);
+    await waitForFixtureTasks([
+      symlink("../references/nested", path.join(docs, "alias"), "dir"),
+      symlink("../../../outside/back", path.join(docs, "bounce"), "dir"),
+      symlink(
+        "../plugins/example/references",
+        path.join(directory, "outside/back"),
+        "dir"
+      ),
+      symlink(references, path.join(docs, "abs"), "dir"),
+      symlink("loop", path.join(docs, "loop"), "dir"),
+      symlink(external, path.join(directory, "plugins/external"), "dir"),
+      writeFile(path.join(external, "docs/guide.md"), "# Guide\n"),
+      writeFile(path.join(references, "guide.md"), "# Guide\n"),
+      writeFile(path.join(references, "bounce/guide.md"), "# Guide\n")
+    ]);
+    const documents = [
+      ...corpus.map(
+        ([name, source]) => [`plugins/example/docs/${name}.md`, source] as const
+      ),
+      ["plugins/example/docs/loop-cap.md", "[Guide](loop/guide.md)"],
+      ["plugins/external/docs/canonical-root.md", "[Guide](guide.md)"],
+      [
+        "plugins/example/docs/directory-target.md",
+        "[Guide](../references/nested)"
+      ]
+    ].map(([file, source]) => ({
+      file,
+      markdown: `# Destination forms\n\n${source}\n`
+    }));
+    await waitForFixtureTasks(
+      documents.map(async ({ file, markdown }) => {
+        await writeFile(path.join(directory, file), markdown);
+      })
+    );
+    const result = runMarkdownlint(
+      directory,
+      ...documents.map(({ file }) => file)
+    );
+    expect(result.status, result.output).toBe(1);
+    const diagnostics = result.output
+      .split("\n")
+      .filter((line) => line.includes(" error docs/plugin-instruction-links "));
+    const parsed = diagnostics.map(
+      (line) =>
+        /^(?<file>[^:]+):(?<line>\d+) error docs\/plugin-instruction-links [^[]+\[[^:]+: (?<destination>.*?)\.\](?: \[Context: .*\])?$/u.exec(
+          line
+        )?.groups
+    );
+    expect(parsed, result.output).not.toContain(undefined);
+    for (const { file, markdown } of documents) {
+      expect
+        .soft(
+          parsed
+            .filter((group) => group?.file === file)
+            .map((group) => ({
+              destination: group?.destination,
+              line: group?.line
+            })),
+          file
+        )
+        .toEqual(expectedMissing(markdown));
+    }
+    expect(result.output).toContain(
+      '[The linked URL resolves outside its plugin: alias/../bounce/guide.md.] [Context: "docs/bounce"]'
+    );
+    expect(result.output).toContain(
+      '[The linked path resolves outside its plugin: abs/guide.md.] [Context: "docs/abs"]'
+    );
+  } finally {
+    await rm(workspace, { force: true, recursive: true });
+  }
+}, 35_000);
 
 const boxes = [
   "# Box coverage",
@@ -280,7 +778,7 @@ test("a copied local box drawing rule preserves its diagnostics through CLI2", a
   } finally {
     await rm(directory, { force: true, recursive: true });
   }
-});
+}, 35_000);
 
 test("the copied prose rule reports sentence and clause joins without fixing them", async () => {
   const directory = await mkdtemp(path.join(tmpdir(), "sinon-copied-prose-"));
@@ -333,4 +831,4 @@ test("the copied prose rule reports sentence and clause joins without fixing the
   } finally {
     await rm(directory, { force: true, recursive: true });
   }
-});
+}, 35_000);

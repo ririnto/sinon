@@ -11,6 +11,9 @@
     "docs/plugin-instruction-links": true,
     "docs/prose-format": false,
     "docs/table-separators": true,
+    "heading-style": {
+      "style": "atx"
+    },
     "line-length": false,
     "no-duplicate-heading": {
       "siblings_only": true
