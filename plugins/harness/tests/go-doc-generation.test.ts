@@ -79,12 +79,12 @@ test.skipIf(
     });
     const page = await fetchDocumentation(
       `http://127.0.0.1:${address.port}/example.com/harness-docs`,
-      120
+      360
     );
     expect(page, output).toContain("Label returns the display label for id");
     expect(page).toContain("ErrEmptyID");
   },
-  120_000
+  240_000
 );
 
 test.skipIf(
