@@ -117,6 +117,12 @@ Run `GOWORK=off go test ./...` from each application module to detect dependenci
 The `check` command runs all four tasks alongside Markdown checks.
 Update tool versions in the root module after checking compatibility with the target's Go directive.
 
+### Environment Variable Migration
+
+Taskfile에서 Go 도구를 찾는 루트 디렉터리에는 이제 `HARNESS_GO_MODULE` 대신 Task의 표준 변수 `ROOT_DIR`를 사용합니다.
+기존 설치에서 이 경로를 환경 변수로 지정했다면, Taskfile을 업데이트할 때 같은 값을 `ROOT_DIR`로 옮기세요.
+경로를 별도로 지정하지 않았다면 설정을 바꿀 필요가 없습니다.
+
 ## API Documentation
 
 Run `pnpm go:docs` from the root that owns the tools, then open the local address printed by pkgsite.

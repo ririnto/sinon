@@ -105,11 +105,11 @@ test.skipIf(
       path.join(import.meta.dirname, "../tooling/go/.golangci.yaml"),
       path.join(directory, ".golangci.yaml")
     );
-    const run = (script: string) =>
+    const run = (script: string, env: NodeJS.ProcessEnv = process.env) =>
       spawnSync("pnpm", ["run", script], {
         cwd: directory,
         encoding: "utf-8",
-        env: { ...process.env, GOWORK: "off" }
+        env: { ...env, GOWORK: "off" }
       });
     const setup = run("go:tools");
     expect(setup.status, setup.stderr).toBe(0);
@@ -117,6 +117,13 @@ test.skipIf(
     const correct = await readFile(source, "utf-8");
     const passing = run("check:go:lint");
     expect(passing.status, passing.stdout + passing.stderr).toBe(0);
+    const missingRoot = run("check:go:lint", {
+      ...process.env,
+      ROOT_DIR: path.join(directory, "missing tool root"),
+      TASK_X_ENV_PRECEDENCE: "0"
+    });
+    expect(missingRoot.status).not.toBe(0);
+    expect(missingRoot.stderr).toContain("missing tool root");
     await writeFile(
       source,
       correct.replace(
