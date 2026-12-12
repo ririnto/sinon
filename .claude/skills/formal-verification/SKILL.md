@@ -19,5 +19,6 @@ pnpm check:statecharts
 ```
 
 Read the counterexample trace and the transition names in the model when interpreting a TLC counterexample or updating a Mermaid projection.
-Regenerate both SVGs from their Mermaid sources with `pnpm fix:statecharts`.
+`pnpm check:statecharts` leaves both SVGs untouched and fails if either is stale.
+After changing either Mermaid source, run `pnpm fix:statecharts` to regenerate both SVGs, then rerun the check.
 The models bound the modeled interleavings and do not replace the runner's process and archive tests.
