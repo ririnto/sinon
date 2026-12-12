@@ -139,9 +139,9 @@ Sinon selects external plugins through its marketplace catalog.
 - [codegraph](https://github.com/ririnto/codegraph-plugin): the Sinon catalog follows the upstream default branch.
   The upstream repository owns the CodeGraph integration, hooks, tests, and version.
   Install it with `claude plugin install codegraph-plugin@sinon`.
-- [codex-app-server](https://github.com/ririnto/codex-app-server): the Sinon catalog follows the upstream default branch.
+- [codex-app-server](https://github.com/ririnto/codex-app-server) is available only in the Claude Code catalog.
   The upstream repository owns the MCP runtime, thread-control skill, monitor, checks, and release version.
-  Install it as `codex-app-server@sinon` in either host.
+  Install it with `claude plugin install codex-app-server@sinon`.
 - [ddgs](https://github.com/ririnto/ddgs-plugin): the Sinon catalog follows the upstream default branch.
   The upstream repository owns the DDGS web search and content extraction MCP tools and their version.
   Install it with `claude plugin install ddgs-plugin@sinon`.
