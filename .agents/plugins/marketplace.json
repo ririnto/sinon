@@ -54,18 +54,6 @@
     },
     {
       "category": "Development",
-      "name": "codex-app-server",
-      "policy": {
-        "authentication": "ON_INSTALL",
-        "installation": "AVAILABLE"
-      },
-      "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/codex-app-server.git"
-      }
-    },
-    {
-      "category": "Development",
       "name": "ddgs-plugin",
       "policy": {
         "authentication": "ON_INSTALL",
