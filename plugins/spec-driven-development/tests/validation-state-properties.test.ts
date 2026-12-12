@@ -1,58 +1,65 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, onTestFinished, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { main } from "../skills/spec-driven-development/scripts/sdd/cli.js";
 
-test("mixed generated document trees report every failure in the aggregate", () => {
-  const root = mkdtempSync(path.join(tmpdir(), "sinon-validation-property-"));
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-    rmSync(root, { force: true, recursive: true });
-  });
-  const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-  const documents = [
-    [
-      "SPEC.md",
-      "status: draft\ncall: []\n",
-      "status: invalid\ncall: invalid\n"
-    ],
-    [
-      "RESEARCH.md",
-      "subject: {name: library, version: '1'}\ntag: []\n",
-      "subject: {}\ntag: []\n"
-    ],
-    ["CONTRACT.md", "", ""]
-  ] as const;
-  for (let mask = 0; mask < 8; mask += 1) {
-    const tree = path.join(root, `tree-${mask}`, "spec");
-    for (const [index, [filename, valid, invalid]] of documents.entries()) {
+test.each([
+  { invalid: [] },
+  { invalid: ["SPEC"] },
+  { invalid: ["RESEARCH"] },
+  { invalid: ["CONTRACT"] },
+  { invalid: ["SPEC", "RESEARCH"] },
+  { invalid: ["SPEC", "CONTRACT"] },
+  { invalid: ["RESEARCH", "CONTRACT"] },
+  { invalid: ["SPEC", "RESEARCH", "CONTRACT"] }
+])(
+  "validate reports every failure for invalid documents $invalid",
+  ({ invalid }) => {
+    using scratch = mkdtempDisposableSync(
+      path.join(tmpdir(), "sinon-validation-property-")
+    );
+    const tree = path.join(scratch.path, "spec");
+    const documents = [
+      [
+        "SPEC",
+        invalid.includes("SPEC")
+          ? "status: invalid\ncall: invalid"
+          : "status: draft\ncall: []"
+      ],
+      [
+        "RESEARCH",
+        invalid.includes("RESEARCH")
+          ? "subject: {}\ntag: []"
+          : "subject: {name: library, version: '1'}\ntag: []"
+      ],
+      ["CONTRACT", ""]
+    ] as const;
+    for (const [index, [kind, fields]] of documents.entries()) {
       const directory = path.join(tree, `item-${index}`);
       mkdirSync(directory, { recursive: true });
       writeFileSync(
-        path.join(directory, filename),
-        `---\ndescription: ${index === 2 && Math.floor(mask / 2 ** index) % 2 === 1 ? "''" : "Example"}\nlast_updated: '2026-01-01'\n${Math.floor(mask / 2 ** index) % 2 === 1 ? invalid : valid}---\n\n# Example\n`
+        path.join(directory, `${kind}.md`),
+        `---\ndescription: ${kind === "CONTRACT" && invalid.includes(kind) ? "''" : "Example"}\nlast_updated: '2026-01-01'\n${fields}\n---\n\n# Example\n`
       );
     }
-    output.mockClear();
-    errors.mockClear();
-    const failed = documents.filter(
-      (_, index) => Math.floor(mask / 2 ** index) % 2 === 1
-    ).length;
-    expect(main(["validate", tree])).toBe(failed === 0 ? 0 : 1);
-    expect(output.mock.calls).toContainEqual([
-      `- Total checks: ${documents.length}`
-    ]);
-    expect(output.mock.calls).toContainEqual([
-      `- Passed: ${documents.length - failed}`
-    ]);
-    expect(output.mock.calls).toContainEqual([`- Failed: ${failed}`]);
-    expect(errors.mock.calls).toHaveLength(failed + (mask % 2));
-    if (Math.floor(mask / 4) % 2 === 1) {
-      expect(errors.mock.calls.flat().join("\n")).toContain("description");
+    using output = vi.spyOn(console, "log").mockImplementation(() => {});
+    using errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(main(["validate", tree])).toBe(invalid.length === 0 ? 0 : 1);
+    expect(output).toHaveBeenCalledWith(`- Total checks: ${documents.length}`);
+    expect(output).toHaveBeenCalledWith(
+      `- Passed: ${documents.length - invalid.length}`
+    );
+    expect(output).toHaveBeenCalledWith(`- Failed: ${invalid.length}`);
+    expect(errors).toHaveBeenCalledTimes(
+      invalid.length + Number(invalid.includes("SPEC"))
+    );
+    if (invalid.includes("CONTRACT")) {
+      expect(errors).toHaveBeenCalledWith(
+        expect.stringContaining("description")
+      );
     }
   }
-});
+);

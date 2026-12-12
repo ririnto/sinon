@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, onTestFinished, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { main } from "../skills/spec-driven-development/scripts/sdd/cli.js";
 
@@ -30,20 +30,16 @@ test.each([
 ] as const)(
   "get-frontmatter selects fields with options %j and reports the header boundary",
   (options, expected, fieldOrder) => {
-    const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-fields-"));
-    onTestFinished(() => {
-      rmSync(directory, { force: true, recursive: true });
-    });
-    const file = path.join(directory, "SPEC.md");
+    using scratch = mkdtempDisposableSync(
+      path.join(tmpdir(), "sinon-sdd-fields-")
+    );
+    const file = path.join(scratch.path, "SPEC.md");
     writeFileSync(
       file,
       "---\ntag: [one]\nstatus: draft\ndescription: Hidden\n---\n\n# Value\n\nbody: ignored\n"
     );
-    const output = vi.spyOn(console, "log").mockImplementation(() => {});
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
+    using output = vi.spyOn(console, "log").mockImplementation(() => {});
+    using errors = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(main(["get-frontmatter", "spec", file, ...options])).toBe(0);
     expect(output).toHaveBeenCalledTimes(1);
     const parsed: unknown = JSON.parse(String(output.mock.calls[0]?.[0]));
@@ -72,20 +68,16 @@ test.each([
   ["missing", "title: value\n---"],
   ["unterminated", "---\ntitle: value"]
 ])("get-frontmatter rejects a %s header without output", (_kind, content) => {
-  const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-header-"));
-  onTestFinished(() => {
-    rmSync(directory, { force: true, recursive: true });
-  });
-  const file = path.join(directory, "SPEC.md");
+  using scratch = mkdtempDisposableSync(
+    path.join(tmpdir(), "sinon-sdd-header-")
+  );
+  const file = path.join(scratch.path, "SPEC.md");
   writeFileSync(file, content);
-  const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
+  using output = vi.spyOn(console, "log").mockImplementation(() => {});
+  using errors = vi.spyOn(console, "error").mockImplementation(() => {});
   expect(main(["get-frontmatter", "spec", file])).toBe(1);
   expect(output).not.toHaveBeenCalled();
   expect(errors).toHaveBeenCalledTimes(1);
-  expect(errors.mock.calls.flat().join("\n")).toContain(file);
-  expect(errors.mock.calls.flat().join("\n")).toContain("frontmatter");
+  expect(errors).toHaveBeenCalledWith(expect.stringContaining(file));
+  expect(errors).toHaveBeenCalledWith(expect.stringContaining("frontmatter"));
 });
