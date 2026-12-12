@@ -176,7 +176,7 @@
       "license": "MIT",
       "name": "java",
       "source": "./plugins/java",
-      "version": "2026.12.10-1",
+      "version": "2026.12.12-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/java",
       "keywords": [
         "java",
