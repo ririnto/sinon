@@ -1,11 +1,14 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtempDisposable, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, onTestFinished, test } from "vitest";
+import { expect, test } from "vitest";
 
-import { fixtureEnvironment } from "../../plugins/harness/tests/fixture-command.ts";
+import {
+  fixtureEnvironment,
+  waitForFixtureTasks
+} from "../../plugins/harness/tests/fixture-command.ts";
 
 const claudeCatalog = ".claude-plugin/marketplace.json";
 const codexCatalog = ".agents/plugins/marketplace.json";
@@ -16,17 +19,17 @@ const runCheck = async (
   fixtures: Readonly<Record<string, unknown>>,
   previous?: Readonly<Record<string, unknown>>
 ) => {
-  const fixture = await mkdtemp(path.join(tmpdir(), "sinon-plugin-versions-"));
-  onTestFinished(async () => {
-    await rm(fixture, { force: true, recursive: true });
-  });
+  await using temporary = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-plugin-versions-")
+  );
+  const fixture = temporary.path;
   const script = path.join(fixture, ".github/scripts/check-plugin-versions.ts");
   await mkdir(path.dirname(script), { recursive: true });
   await cp(path.join(import.meta.dirname, "check-plugin-versions.ts"), script);
   const writeFiles = async (
     files: Readonly<Record<string, unknown>>
   ): Promise<void> => {
-    await Promise.all(
+    await waitForFixtureTasks(
       Object.entries(files).map(async ([file, contents]) => {
         const target = path.join(fixture, file);
         await mkdir(path.dirname(target), { recursive: true });

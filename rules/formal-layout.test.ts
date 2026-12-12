@@ -1,9 +1,9 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtempDisposable } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, onTestFinished, test } from "vitest";
+import { expect, test } from "vitest";
 
 const root = path.resolve(import.meta.dirname, "..");
 const checker = path.join(
@@ -55,12 +55,10 @@ test.each<ImportFixture>([
 ])(
   "classifies a literal template specifier of $loader($specifier$comment)",
   async ({ comment, loader, quote = "`", specifier, status }) => {
-    const directory = await mkdtemp(
+    await using temporary = await mkdtempDisposable(
       path.join(tmpdir(), "sinon-formal-layout-")
     );
-    onTestFinished(async () => {
-      await rm(directory, { recursive: true, force: true });
-    });
+    const directory = temporary.path;
     const objects = path.join(directory, "objects");
     await mkdir(objects);
     const gitObjects = execFileSync(

@@ -1,18 +1,18 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import type { SpawnSyncOptionsWithStringEncoding } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtempDisposable, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, onTestFinished, test } from "vitest";
+import { expect, test } from "vitest";
 
 import { waitForFixtureTasks } from "../plugins/harness/tests/fixture-command.ts";
 
 test("YAML sequence lint requires block style for nonempty sequences", async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-yaml-sequences-"));
-  onTestFinished(async () => {
-    await rm(directory, { recursive: true, force: true });
-  });
+  await using temporary = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-yaml-sequences-")
+  );
+  const directory = temporary.path;
   const gitVariables = new Set(
     execFileSync("git", ["rev-parse", "--local-env-vars"], {
       encoding: "utf-8"

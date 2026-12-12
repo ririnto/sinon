@@ -2,16 +2,15 @@ import { spawnSync } from "node:child_process";
 import {
   cp,
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readFile,
-  rm,
   symlink,
   writeFile
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, onTestFinished, test } from "vitest";
+import { expect, test } from "vitest";
 import { parse } from "yaml";
 
 import { waitForFixtureTasks } from "../../plugins/harness/tests/fixture-command.ts";
@@ -20,10 +19,10 @@ import { valueAt } from "../../plugins/harness/tests/structured-value.ts";
 const root = path.resolve(import.meta.dirname, "../..");
 
 test("version snapshots detect drift, update, and remain self-contained", async () => {
-  const fixture = await mkdtemp(path.join(tmpdir(), "sinon-version-sync-"));
-  onTestFinished(async () => {
-    await rm(fixture, { force: true, recursive: true });
-  });
+  await using temporary = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-version-sync-")
+  );
+  const fixture = temporary.path;
   await mkdir(path.join(fixture, ".github/scripts"), { recursive: true });
   await cp(
     path.join(root, ".github/scripts/sync-versions.ts"),
