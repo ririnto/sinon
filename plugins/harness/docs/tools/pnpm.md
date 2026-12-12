@@ -200,7 +200,6 @@ The profile registers and enables `docs/prose-format`, `docs/no-box-drawing`, an
 `docs/prose-format` reports sentence joins in headings, paragraphs, and table cells.
 `docs/no-box-drawing` reports the first U+2500 through U+257F character per line, including code, with its UTF-16 source column.
 `docs/no-em-dash` reports em dashes in paragraphs, lists, and GitHub alerts.
-See the [Markdown rule copy guide](../../tooling/pnpm/docs/copy-markdown-rules.md) for the source files, exclusions, and verification commands.
 `docs/table-separators` requires exactly three hyphens in the delimiter row that follows a table header, allows alignment colons, and skips fenced code, data rows, licenses, and documents marked as generated.
 The shared Markdown rules recognize generated flags in frontmatter and generated-file HTML comments starting within the first five lines, including `@generated` and `Code generated` headers.
 Exclude unmarked generator output through the target’s Markdownlint ignore configuration.

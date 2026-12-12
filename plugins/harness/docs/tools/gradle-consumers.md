@@ -6,7 +6,7 @@ The [Gradle profile](gradle.md) defines the shared standard.
 ## Project selection
 
 The Harness installer routes Java and eligible Kotlin projects to the [Gradle profile](gradle.md).
-Its bundled [multi-module sample](../../samples/gradle-multi-module/README.md) supplies the baseline.
+The [Sinon sample](#sinon-sample) supplies the baseline.
 Regiscope supplied a Gradle quality audit for this comparison.
 File Exchange has a local Gradle reference and matching ruleset, service registration, and check wiring.
 The File Exchange source establishes the shared pattern, while the installation history is unverified.

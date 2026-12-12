@@ -1,5 +1,7 @@
 # Package Guidance
 
+Follow the package-specific guidance for [Harness](harness/AGENTS.md) or [Spring](spring/AGENTS.md) when working in that package.
+
 Validate a package in its installed layout without relying on repository-only files or another installed plugin.
 Keep general orchestration profiles outside published packages.
 Use [catalog maintenance](../README.md#maintaining-the-catalogs) for changes to either host catalog or plugin identity.
