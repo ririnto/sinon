@@ -6,7 +6,7 @@ The existing process tests exercise runtime behavior.
 
 ## Running TLC
 
-From the repository root, run the checks with Java and a POSIX shell with `mktemp`.
+Run the checks from the repository root with workspace dependencies installed and `java` on `PATH`.
 The locked `tla-chaos-loop` dependency supplies TLC.
 Each command creates and removes its own temporary metadata directory.
 

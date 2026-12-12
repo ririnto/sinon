@@ -259,7 +259,7 @@
       "license": "MIT",
       "name": "observability-assets",
       "source": "./plugins/observability-assets",
-      "version": "2026.12.10-1",
+      "version": "2026.12.12-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/observability-assets",
       "keywords": [
         "prometheus",
