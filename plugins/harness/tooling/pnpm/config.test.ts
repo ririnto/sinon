@@ -470,7 +470,7 @@ describe("pnpm profile configuration", () => {
       "function withBlankLine() {\n  const value = 1;\n\n  return value;"
     );
     expect(fixed).toContain("  // Explain the return value");
-    expect(fixed).toContain('  });\n  test("second"');
+    expect(fixed).toContain('  });\n  test.concurrent.for([2])("second"');
   }, 90_000);
 
   test("Ultracite keeps implied-eval diagnostics in root and materialized configs", async ({
