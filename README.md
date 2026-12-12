@@ -332,6 +332,14 @@ Publishers must increase a declared release version when the packaged content ch
 
 ## Maintaining The Catalogs
 
+Run `pnpm check:catalog` to compare Claude Code and Codex listings without installing plugins or contacting upstream repositories.
+To inspect another checkout, run `node .github/scripts/check-catalog.ts /path/to/checkout`.
+The JSON report lists each plugin by name with its source, version, and local `SKILL.md` paths per host.
+A `null` host means the catalog omits the plugin, as Codex does for `codex-app-server`.
+External skills and undeclared versions are `null` because the report reads only repository files.
+An empty skill list means the local package exposes no discovered skills.
+Missing references and conflicting declarations produce diagnostics on stderr and a nonzero exit status.
+
 Edit both host catalogs to add, remove, or change a shared catalog entry.
 Keep each local package's Codex identity aligned with its Claude marketplace entry.
 Keep a local `.claude-plugin/plugin.json` manifest's identity fields aligned with its marketplace entry.

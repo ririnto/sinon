@@ -8,6 +8,7 @@
   },
   "scripts": {
     "check": "run-p --node-run --print-name check:cpu check:light check:test:unit check:network",
+    "check:catalog": "node .github/scripts/check-catalog.ts",
     "check:consumers:html": "node .github/scripts/check-storybook.ts html",
     "check:consumers:react": "node .github/scripts/check-storybook.ts react",
     "check:consumers:samples": "node .github/scripts/check-samples.ts",

@@ -1,0 +1,146 @@
+import path from "node:path";
+
+import { skillPaths } from "./catalog-skills.ts";
+import { checkCatalogs, isRecord, report } from "./check-plugin-versions.ts";
+
+interface PackageInfo {
+  source: string;
+  version: string | null;
+  skills: string[] | null;
+}
+
+interface Discovery {
+  name: string;
+  claude: PackageInfo | null;
+  codex: PackageInfo | null;
+}
+
+const externalSource = (source: unknown, location: string): string => {
+  if (
+    isRecord(source) &&
+    typeof source.url === "string" &&
+    URL.canParse(source.url)
+  ) {
+    const url = new URL(source.url);
+    if (
+      !["https:", "ssh:"].includes(url.protocol) ||
+      url.password ||
+      (url.username && url.username !== "git") ||
+      url.search ||
+      url.hash ||
+      "ref" in source ||
+      "sha" in source
+    ) {
+      report(
+        `${location}: expected an unpinned repository URL without credentials`
+      );
+      return "";
+    }
+    if (source.source === "url") {
+      return source.url;
+    }
+    if (
+      source.source === "git-subdir" &&
+      typeof source.path === "string" &&
+      source.path !== "" &&
+      !path.isAbsolute(source.path) &&
+      !source.path.split("/").includes("..")
+    ) {
+      return `${source.url}#${source.path}`;
+    }
+  }
+  report(`${location}: expected a local plugin or an external repository URL`);
+  return "";
+};
+
+const compare = (row: Discovery): void => {
+  const { name, claude, codex } = row;
+  if (claude && codex) {
+    if (claude.source !== codex.source) {
+      report(
+        `${name}: inconsistent sources, Claude Code = ${claude.source}, Codex = ${codex.source}`
+      );
+    }
+    if (claude.skills === null && claude.version !== codex.version) {
+      report(`${name}: inconsistent external versions across catalogs`);
+    }
+    if (
+      claude.skills &&
+      codex.skills &&
+      JSON.stringify(claude.skills) !== JSON.stringify(codex.skills)
+    ) {
+      report(
+        `${name}: inconsistent skill entrypoints for Claude Code and Codex`
+      );
+    }
+  } else if (
+    name !== "codex-app-server" &&
+    (claude ?? codex)?.skills === null
+  ) {
+    report(
+      `${name}: missing external listing in ${claude ? ".agents/plugins/marketplace.json" : ".claude-plugin/marketplace.json"}`
+    );
+  }
+};
+
+const discover = (root: string) => {
+  const rows = new Map<string, Discovery>();
+  for (const { host, location, plugin, directory, manifest } of checkCatalogs(
+    root
+  )) {
+    const { name, source, version } = plugin;
+    if (typeof name !== "string" || name.trim() === "") {
+      report(`${location}: missing plugin name`);
+      continue;
+    }
+    const row = rows.get(name) ?? { name, claude: null, codex: null };
+    rows.set(name, row);
+    if (host === "codex" && name === "codex-app-server") {
+      report(
+        `${location}: remove codex-app-server from Codex (Claude Code only)`
+      );
+    }
+    const label = `${location} (${name})`;
+    if (directory === undefined) {
+      if (
+        typeof source !== "string" &&
+        !(isRecord(source) && source.source === "local")
+      ) {
+        row[host] = {
+          source: externalSource(source, label),
+          version: typeof version === "string" ? version : null,
+          skills: null
+        };
+      }
+    } else {
+      const declared =
+        manifest?.skills === undefined ? plugin.skills : manifest.skills;
+      row[host] = {
+        source: directory,
+        version: typeof version === "string" ? version : null,
+        skills: skillPaths(root, directory, declared, (message) => {
+          report(`${label}: ${message}`);
+        })
+      };
+    }
+  }
+  const sorted = [...rows.values()].toSorted((left, right) =>
+    left.name < right.name ? -1 : 1
+  );
+  for (const row of sorted) {
+    compare(row);
+  }
+  return sorted;
+};
+
+try {
+  if (process.argv.length > 3) {
+    throw new Error("Usage: pnpm check:catalog [repository-root]");
+  }
+  const rows = discover(
+    path.resolve(process.argv[2] ?? path.join(import.meta.dirname, "../.."))
+  );
+  process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`);
+} catch (error) {
+  report(error instanceof Error ? error.message : "Could not inspect catalogs");
+}
