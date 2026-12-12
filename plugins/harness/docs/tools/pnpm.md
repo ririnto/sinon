@@ -179,6 +179,7 @@ The blank-line rule checks physical blank lines inside executable function bodie
 The inline-comment rule diagnoses explanatory comments and preserves declaration documentation, required directives, and license markers.
 The sibling-spacing rule requires one blank line only when an unshadowed named import from Vitest, Jest globals, or Bun proves a registration boundary.
 Direct `describe` callbacks and program-level registrations are recognized, including named import aliases, static `only`, `skip`, `concurrent`, and `sequential` modifiers, and direct `each` factories.
+Vitest also supports `describe.for`, `test.for`, and `it.for` with the same spacing.
 Global names, namespace calls, unknown factories, shadowed bindings, ordinary callbacks, and gaps containing comments remain outside the registration-spacing diagnostic.
 Required directives between registrations stay intact because moving them can change their target.
 The built-in test-padding rule supplies padding around test calls but does not express this exact sibling lifecycle and proven-binding contract, so the AST-aware diagnostic handles it without an automatic fix.

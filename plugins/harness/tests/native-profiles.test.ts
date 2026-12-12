@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   createCommandFixture,
+  fixtureEnvironment,
   waitForFixtureTasks
 } from "./fixture-command.ts";
 import { arrayValue, stringValue } from "./structured-value.ts";
@@ -49,26 +50,6 @@ const nativeProfiles = [
   }
 ] as const;
 
-/**
- * Builds the environment for spawned fixture tools.
- * Drops Git local variables so fixture Git commands stay within their own repository.
- */
-const fixtureEnvironment = (): NodeJS.ProcessEnv => {
-  const localNames = new Set(
-    execFileSync("git", ["rev-parse", "--local-env-vars"], {
-      encoding: "utf-8"
-    })
-      .trim()
-      .split("\n")
-  );
-  return {
-    ...Object.fromEntries(
-      Object.entries(process.env).filter(([name]) => !localNames.has(name))
-    ),
-    PATH: `${path.join(repositoryRoot, "node_modules/.bin")}${path.delimiter}${process.env.PATH}`
-  };
-};
-
 const gitIdentity = [
   "-c",
   "user.name=Native Fixture",
@@ -82,7 +63,10 @@ const git = (
 ) => spawnSync("git", [...gitIdentity, ...args], options);
 
 const profileTest = test
-  .extend("environment", { scope: "file" }, fixtureEnvironment)
+  .extend("environment", { scope: "file" }, () => ({
+    ...fixtureEnvironment(),
+    PATH: `${path.join(repositoryRoot, "node_modules/.bin")}${path.delimiter}${process.env.PATH}`
+  }))
   .extend(
     "profileRoot",
     { scope: "file" },

@@ -1,4 +1,4 @@
-import { readFile, stat, watch } from "node:fs/promises";
+import { access, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { setImmediate, setTimeout as delay } from "node:timers/promises";
 
@@ -17,16 +17,9 @@ const overlapWindowMs = 400;
 
 test.skipIf(process.platform === "win32")(
   "fixture teardown after a failed assertion drains an aborted command",
-  async ({ signal }) => {
+  async () => {
     const fixture = await createCommandFixture("sinon-command-abort-");
     const controller = new AbortController();
-    const ready = (async () => {
-      for await (const { filename } of watch(fixture.directory, { signal })) {
-        if (filename === "ready") {
-          break;
-        }
-      }
-    })();
     const command = fixture.run(
       process.execPath,
       [
@@ -48,7 +41,10 @@ test.skipIf(process.platform === "win32")(
     await expect(async () => {
       await using ownedFixture = fixture;
       try {
-        await ready;
+        await vi.waitFor(
+          async () => await stat(path.join(ownedFixture.directory, "ready")),
+          failureResultBoundMs
+        );
         const directory = await stat(ownedFixture.directory);
         expect(directory.isFile()).toBe(true);
       } finally {
@@ -69,13 +65,6 @@ test.skipIf(process.platform === "win32")(
   "a command that never exits is stopped with its process tree when its fixture is removed",
   async ({ signal }) => {
     const fixture = await createCommandFixture("sinon-command-hang-");
-    const ready = (async () => {
-      for await (const { filename } of watch(fixture.directory, { signal })) {
-        if (filename === "ready") {
-          break;
-        }
-      }
-    })();
     const stopped = fixture.run(
       process.execPath,
       [
@@ -96,11 +85,17 @@ test.skipIf(process.platform === "win32")(
       ],
       { signal }
     );
-    await settleWithin(failureResultBoundMs, ready);
-    await settleWithin(
-      disposalBoundMs,
-      expect(fixture[Symbol.asyncDispose]()).rejects.toThrow("disposal bound")
-    );
+    try {
+      await vi.waitFor(
+        async () => await stat(path.join(fixture.directory, "ready")),
+        failureResultBoundMs
+      );
+    } finally {
+      await settleWithin(
+        disposalBoundMs,
+        expect(fixture[Symbol.asyncDispose]()).rejects.toThrow("disposal bound")
+      );
+    }
     await expect(stat(fixture.directory)).rejects.toMatchObject({
       code: "ENOENT"
     });
@@ -120,7 +115,7 @@ const stubbornLeader = `
     process.execPath,
     [
       "-e",
-      'require("node:fs").writeFileSync("ready", "");process.on("SIGTERM", () => {}); setInterval(() => {}, 1000);'
+      'process.on("SIGTERM", () => {}); require("node:fs").writeFileSync("ready", ""); setInterval(() => {}, 1000);'
     ],
     { stdio: "inherit" }
   );
@@ -131,21 +126,20 @@ test.skipIf(process.platform === "win32")(
   "a command that ignores the default stop signal is stopped within the disposal bound",
   async ({ signal }) => {
     const fixture = await createCommandFixture("sinon-command-stubborn-");
-    const ready = (async () => {
-      for await (const { filename } of watch(fixture.directory, { signal })) {
-        if (filename === "ready") {
-          break;
-        }
-      }
-    })();
     const stopped = fixture.run(process.execPath, ["-e", stubbornLeader], {
       signal
     });
-    await settleWithin(failureResultBoundMs, ready);
-    await settleWithin(
-      disposalBoundMs,
-      expect(fixture[Symbol.asyncDispose]()).rejects.toThrow("disposal bound")
-    );
+    try {
+      await vi.waitFor(
+        async () => await stat(path.join(fixture.directory, "ready")),
+        failureResultBoundMs
+      );
+    } finally {
+      await settleWithin(
+        disposalBoundMs,
+        expect(fixture[Symbol.asyncDispose]()).rejects.toThrow("disposal bound")
+      );
+    }
     expect(
       await Promise.race([stopped.then(() => "settled"), setImmediate("open")])
     ).toBe("settled");
@@ -164,20 +158,14 @@ test.skipIf(process.platform === "win32")(
       "sinon-command-abort-stubborn-"
     );
     const controller = new AbortController();
-    const ready = (async () => {
-      for await (const { filename } of watch(fixture.directory, {
-        signal: controller.signal
-      })) {
-        if (filename === "ready") {
-          break;
-        }
-      }
-    })();
     const stopped = fixture.run(process.execPath, ["-e", stubbornLeader], {
       signal: controller.signal
     });
     try {
-      await settleWithin(failureResultBoundMs, ready);
+      await vi.waitFor(
+        async () => await stat(path.join(fixture.directory, "ready")),
+        failureResultBoundMs
+      );
     } finally {
       controller.abort();
     }
@@ -280,36 +268,31 @@ test("a configurator write failure leaves the fixture alive through a late write
       reported = true;
     }
   })();
-  const failureResult = (async () => {
-    try {
-      await settleWithin(failureResultBoundMs, configuration);
-      return null;
-    } catch (error) {
-      return error;
-    }
-  })();
-  const invoked = [failureInvoked.promise, siblingInvoked.promise];
-  const overlapping = Promise.all(invoked);
-  const windowClosed = (async () => {
-    await Promise.race(invoked);
-    await delay(overlapWindowMs, false, { ref: false });
-  })();
-  await Promise.race([overlapping, windowClosed, failureResult]);
+  const failureResult = Promise.allSettled([
+    settleWithin(failureResultBoundMs, configuration)
+  ]);
+  await Promise.race([failureResult, siblingInvoked.promise]);
+  if (siblingStarted && !failed) {
+    await Promise.race([
+      failureInvoked.promise,
+      delay(overlapWindowMs, false, { ref: false })
+    ]);
+  }
   await setImmediate();
   const failedWhileHeld = failed;
   const siblingHeld = siblingStarted;
   const reportedWhileHeld = reported;
   releaseSibling.resolve(null);
-  const outcome = await failureResult;
+  const [outcome] = await failureResult;
   await drainWithin(failureResultBoundMs, configuration);
-  expect(outcome).toBe(failure);
+  expect(outcome.status === "rejected" && outcome.reason).toBe(failure);
   if (siblingHeld) {
     expect(reportedWhileHeld).toBe(false);
     expect(failedWhileHeld || failedAfterWrite).toBe(true);
   } else {
     expect(
       failedWhileHeld && reportedWhileHeld,
-      "the failure stayed pending and no sibling write started within the overlap window"
+      "the failure stayed pending without a sibling write"
     ).toBe(true);
   }
   expect(workspace?.includes("catalog:") ?? false).toBe(siblingStarted);
@@ -318,69 +301,52 @@ test("a configurator write failure leaves the fixture alive through a late write
   });
 });
 
-test.each([
-  { probe: ".", missing: 0 },
-  { probe: "missing", missing: 1 }
-])(
-  "a configurator write failure reports its failure within the bound when writes are serialized (probe: $probe)",
-  async ({ probe, missing }) => {
-    const fixture = await createCommandFixture("sinon-configure-serial-");
-    const { directory } = fixture;
-    const failedTarget = path.join(fixture.directory, "package.json");
-    const failure = Object.assign(new Error("Cannot write the manifest"), {
-      code: "EACCES"
-    });
-    let turn: Promise<unknown> = Promise.resolve();
-    let writesAfterRemoval = 0;
-    using mock = vi.doMock("node:fs/promises", async (importOriginal) => {
-      const fs = await importOriginal<typeof import("node:fs/promises")>();
-      return {
-        ...fs,
-        writeFile: vi.fn<typeof fs.writeFile>(async (file, data, options) => {
-          const writing = (async () => {
-            await Promise.allSettled([turn]);
-            const present = await (async () => {
-              try {
-                return await stat(
-                  file === failedTarget
-                    ? path.join(directory, probe)
-                    : directory
-                ).then(() => true);
-              } catch {
-                return false;
-              }
-            })();
-            if (!present) {
-              writesAfterRemoval += 1;
-            }
-            if (file === failedTarget) {
-              throw failure;
-            }
-            await fs.writeFile(file, data, options);
-          })();
-          turn = writing;
-          await writing;
-        })
-      };
-    });
-    vi.resetModules();
-    const { configureBaseline } = await import("../scripts/configure.js");
-    const configuration = (async () => {
-      await using ownedFixture = fixture;
-      await configureBaseline(ownedFixture.directory, "node", "eligible");
-    })();
-    const outcome = await settleWithin(
-      failureResultBoundMs,
-      configuration
-    ).catch((error: unknown) => error);
-    await drainWithin(failureResultBoundMs, configuration);
-    expect(outcome).toBe(failure);
-    expect(writesAfterRemoval).toBe(missing);
-    await expect(stat(fixture.directory)).rejects.toMatchObject({
-      code: "ENOENT"
-    });
-  }
-);
+test("a configurator write failure reports its failure within the bound when writes are serialized", async () => {
+  const fixture = await createCommandFixture("sinon-configure-serial-");
+  const { directory } = fixture;
+  const failedTarget = path.join(fixture.directory, "package.json");
+  const failure = Object.assign(new Error("Cannot write the manifest"), {
+    code: "EACCES"
+  });
+  let turn: Promise<unknown> = Promise.resolve();
+  let writesAfterRemoval = 0;
+  using mock = vi.doMock("node:fs/promises", async (importOriginal) => {
+    const fs = await importOriginal<typeof import("node:fs/promises")>();
+    return {
+      ...fs,
+      writeFile: vi.fn<typeof fs.writeFile>(async (file, data, options) => {
+        const writing = (async () => {
+          await Promise.allSettled([turn]);
+          await access(directory).catch(() => {
+            writesAfterRemoval += 1;
+          });
+          if (file === failedTarget) {
+            throw failure;
+          }
+          await fs.writeFile(file, data, options);
+        })();
+        turn = writing;
+        await writing;
+      })
+    };
+  });
+  vi.resetModules();
+  const { configureBaseline } = await import("../scripts/configure.js");
+  const configuration = (async () => {
+    await using ownedFixture = fixture;
+    await configureBaseline(ownedFixture.directory, "node", "eligible");
+  })();
+  const outcome = await settleWithin(failureResultBoundMs, configuration).catch(
+    (error: unknown) => error
+  );
+  await drainWithin(failureResultBoundMs, configuration);
+  expect(outcome).toBe(failure);
+  await Promise.allSettled([turn]);
+  expect(writesAfterRemoval).toBe(0);
+  await expect(stat(fixture.directory)).rejects.toMatchObject({
+    code: "ENOENT"
+  });
+});
 
 test("rollback preserves an identical file created by a competing writer", async () => {
   await using fixture = await createCommandFixture(

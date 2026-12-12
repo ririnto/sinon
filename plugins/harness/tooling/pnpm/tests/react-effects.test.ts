@@ -1,5 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdtempDisposable,
+  readFile,
+  symlink,
+  writeFile
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -277,32 +282,30 @@ test("root and materialized configs report adopted policies as errors", async ({
 }, 60_000);
 
 test("Harness package scripts diagnose direct React effects without rewriting source", async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-react-install-"));
-  try {
-    await configureBaseline(directory, "react", "eligible");
-    await symlink(
-      new URL("../../../../../node_modules", import.meta.url),
-      path.join(directory, "node_modules"),
-      "dir"
+  await using temporary = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-react-install-")
+  );
+  const { path: directory } = temporary;
+  await configureBaseline(directory, "react", "eligible");
+  await symlink(
+    new URL("../../../../../node_modules", import.meta.url),
+    path.join(directory, "node_modules"),
+    "dir"
+  );
+  const sample = path.join(directory, "sample.ts");
+  const source = 'import { useEffect } from "react";\n\nuseEffect(() => {});\n';
+  await writeFile(sample, source);
+  for (const script of ["check:ultracite", "fix:ultracite"]) {
+    const result = spawnSync("pnpm", ["run", script], {
+      cwd: directory,
+      encoding: "utf-8",
+      timeout: 60_000
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.status, script).toBe(1);
+    expect(`${result.stdout}\n${result.stderr}`, script).toContain(
+      "react-effects(no-direct-use-effect)"
     );
-    const sample = path.join(directory, "sample.ts");
-    const source =
-      'import { useEffect } from "react";\n\nuseEffect(() => {});\n';
-    await writeFile(sample, source);
-    for (const script of ["check:ultracite", "fix:ultracite"]) {
-      const result = spawnSync("pnpm", ["run", script], {
-        cwd: directory,
-        encoding: "utf-8",
-        timeout: 60_000
-      });
-      expect(result.error).toBeUndefined();
-      expect(result.status, script).toBe(1);
-      expect(`${result.stdout}\n${result.stderr}`, script).toContain(
-        "react-effects(no-direct-use-effect)"
-      );
-    }
-    expect(await readFile(sample, "utf-8")).toBe(source);
-  } finally {
-    await rm(directory, { force: true, recursive: true });
   }
+  expect(await readFile(sample, "utf-8")).toBe(source);
 }, 90_000);

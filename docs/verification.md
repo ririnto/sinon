@@ -56,7 +56,6 @@ The root [package scripts](../package.json) own command composition.
 `pnpm check` runs the CPU, light, unit, and network checks concurrently.
 Local hooks run only `pnpm check:local`, without shfmt or the test suite.
 CI runs the same lanes on separate runners and distributes unit test files with Vitest's `--shard` option.
-The execution targets are one minute for the slowest unit shard and five minutes for the complete PR gate, not termination timeouts.
 See [Copy Markdownlint rules](copy-markdown-rules.md) for the copyable sources and loader checks.
 The [Harness pnpm reference](../plugins/harness/docs/tools/pnpm.md) explains differences between root checks and installed profile checks.
 The [state-machine inventory](state-machines.md) maps maintained lifecycles to their source and verification.

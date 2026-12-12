@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, onTestFinished, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { main } from "../skills/spec-driven-development/scripts/sdd/cli.js";
 
@@ -23,22 +23,18 @@ test.each([
 ] as const)(
   "list-frontmatter renders %s from %j",
   (field, frontmatter, expected) => {
-    const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-record-"));
-    onTestFinished(() => {
-      rmSync(directory, { force: true, recursive: true });
-    });
-    const file = path.join(directory, "SPEC.md");
+    using scratch = mkdtempDisposableSync(
+      path.join(tmpdir(), "sinon-sdd-record-")
+    );
+    const file = path.join(scratch.path, "SPEC.md");
     writeFileSync(
       file,
       `---\ndescription: Example\n${frontmatter}\n---\n\n# Example\n`
     );
-    const output = vi.spyOn(console, "log").mockImplementation(() => {});
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
+    using output = vi.spyOn(console, "log").mockImplementation(() => {});
+    using errors = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(
-      main(["list-frontmatter", directory, "--jsonl", "--fields", field])
+      main(["list-frontmatter", scratch.path, "--jsonl", "--fields", field])
     ).toBe(0);
     expect(output).toHaveBeenCalledTimes(1);
     expect(JSON.parse(String(output.mock.calls[0]?.[0]))).toEqual({
@@ -78,27 +74,23 @@ test.each([
     []
   ]
 ] as const)("list-frontmatter applies selection %j", (options, expected) => {
-  const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-selection-"));
-  onTestFinished(() => {
-    rmSync(directory, { force: true, recursive: true });
-  });
+  using scratch = mkdtempDisposableSync(
+    path.join(tmpdir(), "sinon-sdd-selection-")
+  );
   writeFileSync(
-    path.join(directory, "SPEC.md"),
+    path.join(scratch.path, "SPEC.md"),
     "---\nstatus: implemented\ntag: [ingest, domain]\ncategory: [api, ui]\n---\n\n# Ingest\n"
   );
   writeFileSync(
-    path.join(directory, "RESEARCH.md"),
+    path.join(scratch.path, "RESEARCH.md"),
     '---\nstatus: draft\ntag: " domain "\ncategory: cli\n---\n\n# Research\n'
   );
-  const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
+  using output = vi.spyOn(console, "log").mockImplementation(() => {});
+  using errors = vi.spyOn(console, "error").mockImplementation(() => {});
   expect(
     main([
       "list-frontmatter",
-      directory,
+      scratch.path,
       "--jsonl",
       "--fields",
       "title",
@@ -113,7 +105,7 @@ test.each([
       .map((row): unknown => JSON.parse(row))
   ).toEqual(
     expected.map(({ name, title }) => ({
-      file: path.join(directory, name),
+      file: path.join(scratch.path, name),
       title
     }))
   );
@@ -121,23 +113,19 @@ test.each([
 });
 
 test("list-frontmatter preserves JavaScript coercion for non-scalar YAML fields", () => {
-  const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-coercion-"));
-  onTestFinished(() => {
-    rmSync(directory, { force: true, recursive: true });
-  });
-  const file = path.join(directory, "SPEC.md");
+  using scratch = mkdtempDisposableSync(
+    path.join(tmpdir(), "sinon-sdd-coercion-")
+  );
+  const file = path.join(scratch.path, "SPEC.md");
   writeFileSync(
     file,
     "---\ncreated: {value: one}\ndescription: [one, two]\nsubject: {name: {value: model}, version: [1, 2]}\ntag: [{value: one}, [1, 2], null]\n---\n\n# Example\n"
   );
-  const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
+  using output = vi.spyOn(console, "log").mockImplementation(() => {});
   expect(
     main([
       "list-frontmatter",
-      directory,
+      scratch.path,
       "--jsonl",
       "--fields",
       "created,description,subject,tag"

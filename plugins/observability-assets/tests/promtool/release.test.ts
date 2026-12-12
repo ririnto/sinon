@@ -1,112 +1,17 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtempDisposable, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Socket } from "node:net";
+import type { ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { create } from "tar";
-import { expect, test } from "vitest";
+import { test } from "vitest";
 
 import { downloadReleaseAssets, execute, verifiedExecutable } from "./run.js";
-
-const withLocalServer = async (
-  handler: (request: IncomingMessage, response: ServerResponse) => void,
-  operation: (baseUrl: string) => Promise<void>
-): Promise<void> => {
-  const server = createServer(handler);
-  const sockets = new Set<Socket>();
-  server.on("connection", (socket) => {
-    sockets.add(socket);
-    socket.once("close", () => {
-      sockets.delete(socket);
-    });
-  });
-  const listening = once(server, "listening");
-  server.listen(0, "127.0.0.1");
-  await listening;
-  const address = server.address();
-  if (address === null || typeof address === "string") {
-    throw new Error("Missing local server address");
-  }
-  try {
-    await operation(`http://127.0.0.1:${address.port}`);
-  } finally {
-    for (const socket of sockets) {
-      socket.destroy();
-    }
-    const closed = once(server, "close");
-    server.close();
-    await closed;
-  }
-};
-
-const makeResponseTracker = () => {
-  const closedPaths = new Set<string>();
-  const { promise: allClosed, resolve: resolveAllClosed } =
-    Promise.withResolvers<null>();
-  return {
-    allClosed,
-    closedPaths,
-    track: (requestPath: string, response: ServerResponse): void => {
-      response.once("close", () => {
-        closedPaths.add(requestPath);
-        if (closedPaths.size === 2) {
-          resolveAllClosed(null);
-        }
-      });
-    }
-  };
-};
-
-const serveOpenResponses = (
-  tracker: ReturnType<typeof makeResponseTracker>,
-  statusFor: (requestPath: string) => number,
-  destroyPath?: string
-): ((request: IncomingMessage, response: ServerResponse) => void) => {
-  const pending = new Map<string, ServerResponse>();
-  return (request, response) => {
-    const requestPath = request.url ?? "";
-    tracker.track(requestPath, response);
-    pending.set(requestPath, response);
-    if (pending.size === 2) {
-      for (const [pendingPath, pendingResponse] of pending) {
-        pendingResponse.writeHead(statusFor(pendingPath));
-        pendingResponse.flushHeaders();
-        pendingResponse.write("held response body");
-        if (pendingPath === destroyPath) {
-          const timeout = setTimeout(() => {
-            pendingResponse.destroy();
-          }, 25);
-          pendingResponse.once("close", () => {
-            clearTimeout(timeout);
-          });
-        }
-      }
-    }
-  };
-};
-
-const waitForResponseClosures = async (
-  allClosed: Promise<null>,
-  closedPaths: ReadonlySet<string>
-): Promise<void> => {
-  const controller = new AbortController();
-  const result = await Promise.race([
-    allClosed,
-    delay(2000, "timeout", { signal: controller.signal })
-  ]);
-  controller.abort();
-  if (result === "timeout") {
-    throw new Error("Release response bodies remained open");
-  }
-  expect([...closedPaths].toSorted()).toEqual(["/archive", "/checksums"]);
-};
 
 const processExists = (pid: number): boolean => {
   try {
@@ -127,63 +32,88 @@ const archiveBytes = async (
   files: Readonly<Record<string, string | Uint8Array>>,
   members: readonly string[] = Object.keys(files)
 ): Promise<Buffer> => {
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-release-test-"));
-  try {
-    const writes = Object.entries(files).map(async ([member, content]) => {
-      await mkdir(path.dirname(path.join(directory, member)), {
-        recursive: true
-      });
-      await writeFile(path.join(directory, member), content);
-    });
-    for (const result of await Promise.allSettled(writes)) {
-      if (result.status === "rejected") {
-        throw result.reason;
-      }
+  await using directory = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-release-test-")
+  );
+  const writes = Object.entries(files).map(async ([member, content]) => {
+    const target = path.join(directory.path, member);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, content);
+  });
+  for (const result of await Promise.allSettled(writes)) {
+    if (result.status === "rejected") {
+      throw result.reason;
     }
-    return Buffer.from(
-      await new Response(
-        create({ cwd: directory, gzip: true }, [...members])
-      ).arrayBuffer()
-    );
-  } finally {
-    await rm(directory, { force: true, recursive: true });
   }
+  return Buffer.from(
+    await new Response(
+      create({ cwd: directory.path, gzip: true }, [...members])
+    ).arrayBuffer()
+  );
 };
 
 const checksumIndex = (bytes: Uint8Array): string =>
   `${createHash("sha256").update(bytes).digest("hex")}  release.tar.gz`;
 
-test("closes failed and sibling release response bodies", async () => {
-  const tracker = makeResponseTracker();
-  await withLocalServer(
-    serveOpenResponses(tracker, (requestPath) =>
-      requestPath === "/checksums" ? 503 : 200
-    ),
-    async (baseUrl) => {
-      await expect(
-        downloadReleaseAssets(`${baseUrl}/archive`, `${baseUrl}/checksums`)
-      ).rejects.toThrow("503");
-      await waitForResponseClosures(tracker.allClosed, tracker.closedPaths);
+test.concurrent.for(["HTTP 503", "truncated body"])(
+  "closes both release responses after a %s failure",
+  async (failure, { expect, onTestFinished }) => {
+    const closed = new Set<string>();
+    const pending = new Map<string, ServerResponse>();
+    const server = createServer((request, response) => {
+      const url = request.url ?? "";
+      response.once("close", () => {
+        closed.add(url);
+      });
+      pending.set(url, response);
+      if (pending.size === 2) {
+        for (const [route, body] of pending) {
+          if (failure === "truncated body" && route === "/archive") {
+            body.writeHead(200);
+            body.write("partial archive", () => {
+              body.destroy();
+            });
+          } else {
+            body.writeHead(
+              failure === "HTTP 503" && route === "/checksums" ? 503 : 200
+            );
+            body.write("held response body");
+          }
+        }
+      }
+    });
+    onTestFinished(async () => {
+      const finished = once(server, "close");
+      server.close();
+      server.closeAllConnections();
+      await finished;
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    if (address === null || typeof address === "string") {
+      throw new Error("Missing local server address");
     }
-  );
-});
+    const base = `http://127.0.0.1:${address.port}`;
+    const download = downloadReleaseAssets(
+      `${base}/archive`,
+      `${base}/checksums`
+    );
+    await (failure === "HTTP 503"
+      ? expect(download).rejects.toThrow("503")
+      : expect(download).rejects.toMatchObject({
+          cause: { code: "UND_ERR_SOCKET" }
+        }));
+    await expect
+      .poll(() => closed, { timeout: 2000 })
+      .toEqual(new Set(["/archive", "/checksums"]));
+  }
+);
 
-test("closes a sibling body when release body consumption fails", async () => {
-  const tracker = makeResponseTracker();
-  await withLocalServer(
-    serveOpenResponses(tracker, () => 200, "/archive"),
-    async (baseUrl) => {
-      await expect(
-        downloadReleaseAssets(`${baseUrl}/archive`, `${baseUrl}/checksums`)
-      ).rejects.toMatchObject({ cause: { code: "UND_ERR_SOCKET" } });
-      await waitForResponseClosures(tracker.allClosed, tracker.closedPaths);
-    }
-  );
-});
-
-test.skipIf(process.platform === "win32").each(["SIGINT", "SIGTERM"] as const)(
+test.skipIf(process.platform === "win32").for(["SIGINT", "SIGTERM"] as const)(
   "stops its child and removes signal listeners on %s",
-  async (interruption) => {
+  { timeout: 10_000 },
+  async (interruption, { expect }) => {
     const runnerPath = fileURLToPath(new URL("run.ts", import.meta.url));
     const fixtureSource =
       "console.log(process.pid); setTimeout(() => {}, 30000);";
@@ -233,24 +163,23 @@ process.exitCode = status;`;
         process.kill(childPid, "SIGKILL");
       }
     }
-  },
-  10_000
+  }
 );
 
-test("cleans signal listeners after child success, spawn error, and signal exit", async () => {
+test("cleans signal listeners after child success, spawn error, and signal exit", async ({
+  expect
+}) => {
   const originalListeners = signalListenerCounts();
   await expect(
     execute(process.execPath, ["-e", "process.exit(0)"])
   ).resolves.toBe(0);
   expect(signalListenerCounts()).toEqual(originalListeners);
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-exec-error-"));
-  try {
-    await expect(
-      execute(path.join(directory, "missing-executable"), [])
-    ).rejects.toMatchObject({ code: "ENOENT" });
-  } finally {
-    await rm(directory, { force: true, recursive: true });
-  }
+  await using directory = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-exec-error-")
+  );
+  await expect(
+    execute(path.join(directory.path, "missing-executable"), [])
+  ).rejects.toMatchObject({ code: "ENOENT" });
   expect(signalListenerCounts()).toEqual(originalListeners);
   await expect(
     execute(process.execPath, ["-e", 'process.kill(process.pid, "SIGTERM")'])
@@ -258,42 +187,27 @@ test("cleans signal listeners after child success, spawn error, and signal exit"
   expect(signalListenerCounts()).toEqual(originalListeners);
 });
 
-test("rejects a release archive whose checksum does not match", async () => {
+const bytesWithoutArchive = new Uint8Array([1]);
+const validChecksum = checksumIndex(bytesWithoutArchive);
+
+test.concurrent.for([
+  ["mismatched", `${"0".repeat(64)}  release.tar.gz`],
+  ["unrelated", validChecksum.replace("release.tar.gz", "other.tar.gz")],
+  ["ambiguous", `${validChecksum}\n${validChecksum}`]
+])("rejects a %s checksum", async ([, index], { expect }) => {
   await expect(
     verifiedExecutable(
-      new Uint8Array([1]),
-      `${"0".repeat(64)}  release.tar.gz`,
+      bytesWithoutArchive,
+      index,
       "release.tar.gz",
       "release/promtool"
     )
   ).rejects.toThrow("Invalid official release checksum");
 });
 
-test("rejects a checksum for another archive", async () => {
-  await expect(
-    verifiedExecutable(
-      new Uint8Array([1]),
-      `${"0".repeat(64)}  other.tar.gz`,
-      "release.tar.gz",
-      "release/promtool"
-    )
-  ).rejects.toThrow("Invalid official release checksum");
-});
-
-test("rejects ambiguous checksum entries for the selected archive", async () => {
-  const bytes = new Uint8Array([1]);
-  const checksum = checksumIndex(bytes);
-  await expect(
-    verifiedExecutable(
-      bytes,
-      `${checksum}\n${checksum}`,
-      "release.tar.gz",
-      "release/promtool"
-    )
-  ).rejects.toThrow("Invalid official release checksum");
-});
-
-test("selects only the requested regular executable from a verified archive", async () => {
+test.concurrent("selects only the requested regular executable from a verified archive", async ({
+  expect
+}) => {
   const payload = Buffer.from([0, 255, 128, 1]);
   const bytes = await archiveBytes({
     "release/promtool": payload,
@@ -308,7 +222,9 @@ test("selects only the requested regular executable from a verified archive", as
   expect(executable).toEqual(payload);
 });
 
-test("rejects a verified archive that omits its executable", async () => {
+test.concurrent("rejects a verified archive that omits its executable", async ({
+  expect
+}) => {
   const bytes = await archiveBytes({ "release/other": "content" });
   await expect(
     verifiedExecutable(
@@ -320,7 +236,9 @@ test("rejects a verified archive that omits its executable", async () => {
   ).rejects.toThrow("Missing release executable");
 });
 
-test("rejects duplicate executable entries in a verified archive", async () => {
+test.concurrent("rejects duplicate executable entries in a verified archive", async ({
+  expect
+}) => {
   const bytes = await archiveBytes({ "release/promtool": "executable" }, [
     "release/promtool",
     "release/promtool"
@@ -335,34 +253,36 @@ test("rejects duplicate executable entries in a verified archive", async () => {
   ).rejects.toThrow("Ambiguous release executable");
 });
 
-test("rejects a symbolic link selected as the release executable", async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-release-test-"));
-  try {
-    await mkdir(path.join(directory, "release"));
-    await writeFile(path.join(directory, "release/other"), "executable");
-    await symlink("other", path.join(directory, "release/promtool"));
-    const bytes = Buffer.from(
-      await new Response(
-        create({ cwd: directory, gzip: true }, [
-          "release/other",
-          "release/promtool"
-        ])
-      ).arrayBuffer()
-    );
-    await expect(
-      verifiedExecutable(
-        bytes,
-        checksumIndex(bytes),
-        "release.tar.gz",
+test.concurrent("rejects a symbolic link selected as the release executable", async ({
+  expect
+}) => {
+  await using directory = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-release-test-")
+  );
+  await mkdir(path.join(directory.path, "release"));
+  await writeFile(path.join(directory.path, "release/other"), "executable");
+  await symlink("other", path.join(directory.path, "release/promtool"));
+  const bytes = Buffer.from(
+    await new Response(
+      create({ cwd: directory.path, gzip: true }, [
+        "release/other",
         "release/promtool"
-      )
-    ).rejects.toThrow("Nonregular release executable");
-  } finally {
-    await rm(directory, { force: true, recursive: true });
-  }
+      ])
+    ).arrayBuffer()
+  );
+  await expect(
+    verifiedExecutable(
+      bytes,
+      checksumIndex(bytes),
+      "release.tar.gz",
+      "release/promtool"
+    )
+  ).rejects.toThrow("Nonregular release executable");
 });
 
-test("rejects a verified archive with an invalid format", async () => {
+test.concurrent("rejects a verified archive with an invalid format", async ({
+  expect
+}) => {
   const bytes = new Uint8Array([1]);
   await expect(
     verifiedExecutable(
@@ -374,7 +294,9 @@ test("rejects a verified archive with an invalid format", async () => {
   ).rejects.toThrow("Unrecognized archive format");
 });
 
-test("rejects a verified archive with truncated gzip data", async () => {
+test.concurrent("rejects a verified archive with truncated gzip data", async ({
+  expect
+}) => {
   const archive = await archiveBytes({ "release/promtool": "executable" });
   const bytes = archive.subarray(0, -8);
   await expect(

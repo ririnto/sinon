@@ -328,6 +328,18 @@ const registrationCases = [
     'import { describe, test, beforeEach } from "vitest";\ndescribe.each([[1]])("group", () => {\nbeforeEach(() => {});\n\ntest.each([[1]])("first", () => {});\n\ntest("second", () => {});\n});',
     0,
     0
+  ],
+  [
+    "concurrent-for.ts",
+    'import { describe, test } from "vitest";\ndescribe.for([1])("group", () => {\ntest.concurrent.for([1])("first", () => {});\n\ntest("second", () => {});\ntest.for([2])("third", () => {});\n});',
+    1,
+    0
+  ],
+  [
+    "unsupported-for.ts",
+    'import { describe, test } from "@jest/globals";\ndescribe("group", () => {\ntest.for([1])("first", () => {});\n\ntest("second", () => {});\n});',
+    0,
+    1
   ]
 ] as const;
 

@@ -88,7 +88,7 @@
         "path": "./plugins/harness",
         "source": "local"
       },
-      "version": "2026.12.12-3"
+      "version": "2026.12.12-4"
     },
     {
       "category": "Development",
@@ -113,7 +113,7 @@
         "path": "./plugins/java",
         "source": "local"
       },
-      "version": "2026.12.10-1"
+      "version": "2026.12.12-1"
     },
     {
       "category": "Development",
@@ -165,7 +165,7 @@
         "path": "./plugins/observability-assets",
         "source": "local"
       },
-      "version": "2026.12.12-1"
+      "version": "2026.12.12-2"
     },
     {
       "category": "Development",
@@ -191,7 +191,7 @@
         "path": "./plugins/spec-driven-development",
         "source": "local"
       },
-      "version": "2026.12.10-1"
+      "version": "2026.12.12-1"
     },
     {
       "category": "Development",

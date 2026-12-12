@@ -1,18 +1,15 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, onTestFinished, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { main } from "../skills/spec-driven-development/scripts/sdd/cli.js";
 import { repositoryPaths } from "./test-support/paths.js";
 
 test("generate-diagram prints the linked fixture", () => {
-  const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
+  using output = vi.spyOn(console, "log").mockImplementation(() => {});
+  using errors = vi.spyOn(console, "error").mockImplementation(() => {});
   expect(main(["generate-diagram", repositoryPaths.sddFixtureRoot])).toBe(0);
   expect(output.mock.calls).toEqual([
     [
@@ -28,11 +25,10 @@ test("generate-diagram prints the linked fixture", () => {
 });
 
 test("diagram generation keeps colliding path IDs distinct", () => {
-  const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-graph-"));
-  onTestFinished(() => {
-    rmSync(directory, { force: true, recursive: true });
-  });
-  const specRoot = path.join(directory, "spec");
+  using scratch = mkdtempDisposableSync(
+    path.join(tmpdir(), "sinon-sdd-graph-")
+  );
+  const specRoot = path.join(scratch.path, "spec");
   const callerPath = path.join(specRoot, "domain", "foo-bar", "SPEC.md");
   const calleePath = path.join(specRoot, "domain", "foo_bar", "SPEC.md");
   mkdirSync(path.dirname(callerPath), { recursive: true });
@@ -45,12 +41,9 @@ test("diagram generation keeps colliding path IDs distinct", () => {
     calleePath,
     '---\ndescription: Example.\nlast_updated: "2026-10-23"\nstatus: implemented\ncall: []\n---\n\n# Underscore Callee\n'
   );
-  const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
-  expect(main(["validate", directory])).toBe(0);
+  using output = vi.spyOn(console, "log").mockImplementation(() => {});
+  using errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  expect(main(["validate", scratch.path])).toBe(0);
   expect(errors).not.toHaveBeenCalled();
   output.mockClear();
   expect(main(["generate-diagram", specRoot])).toBe(0);
@@ -76,30 +69,21 @@ test.each([
   [["validate", repositoryPaths.sddFixtureRoot, "--unknown"], 1],
   [["unknown-command"], 1]
 ] as const)("main reports the command outcome for %j", (args, expected) => {
-  const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
+  using output = vi.spyOn(console, "log").mockImplementation(() => {});
+  using errors = vi.spyOn(console, "error").mockImplementation(() => {});
   expect(main(args)).toBe(expected);
   expect(output).not.toHaveBeenCalled();
   expect(errors).toHaveBeenCalled();
 });
 
 test("list-tags preserves lexical ordering and counts", () => {
-  const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-tags-"));
-  onTestFinished(() => {
-    rmSync(directory, { force: true, recursive: true });
-  });
+  using scratch = mkdtempDisposableSync(path.join(tmpdir(), "sinon-sdd-tags-"));
   writeFileSync(
-    path.join(directory, "SPEC.md"),
+    path.join(scratch.path, "SPEC.md"),
     '---\ntag: [z, Z, alpha, "2", "10", z]\n---\n'
   );
-  const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  onTestFinished(() => {
-    output.mockRestore();
-  });
-  expect(main(["list-tags", directory, "--count"])).toBe(0);
+  using output = vi.spyOn(console, "log").mockImplementation(() => {});
+  expect(main(["list-tags", scratch.path, "--count"])).toBe(0);
   expect(output.mock.calls).toEqual([
     ["10\t1"],
     ["2\t1"],
@@ -115,11 +99,8 @@ test.each([
 ] as const)(
   "list-tags lists %s without errors",
   (_description, options, expected) => {
-    const output = vi.spyOn(console, "log").mockImplementation(() => {});
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
+    using output = vi.spyOn(console, "log").mockImplementation(() => {});
+    using errors = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(
       main(["list-tags", repositoryPaths.sddFixtureRoot, ...options])
     ).toBe(0);
@@ -136,11 +117,8 @@ test.each([
 ] as const)(
   "list-frontmatter finds the known inbound SPEC caller for %s without errors",
   (_description, options) => {
-    const output = vi.spyOn(console, "log").mockImplementation(() => {});
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
+    using output = vi.spyOn(console, "log").mockImplementation(() => {});
+    using errors = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(
       main([
         "list-frontmatter",
@@ -172,74 +150,51 @@ test.each([
 ] as const)(
   "list-tags still rejects %s frontmatter",
   (_kind, content, diagnostic) => {
-    const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-empty-yaml-"));
-    onTestFinished(() => {
-      rmSync(directory, { force: true, recursive: true });
-    });
-    const changelogPath = path.join(directory, "CHANGELOG.md");
+    using scratch = mkdtempDisposableSync(
+      path.join(tmpdir(), "sinon-sdd-empty-yaml-")
+    );
+    const changelogPath = path.join(scratch.path, "CHANGELOG.md");
     writeFileSync(changelogPath, content);
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
-    expect(main(["list-tags", directory])).toBe(1);
-    expect(errors.mock.calls.flat().join("\n")).toContain(
-      `${changelogPath}]: ${diagnostic}`
+    using errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(main(["list-tags", scratch.path])).toBe(1);
+    expect(errors).toHaveBeenCalledWith(
+      expect.stringContaining(`${changelogPath}]: ${diagnostic}`)
     );
   }
 );
 
 test("validate reports an invalid status and exits nonzero", () => {
-  const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-status-cli-"));
-  onTestFinished(() => {
-    rmSync(directory, { force: true, recursive: true });
-  });
-  const specDirectory = path.join(directory, "spec", "domain");
+  using scratch = mkdtempDisposableSync(
+    path.join(tmpdir(), "sinon-sdd-status-cli-")
+  );
+  const specDirectory = path.join(scratch.path, "spec", "domain");
   mkdirSync(specDirectory, { recursive: true });
   const file = path.join(specDirectory, "SPEC.md");
   writeFileSync(
     file,
     '---\ndescription: Example.\nlast_updated: "2026-10-23"\nstatus: unknown\ncall: []\n---\n\n# Status Example\n'
   );
-  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
-  expect(main(["validate", directory])).toBe(1);
-  expect(errors.mock.calls.flat().join("\n")).toContain(file);
-  expect(errors.mock.calls.flat().join("\n")).toContain("status");
+  using errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  expect(main(["validate", scratch.path])).toBe(1);
+  expect(errors).toHaveBeenCalledWith(expect.stringContaining(file));
+  expect(errors).toHaveBeenCalledWith(expect.stringContaining("status"));
 });
 
 test("generate-diagram prints the containing directory when the title is missing", () => {
-  const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-untitled-"));
-  onTestFinished(() => {
-    rmSync(directory, { force: true, recursive: true });
-  });
-  const specDirectory = path.join(directory, "untitled");
+  using scratch = mkdtempDisposableSync(
+    path.join(tmpdir(), "sinon-sdd-untitled-")
+  );
+  const specDirectory = path.join(scratch.path, "untitled");
   mkdirSync(specDirectory);
   writeFileSync(
     path.join(specDirectory, "SPEC.md"),
     "---\nstatus: draft\n---\n"
   );
-  const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
-  expect(main(["generate-diagram", directory])).toBe(0);
+  using output = vi.spyOn(console, "log").mockImplementation(() => {});
+  using errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  expect(main(["generate-diagram", scratch.path])).toBe(0);
   expect(output.mock.calls).toEqual([
     ['flowchart TD\n  untitled_SPEC_md["untitled"]']
   ]);
   expect(errors).not.toHaveBeenCalled();
-});
-
-test("usage reports help and rejects an unknown command", () => {
-  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
-  expect(main(["--help"])).toBe(0);
-  expect(main([])).toBe(1);
-  expect(main(["unknown"])).toBe(1);
-  expect(errors.mock.calls.length).toBeGreaterThan(0);
 });

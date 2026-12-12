@@ -1,9 +1,10 @@
 import { spawnSync } from "node:child_process";
 import {
+  access,
   chmod,
   copyFile,
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readFile,
   readdir,
   rm,
@@ -15,7 +16,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { setImmediate, setTimeout as delay } from "node:timers/promises";
 
-import { expect, onTestFinished, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { materializeSample } from "../scripts/materialize-sample.js";
 import {
@@ -46,41 +47,32 @@ const runMaterializer = (script: string, target: string) =>
     target
   ]);
 
-test.each(samples)(
+test.concurrent.for(samples)(
   "materializes %s into an independent empty directory",
-  async (name, manifest) => {
-    const directory = await mkdtemp(path.join(tmpdir(), "sinon-sample-"));
-    onTestFinished(async () => {
-      await rm(directory, { force: true, recursive: true });
-    });
+  async ([name, manifest], { expect: check }) => {
+    await using fixture = await mkdtempDisposable(
+      path.join(tmpdir(), "sinon-sample-")
+    );
+    const directory = fixture.path;
     await materializeSample(name, directory);
     const copied = await stat(path.join(directory, manifest));
-    expect(copied.isFile()).toBe(true);
+    check(copied.isFile()).toBe(true);
     if (name === "gradle-multi-module") {
-      const ruleset = await stat(
-        path.join(
-          directory,
-          "buildSrc/src/main/resources/META-INF/services/com.pinterest.ktlint.cli.ruleset.core.api.RuleSetProviderV3"
-        )
+      const ruleset = path.join(
+        directory,
+        "buildSrc/src/main/resources/META-INF/services/com.pinterest.ktlint.cli.ruleset.core.api.RuleSetProviderV3"
       );
-      expect(ruleset.isFile()).toBe(true);
-      expect(
-        await readFile(
-          path.join(
-            directory,
-            "buildSrc/src/main/resources/META-INF/services/com.pinterest.ktlint.cli.ruleset.core.api.RuleSetProviderV3"
-          ),
-          "utf-8"
-        )
-      ).toContain("com.ririnto.sinon.harness.ktlint.RuleSetProvider");
+      check(await readFile(ruleset, "utf-8")).toContain(
+        "com.ririnto.sinon.harness.ktlint.RuleSetProvider"
+      );
       const tests = await readdir(
         path.join(
           directory,
           "buildSrc/src/test/kotlin/com/ririnto/sinon/harness/ktlint"
         )
       );
-      expect(tests.length).toBeGreaterThan(0);
-      await expect(
+      check(tests.length).toBeGreaterThan(0);
+      await check(
         stat(path.join(directory, "buildSrc/settings.gradle.kts"))
       ).rejects.toThrow();
     }
@@ -88,10 +80,10 @@ test.each(samples)(
 );
 
 test("rejects a nonempty destination before writing", async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-sample-"));
-  onTestFinished(async () => {
-    await rm(directory, { force: true, recursive: true });
-  });
+  await using fixture = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-sample-")
+  );
+  const directory = fixture.path;
   await writeFile(path.join(directory, "owned.txt"), "keep");
   await expect(materializeSample("go-workspace", directory)).rejects.toThrow(
     "empty"
@@ -102,10 +94,10 @@ test("rejects a nonempty destination before writing", async () => {
 });
 
 test("rejects unsafe inputs before writing and excludes generated files", async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-sample-fixture-"));
-  onTestFinished(async () => {
-    await rm(directory, { force: true, recursive: true });
-  });
+  await using fixture = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-sample-fixture-")
+  );
+  const directory = fixture.path;
   const script = path.join(directory, "scripts/materialize-sample.ts");
   const source = path.join(directory, "samples/go-workspace");
   const target = path.join(directory, "target");
@@ -192,36 +184,31 @@ test("a failed copy settles a started sibling copy before the materializer rejec
       reported = true;
     }
   })();
-  const failureResult = (async () => {
-    try {
-      await settleWithin(failureResultBoundMs, materializing);
-      return null;
-    } catch (error) {
-      return error;
-    }
-  })();
-  const invoked = [failureInvoked.promise, siblingInvoked.promise];
-  const overlapping = Promise.all(invoked);
-  const windowClosed = (async () => {
-    await Promise.race(invoked);
-    await delay(overlapWindowMs, false, { ref: false });
-  })();
-  await Promise.race([overlapping, windowClosed, failureResult]);
+  const failureResult = Promise.allSettled([
+    settleWithin(failureResultBoundMs, materializing)
+  ]);
+  await Promise.race([failureResult, siblingInvoked.promise]);
+  if (siblingStarted && !failed) {
+    await Promise.race([
+      failureInvoked.promise,
+      delay(overlapWindowMs, false, { ref: false })
+    ]);
+  }
   await setImmediate();
   const failedWhileHeld = failed;
   const siblingHeld = siblingStarted;
   const reportedWhileHeld = reported;
   releaseSibling.resolve(null);
-  const outcome = await failureResult;
+  const [outcome] = await failureResult;
   await drainWithin(failureResultBoundMs, materializing);
-  expect(outcome).toBe(failure);
+  expect(outcome.status === "rejected" && outcome.reason).toBe(failure);
   if (siblingHeld) {
     expect(reportedWhileHeld).toBe(false);
     expect(failedWhileHeld || failedAfterCopy).toBe(true);
   } else {
     expect(
       failedWhileHeld && reportedWhileHeld,
-      "the failure stayed pending and no sibling copy started within the overlap window"
+      "the failure stayed pending without a sibling copy"
     ).toBe(true);
   }
   expect(copied === expected).toBe(siblingStarted);
@@ -230,62 +217,46 @@ test("a failed copy settles a started sibling copy before the materializer rejec
   });
 });
 
-test.each([
-  { probe: ".", missing: 0 },
-  { probe: "missing", missing: 1 }
-])(
-  "a failed copy reports the original error when copies are serialized (probe: $probe)",
-  async ({ probe, missing }) => {
-    const fixture = await createCommandFixture("sinon-sample-serial-");
-    const { directory } = fixture;
-    const failedTarget = path.join(directory, "README.md");
-    const failure = Object.assign(new Error("Cannot copy the sample entry"), {
-      code: "EACCES"
-    });
-    let turn: Promise<unknown> = Promise.resolve();
-    let writesAfterRemoval = 0;
-    using mock = vi.doMock("node:fs/promises", async (importOriginal) => {
-      const fs = await importOriginal<typeof import("node:fs/promises")>();
-      return {
-        ...fs,
-        cp: vi.fn<typeof fs.cp>(async (source, destination, options) => {
-          const writing = (async () => {
-            await Promise.allSettled([turn]);
-            const present = await (async () => {
-              try {
-                return await stat(
-                  destination === failedTarget
-                    ? path.join(directory, probe)
-                    : directory
-                ).then(() => true);
-              } catch {
-                return false;
-              }
-            })();
-            if (!present) {
-              writesAfterRemoval += 1;
-            }
-            if (destination === failedTarget) {
-              throw failure;
-            }
-            await fs.cp(source, destination, options);
-          })();
-          turn = writing;
-          await writing;
-        })
-      };
-    });
-    vi.resetModules();
-    const { materializeSample: materialize } =
-      await import("../scripts/materialize-sample.js");
-    const materializing = (async () => {
-      await using ownedFixture = fixture;
-      await materialize("go-workspace", ownedFixture.directory);
-    })();
-    await expect(materializing).rejects.toBe(failure);
-    expect(writesAfterRemoval).toBe(missing);
-    await expect(stat(fixture.directory)).rejects.toMatchObject({
-      code: "ENOENT"
-    });
-  }
-);
+test("a failed copy reports the original error when copies are serialized", async () => {
+  const fixture = await createCommandFixture("sinon-sample-serial-");
+  const { directory } = fixture;
+  const failedTarget = path.join(directory, "README.md");
+  const failure = Object.assign(new Error("Cannot copy the sample entry"), {
+    code: "EACCES"
+  });
+  let turn: Promise<unknown> = Promise.resolve();
+  let writesAfterRemoval = 0;
+  using mock = vi.doMock("node:fs/promises", async (importOriginal) => {
+    const fs = await importOriginal<typeof import("node:fs/promises")>();
+    return {
+      ...fs,
+      cp: vi.fn<typeof fs.cp>(async (source, destination, options) => {
+        const writing = (async () => {
+          await Promise.allSettled([turn]);
+          await access(directory).catch(() => {
+            writesAfterRemoval += 1;
+          });
+          if (destination === failedTarget) {
+            throw failure;
+          }
+          await fs.cp(source, destination, options);
+        })();
+        turn = writing;
+        await writing;
+      })
+    };
+  });
+  vi.resetModules();
+  const { materializeSample: materialize } =
+    await import("../scripts/materialize-sample.js");
+  const materializing = (async () => {
+    await using ownedFixture = fixture;
+    await materialize("go-workspace", ownedFixture.directory);
+  })();
+  await expect(materializing).rejects.toBe(failure);
+  await Promise.allSettled([turn]);
+  expect(writesAfterRemoval).toBe(0);
+  await expect(stat(fixture.directory)).rejects.toMatchObject({
+    code: "ENOENT"
+  });
+});

@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, onTestFinished, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { main } from "../skills/spec-driven-development/scripts/sdd/cli.js";
 
@@ -17,11 +17,10 @@ test.each([
 ] as const)(
   "list-frontmatter resolves inbound query %s and excludes unsupported calls",
   (query, expectedLinks) => {
-    const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-links-"));
-    onTestFinished(() => {
-      rmSync(directory, { force: true, recursive: true });
-    });
-    const specRoot = path.join(directory, "spec");
+    using scratch = mkdtempDisposableSync(
+      path.join(tmpdir(), "sinon-sdd-links-")
+    );
+    const specRoot = path.join(scratch.path, "spec");
     const moduleDirectory = path.join(specRoot, "module");
     mkdirSync(moduleDirectory, { recursive: true });
     const source = path.join(moduleDirectory, "RESEARCH.md");
@@ -52,11 +51,8 @@ test.each([
         title: "Caller"
       })}\n---\n`
     );
-    const output = vi.spyOn(console, "log").mockImplementation(() => {});
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    onTestFinished(() => {
-      vi.restoreAllMocks();
-    });
+    using output = vi.spyOn(console, "log").mockImplementation(() => {});
+    using errors = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(
       main(["list-frontmatter", moduleDirectory, "--inbound-of", target])
     ).toBe(0);
@@ -75,23 +71,19 @@ test.each([
 test.each([
   "# Changelog\n",
   "## 2026-01-01 - First\n\n## 2026-10-01 - Second\n"
-])("validate ignores changelog layout", (changelog) => {
-  const directory = mkdtempSync(path.join(tmpdir(), "sinon-sdd-validate-"));
-  onTestFinished(() => {
-    rmSync(directory, { force: true, recursive: true });
-  });
-  const specRoot = path.join(directory, "spec");
+])("validate ignores changelog layout %j", (changelog) => {
+  using scratch = mkdtempDisposableSync(
+    path.join(tmpdir(), "sinon-sdd-validate-")
+  );
+  const specRoot = path.join(scratch.path, "spec");
   mkdirSync(specRoot);
   writeFileSync(
     path.join(specRoot, "SPEC.md"),
     '---\ndescription: Example.\nlast_updated: "2026-10-23"\nstatus: draft\ncall: []\n---\n\n# Example\n'
   );
   writeFileSync(path.join(specRoot, "CHANGELOG.md"), changelog);
-  const output = vi.spyOn(console, "log").mockImplementation(() => {});
-  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-  onTestFinished(() => {
-    vi.restoreAllMocks();
-  });
+  using output = vi.spyOn(console, "log").mockImplementation(() => {});
+  using errors = vi.spyOn(console, "error").mockImplementation(() => {});
   expect(main(["validate", specRoot])).toBe(0);
   expect(output.mock.calls).toEqual([
     ["Validation Summary"],
