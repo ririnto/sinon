@@ -45,6 +45,7 @@ Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/`
 - `tooling/{gradle,maven,pnpm,uv}/`: project-owned API documentation configuration for the selected public entry points.
 - `tooling/gradle/package.json`: bounded pnpm manifest merge guidance for Markdown checks, Gradle aliases, and hook scripts.
 - `tooling/pnpm/.husky/`: Node hooks that delegate to the target's pnpm script entrypoints.
+- [Copy the Markdown rules](tooling/pnpm/docs/copy-markdown-rules.md) lists the source files, exclusions, and verification commands.
 - `tooling/pnpm/rules/no-sensitive-content.ts`: canonical, opt-in sensitive-content Markdownlint diagnostics exposed through Sinon's private root package.
 - `scripts/configure.ts`: conflict-aware fresh-root baseline materialization for verified eligible projects.
 - `scripts/materialize-sample.ts`: copies a runnable workspace or module sample into an empty directory.
@@ -65,6 +66,7 @@ node scripts/materialize-sample.ts --sample go-workspace --target <empty-directo
 
 Run `node scripts/materialize-sample.ts --help` from the Harness package for the available names.
 Each copied project owns its configuration and documents its native build and test commands.
+The [Gradle multi-module sample](samples/gradle-multi-module/README.md) is the baseline for the [Gradle consumer comparison](docs/tools/gradle-consumers.md).
 The materializer rejects nonempty destinations and does not link the copied project to Sinon.
 
 ## Sensitive-Content Export

@@ -12,10 +12,9 @@ metadata:
 # Implement
 
 Implement the requested behavior through the interface its caller uses.
-Use the [shared engineering rules](../../docs/rules.md) for instruction discovery, authority, planning, proof, and completion.
-From their index, load language guidance for changed source and tool guidance for affected build or validation profiles.
+Follow the [shared engineering rules](../../docs/rules.md) and their language and tool index.
 Read design, interface, and test-quality sections when those surfaces change.
 Use the shared Markdown rules for prose and the matching language guidance for documentation comments.
 
 Complete the acceptance criteria and authorized handoff.
-Report the outcome, changed paths, evidence, and remaining gaps in the task's required format.
+Include the changed paths in the requested format.

@@ -3,7 +3,7 @@
 Use the [verification map](docs/verification.md) to choose checks for the affected consumer.
 There is no root build step: the hosts load plugin packages directly.
 
-Keep changes and consumer tests within the owning [plugin package](plugins/AGENTS.md).
+For plugin work, follow the [package guidance](plugins/AGENTS.md) and keep changes and consumer tests in the owning package.
 Put Markdownlint extensions and their standalone tests in `rules/` and Oxlint JavaScript plugins beside the owning configuration in its `plugins/` directory.
 Keep one rule per locally maintained lint module and put shared parsing in separate modules.
 Keep root tooling with its caller instead of adding a root `scripts/`.
