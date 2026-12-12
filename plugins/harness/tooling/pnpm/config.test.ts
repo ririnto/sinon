@@ -3,7 +3,7 @@ import {
   copyFile,
   cp,
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readdir,
   readFile,
   realpath,
@@ -55,7 +55,7 @@ const packageStyleFixture = [
   '  test("first", () => {',
   "    expect(1).toBe(1);",
   "  });",
-  '  test("second", () => {',
+  '  test.concurrent.for([2])("second", () => {',
   "    expect(2).toBe(2);",
   "  });",
   "});",
@@ -121,8 +121,8 @@ const trackedMarkdownFiles = (
     .map((file) => path.join(directory, file));
 };
 
-describe("pnpm profile configuration", () => {
-  test.each([
+test.concurrent.for(
+  [
     "../../../..",
     ".",
     "../go",
@@ -131,112 +131,105 @@ describe("pnpm profile configuration", () => {
     "../rust",
     "../shell",
     "../uv"
-  ])(
-    "%s hooks forward the hook name and propagate failure",
-    async (profilePath) => {
-      const directory = await mkdtemp(
-        path.join(tmpdir(), "sinon-hook-direction-")
-      );
-      try {
-        await mkdir(path.join(directory, ".bin"));
-        await writeFile(
-          path.join(directory, ".bin/pnpm"),
-          '#!/usr/bin/env sh\n# vim: set fileencoding=utf-8 :\nset -e\nprintf \'%s\\n\' "$@" > "$HARNESS_FIXTURE_TRACE"\nexit "$HARNESS_FIXTURE_EXIT"\n',
-          { mode: 0o755 }
-        );
-        await Promise.all(
-          ["pre-commit", "pre-push"].flatMap((hook) =>
-            [0, 7].map(async (status) => {
-              const trace = path.join(directory, `${hook}-${status}`);
-              const result = spawnSync(
-                "sh",
-                [path.resolve(profileDirectory, profilePath, ".husky", hook)],
-                {
-                  cwd: directory,
-                  encoding: "utf-8",
-                  env: {
-                    ...process.env,
-                    HARNESS_FIXTURE_EXIT: String(status),
-                    HARNESS_FIXTURE_TRACE: trace,
-                    PATH: `${path.join(directory, ".bin")}${path.delimiter}${process.env.PATH}`
-                  },
-                  timeout: 15_000
-                }
-              );
-              expect(result.status, result.stdout + result.stderr).toBe(status);
-              const forwarded =
-                profilePath === "../../../.." ? "check:local" : hook;
-              expect(await readFile(trace, "utf-8")).toBe(`${forwarded}\n`);
-            })
-          )
-        );
-      } finally {
-        await rm(directory, { force: true, recursive: true });
+  ].flatMap((profilePath) =>
+    ["pre-commit", "pre-push"].flatMap((hook) =>
+      [0, 7].map((status) => ({ profilePath, hook, status }))
+    )
+  )
+)(
+  "$profilePath $hook forwards the command and propagates exit code $status",
+  { timeout: 15_000 },
+  async ({ profilePath, hook, status }, { expect: check, signal }) => {
+    await using fixture = await createCommandFixture("sinon-hook-direction-");
+    const { directory } = fixture;
+    await mkdir(path.join(directory, ".bin"));
+    await writeFile(
+      path.join(directory, ".bin/pnpm"),
+      '#!/usr/bin/env sh\n# vim: set fileencoding=utf-8 :\nset -e\nprintf \'%s\\n\' "$@" > "$HARNESS_FIXTURE_TRACE"\nexit "$HARNESS_FIXTURE_EXIT"\n',
+      { mode: 0o755 }
+    );
+    const trace = path.join(directory, "trace");
+    const result = await fixture.run(
+      "sh",
+      [path.resolve(profileDirectory, profilePath, ".husky", hook)],
+      {
+        env: {
+          ...process.env,
+          HARNESS_FIXTURE_EXIT: String(status),
+          HARNESS_FIXTURE_TRACE: trace,
+          PATH: `${path.join(directory, ".bin")}${path.delimiter}${process.env.PATH}`
+        },
+        signal
       }
-    }
-  );
+    );
+    check(result.error).toBeUndefined();
+    check(
+      result.status,
+      result.stdout.toString() + result.stderr.toString()
+    ).toBe(status);
+    const forwarded = profilePath === "../../../.." ? "check:local" : hook;
+    check(await readFile(trace, "utf-8")).toBe(`${forwarded}\n`);
+  }
+);
 
+describe("pnpm profile configuration", () => {
   test("repository scripts type-check ordinary, hidden, JavaScript, and Harness paths", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "sinon-root-lint-"));
-    try {
-      await preparePackageRoot(directory);
-      await copyFile(
-        path.resolve(profileDirectory, "../../../../oxlint.config.ts"),
-        path.join(directory, "oxlint.config.ts")
-      );
-      const typedDirectory = path.join(
-        directory,
-        "plugins/harness/tooling/pnpm"
-      );
-      await cp(profileDirectory, typedDirectory, { recursive: true });
-      await copyFile(
-        path.resolve(profileDirectory, "../../../../.eslintignore"),
-        path.join(directory, ".eslintignore")
-      );
-      await writeFile(
-        path.join(directory, "package.json"),
-        JSON.stringify({ scripts: rootManifest.scripts, type: "module" })
-      );
-      await mkdir(path.join(directory, ".github/scripts"), { recursive: true });
-      const files = [
-        "ordinary.ts",
-        "ordinary.mjs",
-        ".github/scripts/hidden.ts",
-        "plugins/harness/tooling/pnpm/violation.ts"
-      ];
-      await waitForFixtureTasks(
-        files.map(async (filename) => {
-          await writeFile(
-            path.join(directory, filename),
-            "/** Invalid delimiters. */\nexport const undocumented=()=>1;\nvoid Promise.resolve();\n"
-          );
-        })
-      );
-      const formatted = runPackageScript(directory, "fix:ultracite");
-      expect(
-        formatted.status,
-        formatted.stderr.toString() + formatted.stdout.toString()
-      ).toBe(1);
-      expect(
-        await readFile(path.join(typedDirectory, "violation.ts"), "utf-8")
-      ).toContain("export const undocumented = () => 1;");
-      const { diagnostics, status } = readUltraciteResult(
-        runPackageScript(directory, "check:ultracite", "--format", "json")
-      );
-      expect(status).toBe(1);
-      expect(
-        diagnostics
-          .filter(({ code }) => code === "typescript(no-floating-promises)")
-          .map(({ filename }) => filename)
-      ).toEqual(expect.arrayContaining(files));
-      expect(
-        diagnostics
-          .filter(({ code }) => code === "tsdoc(require-export-tsdoc)")
-          .map(({ filename }) => filename)
-      ).toEqual(["plugins/harness/tooling/pnpm/violation.ts"]);
-    } finally {
-      await rm(directory, { force: true, recursive: true });
-    }
+    await using temporary = await mkdtempDisposable(
+      path.join(tmpdir(), "sinon-root-lint-")
+    );
+    const { path: directory } = temporary;
+    await preparePackageRoot(directory);
+    await copyFile(
+      path.resolve(profileDirectory, "../../../../oxlint.config.ts"),
+      path.join(directory, "oxlint.config.ts")
+    );
+    const typedDirectory = path.join(directory, "plugins/harness/tooling/pnpm");
+    await cp(profileDirectory, typedDirectory, { recursive: true });
+    await copyFile(
+      path.resolve(profileDirectory, "../../../../.eslintignore"),
+      path.join(directory, ".eslintignore")
+    );
+    await writeFile(
+      path.join(directory, "package.json"),
+      JSON.stringify({ scripts: rootManifest.scripts, type: "module" })
+    );
+    await mkdir(path.join(directory, ".github/scripts"), { recursive: true });
+    const files = [
+      "ordinary.ts",
+      "ordinary.mjs",
+      ".github/scripts/hidden.ts",
+      "plugins/harness/tooling/pnpm/violation.ts"
+    ];
+    await waitForFixtureTasks(
+      files.map(async (filename) => {
+        await writeFile(
+          path.join(directory, filename),
+          "/** Invalid delimiters. */\nexport const undocumented=()=>1;\nvoid Promise.resolve();\n"
+        );
+      })
+    );
+    const formatted = runPackageScript(directory, "fix:ultracite");
+    expect(
+      formatted.status,
+      formatted.stderr.toString() + formatted.stdout.toString()
+    ).toBe(1);
+    expect(
+      await readFile(path.join(typedDirectory, "violation.ts"), "utf-8")
+    ).toContain("export const undocumented = () => 1;");
+    const { diagnostics, status } = readUltraciteResult(
+      runPackageScript(directory, "check:ultracite", "--format", "json")
+    );
+    expect(status).toBe(1);
+    expect(
+      diagnostics
+        .filter(({ code }) => code === "typescript(no-floating-promises)")
+        .map(({ filename }) => filename)
+    ).toEqual(expect.arrayContaining(files));
+    expect(
+      diagnostics
+        .filter(({ code }) => code === "tsdoc(require-export-tsdoc)")
+        .map(({ filename }) => filename)
+    ).toEqual(["plugins/harness/tooling/pnpm/violation.ts"]);
   }, 60_000);
 
   test("Harness frontmatter parses without overriding body titles", async () => {
@@ -316,12 +309,7 @@ describe("pnpm profile configuration", () => {
     await using fixture = await createCommandFixture("sinon-profile-lint-");
     const { directory } = fixture;
     await writeFile(path.join(directory, ".oxlintrc.json"), "{}\n");
-    await configureBaseline(directory, "node", "eligible");
-    await symlink(
-      path.resolve(profileDirectory, "../../../../node_modules"),
-      path.join(directory, "node_modules"),
-      "dir"
-    );
+    await preparePackageRoot(directory);
     await writeFile(
       path.join(directory, "sample.ts"),
       `${packageStyleFixture}\nexport interface Undocumented { value: string; }\n`
@@ -349,26 +337,25 @@ describe("pnpm profile configuration", () => {
   }, 30_000);
 
   test("accepts punctuation inside external identifiers", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "sinon-protocol-id-"));
-    try {
-      await preparePackageRoot(directory);
-      const id = path.join(directory, "protocol.ts");
-      const source =
-        'const recordKey = "station\u2014platform";\nJSON.stringify({ recordKey });\n';
-      await writeFile(id, source);
-      const result = runPackageScript(
-        directory,
-        "fix:ultracite",
-        path.basename(id)
-      );
-      expect(
-        result.status,
-        result.stderr.toString() + result.stdout.toString()
-      ).toBe(0);
-      expect(await readFile(id, "utf-8")).toBe(source);
-    } finally {
-      await rm(directory, { force: true, recursive: true });
-    }
+    await using temporary = await mkdtempDisposable(
+      path.join(tmpdir(), "sinon-protocol-id-")
+    );
+    const { path: directory } = temporary;
+    await preparePackageRoot(directory);
+    const id = path.join(directory, "protocol.ts");
+    const source =
+      'const recordKey = "station\u2014platform";\nJSON.stringify({ recordKey });\n';
+    await writeFile(id, source);
+    const result = runPackageScript(
+      directory,
+      "fix:ultracite",
+      path.basename(id)
+    );
+    expect(
+      result.status,
+      result.stderr.toString() + result.stdout.toString()
+    ).toBe(0);
+    expect(await readFile(id, "utf-8")).toBe(source);
   }, 30_000);
 
   test("Ultracite composes the base with a framework preset and target rules", async ({
@@ -409,85 +396,81 @@ describe("pnpm profile configuration", () => {
   }, 30_000);
 
   test("materialized scripts discover nested style violations and ignore generated files", async () => {
-    const directory = await mkdtemp(
+    await using temporary = await mkdtempDisposable(
       path.join(tmpdir(), "sinon-script-discovery-")
     );
-    try {
-      await preparePackageRoot(directory);
-      await mkdir(path.join(directory, "src/nested"), { recursive: true });
-      await mkdir(path.join(directory, "dist"));
-      await writeFile(
-        path.join(directory, "src/nested/style-fixture.ts"),
-        packageStyleFixture
-      );
-      await writeFile(
-        path.join(directory, "dist/ignored.ts"),
-        packageStyleFixture
-      );
-      await writeFile(
-        path.join(directory, "src/client.generated.ts"),
-        packageStyleFixture
-      );
-      const { diagnostics, status } = readUltraciteResult(
-        runPackageScript(directory, "check:ultracite", "--format", "json")
-      );
-      expect(status).toBe(1);
-      expect(new Set(diagnostics.map(({ filename }) => filename))).toEqual(
-        new Set(["src/nested/style-fixture.ts"])
-      );
-      expect(diagnostics.map(({ code }) => code)).toEqual(
-        expect.arrayContaining([
-          "function-spacing(no-blank-lines-in-functions)",
-          "function-comments(no-inline-comments-in-functions)",
-          "test-spacing(sibling-test-spacing)"
-        ])
-      );
-    } finally {
-      await rm(directory, { force: true, recursive: true });
-    }
+    const { path: directory } = temporary;
+    await preparePackageRoot(directory);
+    await mkdir(path.join(directory, "src/nested"), { recursive: true });
+    await mkdir(path.join(directory, "dist"));
+    await writeFile(
+      path.join(directory, "src/nested/style-fixture.ts"),
+      packageStyleFixture
+    );
+    await writeFile(
+      path.join(directory, "dist/ignored.ts"),
+      packageStyleFixture
+    );
+    await writeFile(
+      path.join(directory, "src/client.generated.ts"),
+      packageStyleFixture
+    );
+    const { diagnostics, status } = readUltraciteResult(
+      runPackageScript(directory, "check:ultracite", "--format", "json")
+    );
+    expect(status).toBe(1);
+    expect(new Set(diagnostics.map(({ filename }) => filename))).toEqual(
+      new Set(["src/nested/style-fixture.ts"])
+    );
+    expect(diagnostics.map(({ code }) => code)).toEqual(
+      expect.arrayContaining([
+        "function-spacing(no-blank-lines-in-functions)",
+        "function-comments(no-inline-comments-in-functions)",
+        "test-spacing(sibling-test-spacing)"
+      ])
+    );
   }, 90_000);
 
   test("materialized fix script formats source and preserves diagnostic-only input", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "sinon-script-fix-"));
-    try {
-      await preparePackageRoot(directory);
-      await mkdir(path.join(directory, "src/nested"), { recursive: true });
-      const fixture = path.join(directory, "src/nested/style-fixture.ts");
-      await writeFile(
-        fixture,
-        [
-          packageStyleFixture,
-          'const formatterValues={firstLongPropertyName:"first value that keeps the object multiline",secondLongPropertyName:"second value that keeps the object multiline",};',
-          "Object.keys(formatterValues);"
-        ].join("\n")
-      );
-      await writeFile(
-        path.join(directory, "README.md"),
-        "# Markdown\n\n*   item\n"
-      );
-      const result = runPackageScript(directory, "fix:ultracite");
-      const output = result.stderr.toString() + result.stdout.toString();
-      expect(result.status, output).toBe(1);
-      const fixed = await readFile(fixture, "utf-8");
-      expect(fixed).toContain(
-        [
-          "const formatterValues = {",
-          '  firstLongPropertyName: "first value that keeps the object multiline",',
-          '  secondLongPropertyName: "second value that keeps the object multiline"',
-          "};"
-        ].join("\n")
-      );
-      expect(await readFile(path.join(directory, "README.md"), "utf-8")).toBe(
-        "# Markdown\n\n*   item\n"
-      );
-      expect(fixed).toContain(
-        "function withBlankLine() {\n  const value = 1;\n\n  return value;"
-      );
-      expect(fixed).toContain("  // Explain the return value");
-      expect(fixed).toContain('  });\n  test("second"');
-    } finally {
-      await rm(directory, { force: true, recursive: true });
-    }
+    await using temporary = await mkdtempDisposable(
+      path.join(tmpdir(), "sinon-script-fix-")
+    );
+    const { path: directory } = temporary;
+    await preparePackageRoot(directory);
+    await mkdir(path.join(directory, "src/nested"), { recursive: true });
+    const fixture = path.join(directory, "src/nested/style-fixture.ts");
+    await writeFile(
+      fixture,
+      [
+        packageStyleFixture,
+        'const formatterValues={firstLongPropertyName:"first value that keeps the object multiline",secondLongPropertyName:"second value that keeps the object multiline",};',
+        "Object.keys(formatterValues);"
+      ].join("\n")
+    );
+    await writeFile(
+      path.join(directory, "README.md"),
+      "# Markdown\n\n*   item\n"
+    );
+    const result = runPackageScript(directory, "fix:ultracite");
+    const output = result.stderr.toString() + result.stdout.toString();
+    expect(result.status, output).toBe(1);
+    const fixed = await readFile(fixture, "utf-8");
+    expect(fixed).toContain(
+      [
+        "const formatterValues = {",
+        '  firstLongPropertyName: "first value that keeps the object multiline",',
+        '  secondLongPropertyName: "second value that keeps the object multiline"',
+        "};"
+      ].join("\n")
+    );
+    expect(await readFile(path.join(directory, "README.md"), "utf-8")).toBe(
+      "# Markdown\n\n*   item\n"
+    );
+    expect(fixed).toContain(
+      "function withBlankLine() {\n  const value = 1;\n\n  return value;"
+    );
+    expect(fixed).toContain("  // Explain the return value");
+    expect(fixed).toContain('  });\n  test("second"');
   }, 90_000);
 
   test("Ultracite keeps implied-eval diagnostics in root and materialized configs", async ({
@@ -522,91 +505,82 @@ describe("pnpm profile configuration", () => {
   }, 30_000);
 
   test("Markdownlint configuration resolves from an installed copy", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "sinon-profile-md-"));
-    try {
-      await configureBaseline(directory, "node", "eligible");
-      await symlink(
-        nodeModulesDirectory,
-        path.join(directory, "node_modules"),
-        "dir"
-      );
-      const schema = await realpath(
-        path.join(
-          path.dirname(resolvePackage("markdownlint-cli2")),
-          "schema/markdownlint-cli2-config-schema.json"
-        )
-      );
-      const parseConfiguration: (text: string) => { $schema: string } =
-        JSON.parse;
-      await Promise.all(
-        [
-          path.join(profileDirectory, ".markdownlint-cli2.jsonc"),
-          path.join(directory, ".markdownlint-cli2.jsonc")
-        ].map(async (configPath) => {
-          const configuration = parseConfiguration(
-            await readFile(configPath, "utf-8")
-          );
-          expect(
-            await realpath(
-              new URL(configuration.$schema, pathToFileURL(configPath))
-            )
-          ).toBe(schema);
-        })
-      );
-      const installedRules = await readdir(path.join(directory, "rules"));
-      expect(installedRules.toSorted()).toEqual([
-        "markdown-prose.ts",
-        "no-box-drawing.LICENSE",
-        "no-box-drawing.test.ts",
-        "no-box-drawing.ts",
-        "no-em-dash.LICENSE",
-        "no-em-dash.test.ts",
-        "no-em-dash.ts",
-        "no-relative-skill-links.ts",
-        "no-sensitive-content.ts",
-        "prose-format.LICENSE",
-        "prose-format.ts",
-        "table-separators.ts"
-      ]);
-      await mkdir(path.join(directory, "nested"));
-      await writeFile(
-        path.join(directory, "nested/.gitignore"),
-        "ignored.md\n"
-      );
-      await writeFile(
-        path.join(directory, "nested/ignored.md"),
-        "# First\n\n# Second\n"
-      );
-      await writeFile(
-        path.join(directory, "sample.md"),
-        "# Sample\n\nFirst sentence.\nSecond sentence.\n"
-      );
-      const ignored = spawnSync(process.execPath, [markdownlintBin], {
-        cwd: directory,
-        timeout: 15_000
-      });
-      expect(ignored.status).toBe(0);
-      await writeFile(
-        path.join(directory, "sample.md"),
-        "# Sample\n\nFirst sentence. Second sentence.\n\nAvoid \u2014 punctuation and [relative skills](../SKILL.md).\n\n| A |\n| -- |\n| 1 |\n\n\u2500\n"
-      );
-      const result = spawnSync(process.execPath, [markdownlintBin], {
-        cwd: directory,
-        timeout: 15_000
-      });
-      const output = result.stderr.toString() + result.stdout.toString();
-      expect(result.status).toBe(1);
-      for (const rule of [
-        "docs/no-box-drawing",
-        "docs/no-em-dash",
-        "docs/prose-format"
-      ]) {
-        expect(output).toContain(rule);
-      }
-      expect(output).toContain("docs/no-relative-skill-links");
-      expect(output).toContain("docs/table-separators");
-    } finally {
-      await rm(directory, { force: true, recursive: true });
+    await using temporary = await mkdtempDisposable(
+      path.join(tmpdir(), "sinon-profile-md-")
+    );
+    const { path: directory } = temporary;
+    await preparePackageRoot(directory);
+    const schema = await realpath(
+      path.join(
+        path.dirname(resolvePackage("markdownlint-cli2")),
+        "schema/markdownlint-cli2-config-schema.json"
+      )
+    );
+    const parseConfiguration: (text: string) => { $schema: string } =
+      JSON.parse;
+    await Promise.all(
+      [
+        path.join(profileDirectory, ".markdownlint-cli2.jsonc"),
+        path.join(directory, ".markdownlint-cli2.jsonc")
+      ].map(async (configPath) => {
+        const configuration = parseConfiguration(
+          await readFile(configPath, "utf-8")
+        );
+        expect(
+          await realpath(
+            new URL(configuration.$schema, pathToFileURL(configPath))
+          )
+        ).toBe(schema);
+      })
+    );
+    const installedRules = await readdir(path.join(directory, "rules"));
+    expect(installedRules.toSorted()).toEqual([
+      "markdown-prose.ts",
+      "no-box-drawing.LICENSE",
+      "no-box-drawing.test.ts",
+      "no-box-drawing.ts",
+      "no-em-dash.LICENSE",
+      "no-em-dash.test.ts",
+      "no-em-dash.ts",
+      "no-relative-skill-links.ts",
+      "no-sensitive-content.ts",
+      "prose-format.LICENSE",
+      "prose-format.ts",
+      "table-separators.ts"
+    ]);
+    await mkdir(path.join(directory, "nested"));
+    await writeFile(path.join(directory, "nested/.gitignore"), "ignored.md\n");
+    await writeFile(
+      path.join(directory, "nested/ignored.md"),
+      "# First\n\n# Second\n"
+    );
+    await writeFile(
+      path.join(directory, "sample.md"),
+      "# Sample\n\nFirst sentence.\nSecond sentence.\n"
+    );
+    const ignored = spawnSync(process.execPath, [markdownlintBin], {
+      cwd: directory,
+      timeout: 15_000
+    });
+    expect(ignored.status).toBe(0);
+    await writeFile(
+      path.join(directory, "sample.md"),
+      "# Sample\n\nFirst sentence. Second sentence.\n\nAvoid \u2014 punctuation and [relative skills](../SKILL.md).\n\n| A |\n| -- |\n| 1 |\n\n\u2500\n"
+    );
+    const result = spawnSync(process.execPath, [markdownlintBin], {
+      cwd: directory,
+      timeout: 15_000
+    });
+    const output = result.stderr.toString() + result.stdout.toString();
+    expect(result.status).toBe(1);
+    for (const rule of [
+      "docs/no-box-drawing",
+      "docs/no-em-dash",
+      "docs/prose-format",
+      "docs/no-relative-skill-links",
+      "docs/table-separators"
+    ]) {
+      expect(output).toContain(rule);
     }
   });
 
@@ -659,33 +633,32 @@ describe("pnpm profile configuration", () => {
   });
 
   test("tsconfig fragment options compile under the installed TypeScript", async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "sinon-profile-ts-"));
-    try {
-      await writeFile(
-        path.join(directory, "tsconfig.json"),
-        JSON.stringify({
-          compilerOptions: {
-            ...tsconfig.compilerOptions,
-            allowJs: true,
-            module: "esnext",
-            noEmit: true,
-            strict: true,
-            target: "es2022"
-          },
-          include: ["sample.ts"]
-        })
-      );
-      await writeFile(
-        path.join(directory, "sample.ts"),
-        "export const ready = true;\n"
-      );
-      const result = spawnSync(process.execPath, [tscBin, "-p", directory], {
-        timeout: 60_000
-      });
-      expect(result.stdout.toString()).toBe("");
-      expect(result.status).toBe(0);
-    } finally {
-      await rm(directory, { force: true, recursive: true });
-    }
+    await using temporary = await mkdtempDisposable(
+      path.join(tmpdir(), "sinon-profile-ts-")
+    );
+    const { path: directory } = temporary;
+    await writeFile(
+      path.join(directory, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: {
+          ...tsconfig.compilerOptions,
+          allowJs: true,
+          module: "esnext",
+          noEmit: true,
+          strict: true,
+          target: "es2022"
+        },
+        include: ["sample.ts"]
+      })
+    );
+    await writeFile(
+      path.join(directory, "sample.ts"),
+      "export const ready = true;\n"
+    );
+    const result = spawnSync(process.execPath, [tscBin, "-p", directory], {
+      timeout: 60_000
+    });
+    expect(result.stdout.toString()).toBe("");
+    expect(result.status).toBe(0);
   });
 });

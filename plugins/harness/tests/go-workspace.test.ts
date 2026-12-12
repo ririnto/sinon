@@ -1,17 +1,16 @@
 import { spawnSync } from "node:child_process";
 import {
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readFile,
   readdir,
   realpath,
-  rm,
   writeFile
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, onTestFinished, test } from "vitest";
+import { expect, test } from "vitest";
 
 import { configureBaseline } from "../scripts/configure.js";
 import { waitForFixtureTasks } from "./fixture-command.ts";
@@ -22,12 +21,10 @@ test.skipIf(
 )(
   "runs root-owned tools across a workspace without changing its member modules",
   async () => {
-    const root = await realpath(
-      await mkdtemp(path.join(tmpdir(), "go workspace "))
+    await using temporary = await mkdtempDisposable(
+      path.join(tmpdir(), "go workspace ")
     );
-    onTestFinished(async () => {
-      await rm(root, { force: true, recursive: true });
-    });
+    const root = await realpath(temporary.path);
     const first = path.join(root, "first module");
     const second = path.join(root, "second module");
     const workFile = path.join(root, "go.work");

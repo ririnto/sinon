@@ -1,44 +1,27 @@
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtempDisposable, readFile, writeFile } from "node:fs/promises";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 
-import { expect, onTestFinished, test } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 
 import { configureBaseline } from "../scripts/configure.js";
-
-const fetchDocumentation = async (
-  url: string,
-  remaining: number
-): Promise<string> => {
-  if (remaining === 0) {
-    return "";
-  }
-  try {
-    const response = await fetch(url);
-    if (response.ok) {
-      return await response.text();
-    }
-  } catch {
-    // The server is still starting.
-  }
-  await delay(500);
-  return await fetchDocumentation(url, remaining - 1);
-};
 
 test.skipIf(
   process.env.HARNESS_GO_DOCS_TEST === undefined ||
     process.env.HARNESS_GO_DOCS_TEST === ""
 )(
   "the generated Go profile serves its module's API documentation",
-  async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "sinon-go-docs-"));
+  async ({ signal }) => {
+    const temporary = await mkdtempDisposable(
+      path.join(tmpdir(), "sinon-go-docs-")
+    );
     onTestFinished(async () => {
-      await rm(directory, { force: true, recursive: true });
+      await temporary.remove();
     });
+    const directory = temporary.path;
     await cp(path.join(import.meta.dirname, "fixtures/go-api"), directory, {
       recursive: true
     });
@@ -72,14 +55,43 @@ test.skipIf(
       output += chunk.toString();
     });
     onTestFinished(async () => {
-      if (child.exitCode === null && child.pid !== undefined) {
+      if (
+        child.exitCode === null &&
+        child.signalCode === null &&
+        child.pid !== undefined
+      ) {
         process.kill(-child.pid, "SIGTERM");
         await once(child, "exit");
       }
     });
-    const page = await fetchDocumentation(
-      `http://127.0.0.1:${address.port}/example.com/harness-docs`,
-      360
+    const page = await vi.waitUntil(
+      async () => {
+        if (child.exitCode !== null || child.signalCode !== null) {
+          throw new Error(
+            output || "Go documentation server exited during startup"
+          );
+        }
+        const response = await fetch(
+          `http://127.0.0.1:${address.port}/example.com/harness-docs`,
+          { signal }
+        ).catch((error: unknown) => {
+          if (
+            error instanceof TypeError &&
+            error.cause instanceof Error &&
+            "code" in error.cause &&
+            error.cause.code === "ECONNREFUSED"
+          ) {
+            return null;
+          }
+          throw error;
+        });
+        if (response?.ok === true) {
+          return await response.text();
+        }
+        await response?.body?.cancel();
+        return null;
+      },
+      { timeout: 180_000 }
     );
     expect(page, output).toContain("Label returns the display label for id");
     expect(page).toContain("ErrEmptyID");
@@ -93,10 +105,10 @@ test.skipIf(
 )(
   "Go documentation lint reports an unused link without requiring trivial comments",
   async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "sinon-go-doc-lint-"));
-    onTestFinished(async () => {
-      await rm(directory, { force: true, recursive: true });
-    });
+    await using temporary = await mkdtempDisposable(
+      path.join(tmpdir(), "sinon-go-doc-lint-")
+    );
+    const directory = temporary.path;
     await cp(path.join(import.meta.dirname, "fixtures/go-api"), directory, {
       recursive: true
     });

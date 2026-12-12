@@ -1,12 +1,18 @@
-import { execFileSync, spawnSync } from "node:child_process";
-import { chmod, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import {
+  chmod,
+  cp,
+  mkdtempDisposable,
+  readFile,
+  writeFile
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { describe, expect, test } from "vitest";
 import { parseDocument } from "yaml";
 
-import { createCommandFixture } from "./fixture-command.ts";
+import { createCommandFixture, fixtureEnvironment } from "./fixture-command.ts";
 import {
   arrayValue,
   objectValue,
@@ -17,23 +23,6 @@ import {
 const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
 const pnpmProfile = path.join(import.meta.dirname, "../tooling/pnpm");
 const gradleProfile = path.join(import.meta.dirname, "../tooling/gradle");
-
-/**
- * Builds the environment for spawned fixture tools.
- * Drops Git local variables so fixture Git commands stay within their own repository.
- */
-const fixtureEnvironment = (): NodeJS.ProcessEnv => {
-  const localNames = new Set(
-    execFileSync("git", ["rev-parse", "--local-env-vars"], {
-      encoding: "utf-8"
-    })
-      .trim()
-      .split("\n")
-  );
-  return Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !localNames.has(name))
-  );
-};
 
 describe("Java CI entrypoints", () => {
   test.each(
@@ -71,32 +60,31 @@ describe("Java CI entrypoints", () => {
               return typeof run === "string" && run !== "" ? [run] : [];
             });
       expect(commands).toEqual([`./${wrapper} ${task}`]);
-      const directory = await mkdtemp(path.join(tmpdir(), "sinon-java-ci-"));
-      try {
-        await writeFile(
-          path.join(directory, wrapper),
-          "#!/bin/sh\n# vim: set fileencoding=utf-8 :\nset -e\nprintf '%s\\n' \"$*\" > calls\n",
-          { mode: 0o755 }
-        );
-        const options = { cwd: directory, env: { PATH: directory } };
-        expect(spawnSync("node", ["--version"], options).error).toMatchObject({
-          code: "ENOENT"
-        });
-        expect(spawnSync("pnpm", ["--version"], options).error).toMatchObject({
-          code: "ENOENT"
-        });
-        const result = spawnSync(
-          "/bin/sh",
-          ["-e", "-c", commands.join("\n")],
-          options
-        );
-        expect(result.status, result.stderr.toString()).toBe(0);
-        expect(await readFile(path.join(directory, "calls"), "utf-8")).toBe(
-          `${task}\n`
-        );
-      } finally {
-        await rm(directory, { force: true, recursive: true });
-      }
+      await using fixture = await mkdtempDisposable(
+        path.join(tmpdir(), "sinon-java-ci-")
+      );
+      const directory = fixture.path;
+      await writeFile(
+        path.join(directory, wrapper),
+        "#!/bin/sh\n# vim: set fileencoding=utf-8 :\nset -e\nprintf '%s\\n' \"$*\" > calls\n",
+        { mode: 0o755 }
+      );
+      const options = { cwd: directory, env: { PATH: directory } };
+      expect(spawnSync("node", ["--version"], options).error).toMatchObject({
+        code: "ENOENT"
+      });
+      expect(spawnSync("pnpm", ["--version"], options).error).toMatchObject({
+        code: "ENOENT"
+      });
+      const result = spawnSync(
+        "/bin/sh",
+        ["-e", "-c", commands.join("\n")],
+        options
+      );
+      expect(result.status, result.stderr.toString()).toBe(0);
+      expect(await readFile(path.join(directory, "calls"), "utf-8")).toBe(
+        `${task}\n`
+      );
     }
   );
 });

@@ -1,9 +1,8 @@
 import { spawnSync } from "node:child_process";
 import {
-  mkdtemp,
+  mkdtempDisposable,
   mkdir,
   readFile,
-  rm,
   symlink,
   writeFile
 } from "node:fs/promises";
@@ -248,74 +247,66 @@ describe("sensitive-content package loading", () => {
   });
 
   test("CLI2 loads the subpath and fails on missing exports", async () => {
-    const directory = await mkdtemp(
+    await using temporary = await mkdtempDisposable(
       path.join(tmpdir(), "sinon-sensitive-content-")
     );
-    try {
-      await mkdir(path.join(directory, "node_modules"));
-      await symlink(
-        path.resolve(import.meta.dirname, "../../../../.."),
-        path.join(directory, "node_modules/sinon"),
-        "dir"
-      );
-      const configPath = path.join(directory, ".markdownlint-cli2.jsonc");
-      await writeFile(
-        configPath,
-        JSON.stringify({
-          config: { default: false, "sensitive-content": true },
-          customRules: ["sinon/rules/no-sensitive-content"]
-        })
-      );
-      const inputPath = path.join(directory, "input.md");
-      const input = "```text\n/Users/test-control/project\n```\n";
-      await writeFile(inputPath, input);
-      const markdownlintBin = path.join(
-        path.dirname(
-          createRequire(import.meta.url).resolve("markdownlint-cli2")
-        ),
-        "markdownlint-cli2-bin.mjs"
-      );
-      const result = spawnSync(
-        process.execPath,
-        [markdownlintBin, "input.md"],
-        { cwd: directory, encoding: "utf-8", timeout: 15_000 }
-      );
-      expect(result.error).toBeUndefined();
-      expect(result.status, result.stderr + result.stdout).toBe(1);
-      expect(result.stderr).toContain("input.md:2 error sensitive-content");
-      expect(result.stderr).not.toContain("/Users/test-control");
-      expect(await readFile(inputPath, "utf-8")).toBe(input);
-      await writeFile(
-        inputPath,
-        "Use /Users/Shared/project and docs/project.\n"
-      );
-      const valid = spawnSync(process.execPath, [markdownlintBin, "input.md"], {
-        cwd: directory,
-        encoding: "utf-8",
-        timeout: 15_000
-      });
-      expect(valid.error).toBeUndefined();
-      expect(valid.status, valid.stderr + valid.stdout).toBe(0);
-      await writeFile(
-        configPath,
-        JSON.stringify({
-          config: { default: false, "sensitive-content": true },
-          customRules: ["sinon/rules/missing"]
-        })
-      );
-      const missing = spawnSync(
-        process.execPath,
-        [markdownlintBin, "input.md"],
-        { cwd: directory, encoding: "utf-8", timeout: 15_000 }
-      );
-      expect(missing.error).toBeUndefined();
-      expect(missing.status).not.toBe(0);
-      expect(missing.stderr).toContain(
-        "Unable to import module 'sinon/rules/missing'"
-      );
-    } finally {
-      await rm(directory, { force: true, recursive: true });
-    }
+    const { path: directory } = temporary;
+    await mkdir(path.join(directory, "node_modules"));
+    await symlink(
+      path.resolve(import.meta.dirname, "../../../../.."),
+      path.join(directory, "node_modules/sinon"),
+      "dir"
+    );
+    const configPath = path.join(directory, ".markdownlint-cli2.jsonc");
+    await writeFile(
+      configPath,
+      JSON.stringify({
+        config: { default: false, "sensitive-content": true },
+        customRules: ["sinon/rules/no-sensitive-content"]
+      })
+    );
+    const inputPath = path.join(directory, "input.md");
+    const input = "```text\n/Users/test-control/project\n```\n";
+    await writeFile(inputPath, input);
+    const markdownlintBin = path.join(
+      path.dirname(createRequire(import.meta.url).resolve("markdownlint-cli2")),
+      "markdownlint-cli2-bin.mjs"
+    );
+    const result = spawnSync(process.execPath, [markdownlintBin, "input.md"], {
+      cwd: directory,
+      encoding: "utf-8",
+      timeout: 15_000
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.status, result.stderr + result.stdout).toBe(1);
+    expect(result.stderr).toContain("input.md:2 error sensitive-content");
+    expect(result.stderr).not.toContain("/Users/test-control");
+    expect(await readFile(inputPath, "utf-8")).toBe(input);
+    await writeFile(inputPath, "Use /Users/Shared/project and docs/project.\n");
+    const valid = spawnSync(process.execPath, [markdownlintBin, "input.md"], {
+      cwd: directory,
+      encoding: "utf-8",
+      timeout: 15_000
+    });
+    expect(valid.error).toBeUndefined();
+    expect(valid.status, valid.stderr + valid.stdout).toBe(0);
+    await writeFile(
+      configPath,
+      JSON.stringify({
+        config: { default: false, "sensitive-content": true },
+        customRules: ["sinon/rules/missing"]
+      })
+    );
+    const missing = spawnSync(process.execPath, [markdownlintBin, "input.md"], {
+      cwd: directory,
+      encoding: "utf-8",
+      timeout: 15_000
+    });
+    expect(missing.error).toBeUndefined();
+    expect(missing.status).not.toBe(0);
+    expect(missing.stderr).toContain(
+      "Unable to import module 'sinon/rules/missing'"
+    );
   });
 });
 

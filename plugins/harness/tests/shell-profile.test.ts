@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtempDisposable, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { expect, onTestFinished, test } from "vitest";
+import { expect, test } from "vitest";
 import { parse } from "yaml";
 
 import { arrayValue, stringValue, valueAt } from "./structured-value.ts";
@@ -14,10 +14,10 @@ const valid = '#!/usr/bin/env sh\nif true; then\n  printf "%s\\n" "$1"\nfi\n';
 test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
   "checks and fixes tracked scripts through the shell profile, hooks, and CI",
   async () => {
-    const cwd = await mkdtemp(path.join(tmpdir(), "sinon-shell-profile-"));
-    onTestFinished(async () => {
-      await rm(cwd, { force: true, recursive: true });
-    });
+    await using temporary = await mkdtempDisposable(
+      path.join(tmpdir(), "sinon-shell-profile-")
+    );
+    const cwd = temporary.path;
     const run = (command: string, args: readonly string[]) => {
       const result = spawnSync(command, args, {
         cwd,

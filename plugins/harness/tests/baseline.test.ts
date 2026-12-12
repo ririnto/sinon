@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
   mkdir,
-  mkdtemp,
+  mkdtempDisposable,
   readFile,
   readdir,
   rm,
@@ -41,11 +41,13 @@ const profiles: BaselineProfile[] = [
 ];
 
 const targetDirectory = async (): Promise<string> => {
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-baseline-"));
+  const temporary = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-baseline-")
+  );
   onTestFinished(async () => {
-    await rm(directory, { force: true, recursive: true });
+    await temporary.remove();
   });
-  return directory;
+  return temporary.path;
 };
 
 describe("fresh-root baseline", () => {
@@ -651,10 +653,10 @@ describe("Maven and Go hook entrypoints", () => {
 });
 
 test("a non-ASCII target directory falls back to a valid package name", async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), "sinon-package-name-"));
-  onTestFinished(async () => {
-    await rm(directory, { force: true, recursive: true });
-  });
+  await using temporary = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-package-name-")
+  );
+  const directory = temporary.path;
   const target = path.join(directory, "\uD504\uB85C\uC81D\uD2B8");
   await mkdir(target);
   const result = await configureBaseline(target, "node", "eligible");
