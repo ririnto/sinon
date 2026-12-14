@@ -167,7 +167,7 @@ test.concurrent.for(
       result.status,
       result.stdout.toString() + result.stderr.toString()
     ).toBe(status);
-    const forwarded = profilePath === "../../../.." ? "check:local" : hook;
+    const forwarded = profilePath === "../../../.." ? "hooks:check" : hook;
     check(await readFile(trace, "utf-8")).toBe(`${forwarded}\n`);
   }
 );

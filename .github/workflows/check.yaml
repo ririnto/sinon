@@ -20,17 +20,17 @@ jobs:
       matrix:
         include:
           - lane: light
-            command: check:light
+            command: ci:light
           - lane: cpu
-            command: check:cpu
+            command: ci:cpu
           - lane: network
-            command: check:network
+            command: ci:network
           - lane: unit 1/3
-            command: check:test:unit --shard=1/3
+            command: check:test --shard=1/3
           - lane: unit 2/3
-            command: check:test:unit --shard=2/3
+            command: check:test --shard=2/3
           - lane: unit 3/3
-            command: check:test:unit --shard=3/3
+            command: check:test --shard=3/3
     steps:
       - uses: actions/checkout@v7.0.1
         with:

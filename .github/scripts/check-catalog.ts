@@ -135,7 +135,7 @@ const discover = (root: string) => {
 
 try {
   if (process.argv.length > 3) {
-    throw new Error("Usage: pnpm check:catalog [repository-root]");
+    throw new Error("Usage: pnpm check:catalog:report [repository-root]");
   }
   const rows = discover(
     path.resolve(process.argv[2] ?? path.join(import.meta.dirname, "../.."))
