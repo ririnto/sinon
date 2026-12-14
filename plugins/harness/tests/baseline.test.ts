@@ -154,6 +154,11 @@ describe("fresh-root baseline", () => {
           { cwd: directory, env: fixtureEnvironment() }
         );
         expect(ignored.status).toBe(0);
+        const scripts = spawnSync("pnpm", ["check:typescript-scripts"], {
+          cwd: directory,
+          env: fixtureEnvironment()
+        });
+        expect(scripts.status, scripts.stderr.toString()).toBe(0);
       }
       const second = await configureBaseline(directory, profile, "eligible");
       expect(second.created).toEqual([]);
@@ -441,6 +446,8 @@ describe("fresh-root baseline", () => {
       const preparation = await fixture.run("pnpm", ["prepare"], options);
       check(preparation.status).toBe(0);
       if (typescriptProfile === "node") {
+        const rules = await fixture.run("pnpm", ["check:test"], options);
+        check(rules.status, rules.stderr.toString()).toBe(0);
         const build = await fixture.run("pnpm", ["exec", "tsc"], options);
         check(
           build.status,

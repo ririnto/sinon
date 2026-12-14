@@ -4,8 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/cli.js --bundle --platform=node --format=esm --outfile=dist/invoice.js",
-    "check:test": "node --test src/*.test.js"
+    "build": "esbuild src/cli.js --bundle --platform=node --format=esm --outfile=dist/invoice.js"
   },
   "dependencies": {
     "@sample/money": "workspace:*",

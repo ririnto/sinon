@@ -2,6 +2,7 @@
   "scripts": {
     "check": "run-p check:*",
     "check:markdownlint-cli2": "markdownlint-cli2",
+    "check:test": "vitest run --dir rules",
     "check:typescript-scripts": "node scripts/check-typescript-scripts.ts",
     "check:ultracite": "ultracite check",
     "fix": "run-p fix:*",

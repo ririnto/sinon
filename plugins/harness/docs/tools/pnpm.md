@@ -103,7 +103,9 @@ When adopting this profile over an older one, remove the former `prose-style/no-
 Preserve independently configured punctuation rules and any plugin file another configuration still loads.
 Copy `plugins/` next to the root Oxlint configuration because its `jsPlugins` entries use `./plugins/*.ts` paths.
 Copy `rules/` next to `.markdownlint-cli2.jsonc` because its `customRules` entries use `rules/*.ts` paths.
-Omit the `*.test.ts` files from both copies.
+Omit the plugin implementation tests.
+For Node, frontend, and React projects, copy the two character-rule tests with their rules.
+Keep those tests and their Vitest command together when merging into a target.
 It provides `.editorconfig` only when the target has no existing editor configuration or when the user approves a bounded merge.
 The fragment is a regular source file, not an instruction to overwrite an existing editor configuration.
 It does not provide a complete replacement `package.json`.
@@ -114,7 +116,7 @@ Do not copy any fragment over an existing manifest, workspace configuration, or 
 
 Preserve the target package name, workspaces, package manager, dependency versions, scripts, and unrelated fields.
 Add missing `check`, `fix`, `pre-commit`, `pre-push`, and `prepare` script entries after reviewing existing commands.
-Add `test` only when the target has a native test owner.
+Use the [check commands](#commands) to integrate the selected suites.
 If an existing script owns one of these names, preserve it and report the required command substitution.
 Do not silently replace an existing native check, formatter, test runner, or build task.
 Before adding or upgrading any profile dependency, check the npm registry for its latest stable release compatible with the target's runtime, Oxc plugin API, and lockfile.
@@ -372,12 +374,18 @@ Recursive includes cover source files and hidden tooling directories without lis
 ## Commands
 
 Run `pnpm install` after a dependency change.
-Run `pnpm check` for read-only lint and formatting checks owned by the target package.
+Run `pnpm check` from a Git checkout to run every independent `check:*` entry once.
+The Node, frontend, and React profiles include `pnpm check:test` for the installed Markdown rule tests.
+The command limits Vitest discovery to `rules/` so it leaves application suites to their own runners.
+
+For multiple suites, set `check:test` to `run-p check:test:*` and give each suite one `check:test:<scope>` entry.
+Call the runner directly in each entry.
+Keep prerequisites with the suite that needs them so `pnpm check:test:<scope>` also works on a clean checkout.
+Use a single `check:test` command for one runner and omit it when no tests apply.
+Keep optional commands outside the default wildcard.
+
 Run `pnpm fix` within the authorized source-edit scope.
 The custom style policies remain diagnostic-only while supported native fixes and formatting run through the same command.
-Run `pnpm test` only when the target owns that native test command.
-The source profile uses `vitest run` for non-watching tests.
-Omit the test command when the target has no native test owner rather than creating a dummy suite or relying on an empty-suite flag.
 Run `pnpm exec tsc --noEmit` only when the target has TypeScript sources, a compiler configuration, and compiler dependencies.
 Provide the selected test runner's declarations when compiler inputs include its tests.
 Do not run a TypeScript compile check for a JavaScript-only target.
@@ -399,7 +407,7 @@ Adapt working directories and image pins to the target's existing CI requirement
 Each catalog runs one `pnpm install --frozen-lockfile` followed by the target's `pnpm check` script.
 Require a committed lockfile for a frozen installation.
 Replace the install mode only for an authorized dependency update job or an explicit target requirement.
-CI must run `pnpm test` only when the target has a native test owner.
+Run a separate application test job only for suites outside `pnpm check`.
 CI must run `pnpm exec tsc --noEmit` only when TypeScript is selected and a target compiler configuration exists.
 Existing CI jobs and package scripts take precedence over these catalog entries.
 

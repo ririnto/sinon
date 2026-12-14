@@ -429,8 +429,8 @@ export const configureBaseline = async (
     workspace += extraCatalog.replace(/^catalog:\n/u, "");
     await addDirectory(sources, `${profile}/.storybook`, ".storybook");
     sources.set(
-      ".storybook/check.mjs",
-      await readSource("frontend/check-storybook.mjs")
+      ".storybook/check.ts",
+      await readSource("frontend/check-storybook.ts")
     );
     sources.set("DESIGN.md", await readSource("frontend/DESIGN.md.fragment"));
   }
