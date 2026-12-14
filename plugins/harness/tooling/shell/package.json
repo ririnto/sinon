@@ -9,7 +9,7 @@
     "pre-commit": "run-s check",
     "pre-push": "run-s check",
     "prepare": "husky",
-    "shell:tools": "GOWORK=off go get -tool github.com/go-task/task/v3/cmd/task@v3.54.0 mvdan.cc/sh/v3/cmd/shfmt@v3.14.1"
+    "shell:tools": "GOWORK=off go get -tool github.com/go-task/task/v3/cmd/task@v3.54.0 mvdan.cc/sh/v3/cmd/shfmt@v3.15.0"
   },
   "devDependencies": {
     "husky": "catalog:",

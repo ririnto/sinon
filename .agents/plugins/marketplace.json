@@ -88,7 +88,7 @@
         "path": "./plugins/harness",
         "source": "local"
       },
-      "version": "2026.12.12-4"
+      "version": "2026.12.14-1"
     },
     {
       "category": "Development",
@@ -191,7 +191,7 @@
         "path": "./plugins/spec-driven-development",
         "source": "local"
       },
-      "version": "2026.12.12-1"
+      "version": "2026.12.14-1"
     },
     {
       "category": "Development",

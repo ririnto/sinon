@@ -10,7 +10,9 @@ pnpm check:uv
 pnpm check:test:uv
 pnpm uv:doc
 uv run --package workspace-greeter greeter Ada
-uv build --all-packages
+uv run poe build
 ```
 
-The root hooks run the Markdown and Ruff checks through project-owned pnpm scripts, and the push hook also runs the application tests.
+Both hooks run Markdownlint, Ruff and the application tests through pnpm.
+The Python commands use Poe tasks in `pyproject.toml`.
+Run `uv run poe --help` to list them.

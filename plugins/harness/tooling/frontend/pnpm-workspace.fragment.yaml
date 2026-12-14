@@ -1,6 +1,6 @@
 catalog:
   "@google/design.md": file:vendor/google-design.md-0.5.0-sinon.1.tgz
-  "@storybook/html-vite": ^11.0.3
-  storybook: ^11.0.3
+  "@storybook/html-vite": ^11.0.5
+  storybook: ^11.0.5
   typescript: ^7.0.2
-  vite: ^8.4.2
+  vite: ^8.4.3
