@@ -351,7 +351,7 @@ It accepts explicit rejection handling, awaited calls, and returned promises.
 It provides suggestions upstream, but normal Ultracite fixes do not rewrite `void` into `await`.
 Keep that conversion under the [common async policy](../rules.md#code-rules-common-to-all-languages) because scheduling and cancellation require semantic review.
 The consumer gate installs standalone dependencies before checking unchanged generated configurations and HTML and React stories in their target projects.
-The root `check:typescript` script runs `tsc --noEmit` independently of Ultracite's TypeScript checks.
+The [compiler check](#type-checking) runs independently of Ultracite.
 Use the target's real TypeScript project configuration and verify type-aware execution before relying on this diagnostic.
 The tested backend contract is documented in the [Oxlint rule implementation](https://github.com/oxc-project/oxc/blob/oxlint_v1.94.0/crates/oxc_linter/src/rules/typescript/no_floating_promises.rs) and the [Ultracite command implementation](https://github.com/haydenbleasel/ultracite/blob/ultracite%408.3.1/packages/cli/src/commands/check.ts).
 
@@ -360,20 +360,35 @@ The tested backend contract is documented in the [Oxlint rule implementation](ht
 Select the base for the target's actual TypeScript runtime or framework: `@tsconfig/node24` for Node, `@tsconfig/vite-react` for Vite React, `@vue/tsconfig/tsconfig.dom.json` for browser Vue, `@tsconfig/react-native` for React Native, and `@tsconfig/next` for Next.
 Install the selected base as a target-owned development dependency and add its version to the target's pnpm catalog.
 Keep the Node runtime version independent of the TypeScript base package's version.
-A fresh root can use the configurator's `--typescript-profile` option; JavaScript-only roots omit the framework selection but still receive a non-emitting compiler configuration for type-aware linting.
+Select `--typescript-profile` for TypeScript projects.
+JavaScript-only projects receive a non-emitting configuration for type-aware linting and omit the compiler check.
 The configurator applies the strictness fragment while omitting options already supplied by the base.
 When a profile emits JavaScript, TypeScript rewrites relative TypeScript import extensions so the emitted modules still resolve.
-React Native uses bundler module resolution for Metro and omits `verbatimModuleSyntax`, which conflicts with the base's CommonJS module setting.
+The React Native profile uses `module: preserve` and bundler resolution so Metro can handle mixed module syntax and the bundled Node scripts can use `import.meta`.
 Next source includes and the Vite build-info path are target-relative.
 The Vue profile selects TypeScript 6 through a named catalog for compatibility with Vue language tooling.
 Install the target framework and required framework types separately, and verify compatibility with the selected TypeScript version.
 
-For an existing TypeScript configuration, inspect its effective compiler settings and consumers, then migrate `extends` to the selected base.
+Inspect each project's effective settings with `pnpm exec tsc --showConfig` and identify its consumers before migrating `extends` to the selected base.
 Preserve required target behavior with justified overrides, including source paths, module and runtime settings, and types.
 Merge missing flags from `tsconfig.fragment.json` after checking their compatibility with the target and chosen base, and report genuine conflicts.
-Each flag can introduce new compiler errors in existing code, so run `pnpm exec tsc --noEmit` after merging and report the new errors instead of fixing unrelated source.
-Use the generated JavaScript project configuration for a JavaScript-only target.
 Recursive includes cover source files and hidden tooling directories without listing individual files.
+
+### Type Checking
+
+Run `pnpm check:typecheck` after merging and report new diagnostics without editing unrelated source.
+For a single project, call its compiler directly.
+Set `noEmit` in the check configuration when the project does not need emitted files.
+Use `tsc` when the project already sets or inherits `noEmit`.
+Keep build outputs and framework-specific checks intact.
+
+The Node profile uses `tsc --noEmit` for checks because plain `tsc` builds JavaScript in `dist/`.
+Next inherits `noEmit` and uses `tsc --incremental false` to leave the build cache untouched.
+The other framework profiles inherit `noEmit` and use `tsc` for their TypeScript inputs.
+Provide the framework and test runner declarations needed by those inputs, including React Native and Jest types for the React Native base.
+
+For independent projects, use `run-p check:typecheck:*` and one `check:typecheck:<scope>` command per project.
+Preserve the build order of projects that depend on emitted declarations or project references.
 
 ## Commands
 
@@ -392,9 +407,6 @@ Keep optional commands outside the default wildcard.
 
 Run `pnpm fix` within the authorized source-edit scope.
 The custom style policies remain diagnostic-only while supported native fixes and formatting run through the same command.
-Run `pnpm exec tsc --noEmit` only when the target has TypeScript sources, a compiler configuration, and compiler dependencies.
-Provide the selected test runner's declarations when compiler inputs include its tests.
-Do not run a TypeScript compile check for a JavaScript-only target.
 
 ## Runtime And CI
 
@@ -414,7 +426,7 @@ Each catalog runs one `pnpm install --frozen-lockfile` followed by the target's 
 Require a committed lockfile for a frozen installation.
 Replace the install mode only for an authorized dependency update job or an explicit target requirement.
 Run a separate application test job only for suites outside `pnpm check`.
-CI must run `pnpm exec tsc --noEmit` only when TypeScript is selected and a target compiler configuration exists.
+Include the [compiler check](#type-checking) in `pnpm check` for TypeScript projects so CI runs it once.
 Existing CI jobs and package scripts take precedence over these catalog entries.
 
 ## Source Profile Version Evidence
