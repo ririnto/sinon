@@ -9,6 +9,12 @@ import {
   parseDocument,
   visit
 } from "yaml";
+import type { Document } from "yaml";
+
+const scalar = (node: unknown, document: Document): unknown => {
+  const value = isAlias(node) ? node.resolve(document) : node;
+  return isScalar(value) ? value.value : undefined;
+};
 
 /**
  * Check the YAML mapping used to load packaged skills without rewriting metadata.
@@ -50,13 +56,10 @@ export default {
         });
       }
     } else if (isMap(document.contents)) {
-      const scalar = (node: unknown): unknown => {
-        const value = isAlias(node) ? node.resolve(document) : node;
-        return isScalar(value) ? value.value : undefined;
-      };
       const fields = new Map(
         document.contents.items.map(
-          ({ key, value }) => [scalar(key), scalar(value)] as const
+          ({ key, value }) =>
+            [scalar(key, document), scalar(value, document)] as const
         )
       );
       const identifier = fields.get("name");

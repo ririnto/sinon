@@ -162,30 +162,10 @@ const linkError = (
   }
   let physicalRoot: string;
   let physicalRepository: string;
-  const checkPath = (
-    spelled: string,
-    reader: "path" | "URL"
-  ): LinkError | undefined => {
-    const outside = outsidePrefix(root, physicalRoot, spelled);
-    if (outside !== undefined) {
-      return {
-        detail: `The linked ${reader} resolves outside its plugin: ${target}.`,
-        context: outside
-      };
-    }
-    if (escapes(physicalRepository, physicalRoot)) {
-      return {
-        detail: `The linked ${reader} resolves outside its plugin: ${target}.`
-      };
-    }
-    if (!statSync(spelled).isFile()) {
-      throw new Error("A packaged path does not name a file");
-    }
-    return undefined;
-  };
+  let spelled: string;
   try {
     const decoded = decodeURIComponent(target);
-    const spelled = path.isAbsolute(decoded)
+    spelled = path.isAbsolute(decoded)
       ? decoded
       : `${path.dirname(name)}${path.sep}${decoded}`;
     if (escapes(root, spelled)) {
@@ -195,18 +175,37 @@ const linkError = (
     }
     physicalRepository = realpathSync.native(repository);
     physicalRoot = realpathSync.native(root);
-    const error = checkPath(spelled, "path");
-    if (error !== undefined) {
-      return error;
-    }
   } catch {
     return { detail: `Expected an existing packaged path: ${target}.` };
   }
-  try {
-    return checkPath(fileURLToPath(new URL(link, pathToFileURL(name))), "URL");
-  } catch {
-    return { detail: `Expected an existing packaged URL path: ${target}.` };
+  for (const reader of ["path", "URL"]) {
+    try {
+      const file =
+        reader === "path"
+          ? spelled
+          : fileURLToPath(new URL(link, pathToFileURL(name)));
+      const outside = outsidePrefix(root, physicalRoot, file);
+      if (outside !== undefined) {
+        return {
+          detail: `The linked ${reader} resolves outside its plugin: ${target}.`,
+          context: outside
+        };
+      }
+      if (escapes(physicalRepository, physicalRoot)) {
+        return {
+          detail: `The linked ${reader} resolves outside its plugin: ${target}.`
+        };
+      }
+      if (!statSync(file).isFile()) {
+        throw new Error("A packaged path does not name a file");
+      }
+    } catch {
+      return {
+        detail: `Expected an existing packaged ${reader === "path" ? "path" : "URL path"}: ${target}.`
+      };
+    }
   }
+  return undefined;
 };
 
 /**
@@ -226,11 +225,12 @@ const instructionLinks: Rule = {
       ["agents", "docs", "references", "skills"].includes(surface ?? "")
     ) {
       const root = path.join(repository, "plugins", plugin);
-      const markdown = readFileSync(name, "utf-8")
-        .split(/\r\n?|\n/u)
-        .slice(frontMatterLines.length)
-        .join("\n");
-      for (const { lineNumber, link, unchecked } of renderedLinks(markdown)) {
+      for (const { lineNumber, link, unchecked } of renderedLinks(
+        readFileSync(name, "utf-8")
+          .split(/\r\n?|\n/u)
+          .slice(frontMatterLines.length)
+          .join("\n")
+      )) {
         const error = linkError(link, unchecked, name, root, repository);
         if (error !== undefined) {
           onError({ ...error, lineNumber });
