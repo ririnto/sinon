@@ -205,12 +205,157 @@ test.concurrent("compares declared entrypoints without reading installed plugins
   expect(result.stdout).toContain("plugins/example/commands/two/SKILL.md");
 });
 
-test.concurrent.for(["./missing", "../other", "./empty"])(
+test.concurrent.for([
+  { skills: "./extra", status: 1 },
+  { skills: ["./skills", "./extra", "./extra/other", "./listed"], status: 0 }
+])(
+  "combines Claude skill roots and compares Codex skills $skills",
+  async ({ skills, status }, { expect }) => {
+    const result = await runCheck({
+      ...catalogs(
+        [{ ...local("example"), skills: "./listed" }],
+        [codexLocal("example")]
+      ),
+      "plugins/example/.claude-plugin/plugin.json": {
+        ...manifest("example"),
+        skills: "./extra"
+      },
+      "plugins/example/.codex-plugin/plugin.json": {
+        ...manifest("example"),
+        skills
+      },
+      "plugins/example/skills/local/SKILL.md": "# Local",
+      "plugins/example/extra/other/SKILL.md": "# Other",
+      "plugins/example/listed/SKILL.md": "# Listed"
+    });
+    expect(result.status, result.stderr).toBe(status);
+    const entry: unknown = JSON.parse(result.stdout);
+    const all = [
+      "plugins/example/extra/other/SKILL.md",
+      "plugins/example/listed/SKILL.md",
+      "plugins/example/skills/local/SKILL.md"
+    ];
+    expect(entry).toMatchObject([
+      {
+        claude: { skills: all },
+        codex: {
+          skills: status === 0 ? all : ["plugins/example/extra/other/SKILL.md"]
+        }
+      }
+    ]);
+  }
+);
+
+test.concurrent("uses the native Codex manifest before the catalog fallback", async ({
+  expect
+}) => {
+  const result = await runCheck({
+    ...catalogs([], [{ ...codexLocal("example"), skills: "./missing" }]),
+    "plugins/example/.codex-plugin/plugin.json": manifest("example"),
+    "plugins/example/skills/local/SKILL.md": "# Local"
+  });
+  expect(result.status, result.stderr).toBe(0);
+  expect(JSON.parse(result.stdout)).toMatchObject([
+    { codex: { skills: ["plugins/example/skills/local/SKILL.md"] } }
+  ]);
+});
+
+test.concurrent("rejects conflicting Claude skill declarations in non-strict mode", async ({
+  expect
+}) => {
+  const result = await runCheck({
+    ...catalogs(
+      [{ ...local("example"), skills: "./extra", strict: false }],
+      []
+    ),
+    "plugins/example/.claude-plugin/plugin.json": manifest("example"),
+    "plugins/example/extra/other/SKILL.md": "# Other"
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("conflicting");
+  expect(JSON.parse(result.stdout)).toMatchObject([
+    { claude: { source: "plugins/example", version, skills: [] } }
+  ]);
+});
+
+test.concurrent.for([".", "./"])(
+  "accepts Claude's plugin root %s alongside default skills",
+  async (skills, { expect }) => {
+    const result = await runCheck({
+      ...catalogs([{ ...local("example"), skills }], []),
+      "plugins/example/.claude-plugin/plugin.json": manifest("example"),
+      "plugins/example/example/SKILL.md": "# Example",
+      "plugins/example/skills/local/SKILL.md": "# Local"
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject([
+      {
+        claude: {
+          skills: [
+            "plugins/example/example/SKILL.md",
+            "plugins/example/skills/local/SKILL.md"
+          ]
+        }
+      }
+    ]);
+  }
+);
+
+test.concurrent("scans nested Codex skills within the native depth limit", async ({
+  expect
+}) => {
+  const result = await runCheck({
+    ...catalogs([], [codexLocal("example")]),
+    "plugins/example/.codex-plugin/plugin.json": manifest("example"),
+    "plugins/example/skills/group/demo/SKILL.md": "# Grouped",
+    "plugins/example/skills/group/.hidden/SKILL.md": "# Hidden",
+    "plugins/example/skills/a/b/c/d/e/f/SKILL.md": "# At the limit",
+    "plugins/example/skills/a/b/c/d/e/f/g/SKILL.md": "# Beyond the limit"
+  });
+  expect(result.status, result.stderr).toBe(0);
+  expect(JSON.parse(result.stdout)).toMatchObject([
+    {
+      codex: {
+        skills: [
+          "plugins/example/skills/a/b/c/d/e/f/SKILL.md",
+          "plugins/example/skills/group/demo/SKILL.md"
+        ]
+      }
+    }
+  ]);
+});
+
+test.concurrent.for([
+  { skills: "extra" },
+  { skills: "./" },
+  { skills: ["./extra", 1] }
+])(
+  "reports an invalid Codex declaration $skills and scans the default root",
+  async ({ skills }, { expect }) => {
+    const result = await runCheck({
+      ...catalogs([], [codexLocal("example")]),
+      "plugins/example/.codex-plugin/plugin.json": {
+        ...manifest("example"),
+        skills
+      },
+      "plugins/example/extra/other/SKILL.md": "# Other",
+      "plugins/example/skills/local/SKILL.md": "# Local"
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("invalid skill path");
+    expect(JSON.parse(result.stdout)).toMatchObject([
+      { codex: { skills: ["plugins/example/skills/local/SKILL.md"] } }
+    ]);
+  }
+);
+
+test.concurrent.for(["./missing", "../other", "./empty", "other"])(
   "rejects a broken skill reference %s",
   async (skills, { expect }) => {
     const result = await runCheck({
       ...catalogs([{ ...local("example"), skills }], []),
-      "plugins/example/empty/README.md": "# Empty"
+      "plugins/example/empty/README.md": "# Empty",
+      "plugins/example/other/SKILL.md": "# Other"
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("example");

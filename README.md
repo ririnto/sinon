@@ -338,6 +338,13 @@ The JSON report lists each plugin by name with its source, version, and local `S
 A `null` host means the catalog omits the plugin, as Codex does for `codex-app-server`.
 External skills and undeclared versions are `null` because the report reads only repository files.
 An empty skill list means the local package exposes no discovered skills.
+Claude Code scans `skills/` alongside directories declared in the manifest and marketplace entry.
+If the entry sets `strict` to `false` and the plugin has a manifest, declaring skills in the entry causes a conflict.
+Codex uses its native manifest first and replaces the default `skills/` directory with valid custom roots.
+Use `./` to start a relative skill path.
+Claude Code also accepts `.` and `./` for the plugin root.
+For `.codex-plugin/plugin.json`, Codex searches up to six directory levels below each root and skips hidden directories.
+The repository check rejects symbolic links and reports invalid paths even when the host would ignore them.
 Missing references and conflicting declarations produce diagnostics on stderr and a nonzero exit status.
 
 Edit both host catalogs to add, remove, or change a shared catalog entry.
