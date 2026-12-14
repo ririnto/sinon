@@ -1,4 +1,7 @@
-export const multiplyCents = (unitCents, quantity) => {
+/**
+ * Multiply non-negative integers and reject unsafe cent amounts.
+ */
+export const multiplyCents = (unitCents: number, quantity: number): number => {
   if (!Number.isSafeInteger(unitCents) || unitCents < 0) {
     throw new RangeError("Unit price must be a non-negative integer in cents.");
   }

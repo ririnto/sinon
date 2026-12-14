@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/cli.js --bundle --platform=node --format=esm --outfile=dist/invoice.js"
+    "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --outfile=dist/invoice.js"
   },
   "dependencies": {
     "@sample/money": "workspace:*",
