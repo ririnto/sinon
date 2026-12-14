@@ -10,7 +10,7 @@ metadata:
     Ultracite:
       url: https://www.ultracite.ai/llms-full.txt
     Storybook:
-      version: 10.6.5
+      version: 11.0.5
       url: https://storybook.js.org/llms-full.txt
     Radix Themes:
       url: https://www.radix-ui.com/themes/docs/overview/getting-started
@@ -66,6 +66,7 @@ When migrating an existing target, copy the archive from `tooling/frontend/vendo
 Passing that check does not establish a complete visual identity or usable interface.
 Read the Ultracite and Storybook `llms-full.txt` references before adapting their integration.
 The supplied frontend and React fragments select HTML-Vite and React-Vite Storybook respectively.
+The HTML profile uses `@types/react` to check Storybook's own declarations.
 Preserve an existing compatible renderer instead of replacing it with these defaults.
 Add real stories for changed components and their loading, empty, populated, error, keyboard, and focus states where applicable.
 The Storybook check builds stories in a disposable output directory and does not exercise browser interactions.

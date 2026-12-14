@@ -7,5 +7,8 @@
     "types": ["node"]
   },
   "include": ["**/*"],
-  "exclude": ["plugins/harness/samples/pnpm-workspace/packages/*/src"]
+  "exclude": [
+    "plugins/harness/samples/pnpm-workspace/packages/*/src",
+    "plugins/harness/tests/fixtures/storybook/*/button.stories.ts"
+  ]
 }
