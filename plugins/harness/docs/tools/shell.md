@@ -4,8 +4,8 @@ metadata:
     Go tool dependencies:
       url: https://go.dev/doc/modules/managing-dependencies#tools
     shfmt:
-      version: 3.14.1
-      url: https://raw.githubusercontent.com/mvdan/sh/v3.14.1/cmd/shfmt/shfmt.1.scd
+      version: 3.15.0
+      url: https://raw.githubusercontent.com/mvdan/sh/v3.15.0/cmd/shfmt/shfmt.1.scd
 ---
 
 # Shell Tool Reference
@@ -23,7 +23,7 @@ The profile introduces no shell test harness.
 
 ## Toolchain
 
-The profile registers shfmt v3.14.1 and Task v3.54.0 as Go tools in the target's root `go.mod`.
+The profile registers shfmt v3.15.0 and Task v3.54.0 as Go tools in the target's root `go.mod`.
 Use Go 1.26.4 or later and meet any higher requirement in the root module.
 
 ## Install The Tools

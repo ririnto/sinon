@@ -10,10 +10,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.0
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run --package workspace-greeter python -m unittest discover -s apps/greeter/tests
-      - run: uv build --all-packages
+      - run: uv run poe check-lint
+      - run: uv run poe check-format
+      - run: uv run --package workspace-greeter poe check-test
+      - run: uv run poe build
 
 permissions:
   contents: read
