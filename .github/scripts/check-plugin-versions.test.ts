@@ -94,10 +94,12 @@ test.each<
   ["2026.12.01-1", 1],
   ["2026.13.27-1", 1],
   ["2026.11.31-1", 1],
+  ["2026.4.31-1", 1],
   ["2026.2.29-1", 1],
   ["2100.2.29-1", 1],
   [undefined, 1],
   ["2026.1.2-1", 0],
+  ["2026.1.12-12", 0],
   ["2026.12.1-1", 0],
   ["2028.2.29-1", 0],
   ["2000.2.29-1", 0],
@@ -157,7 +159,7 @@ test.each<
             codexManifest
           ].map(
             (location) =>
-              `${location}: expected version in yyyy.MM.dd-seq format`
+              `${location}: expected a valid date version in yyyy.M.d-seq format`
           )
     );
   } else {
@@ -287,3 +289,11 @@ test.each([
     }
   }
 );
+
+test("compares long daily sequences numerically", async () => {
+  const result = await runCheck(
+    snapshot(`2026.11.27-1${"0".repeat(254)}`, "updated"),
+    snapshot(`2026.11.27-${"9".repeat(254)}`, "original")
+  );
+  expect(result.status, result.stderr).toBe(0);
+});

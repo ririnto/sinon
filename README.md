@@ -354,6 +354,9 @@ Keep a local `.claude-plugin/plugin.json` manifest's identity fields aligned wit
 External `git-subdir` sources use matching URLs and subdirectories in both catalogs.
 Omit Git revision selectors from external sources, including `ref` values such as `main` and `sha` commit pins.
 Keep external release metadata in the upstream plugin manifest.
+Use `yyyy.M.d-seq` for local releases, with no leading zeros in the month, day, or daily sequence.
+Start each day's sequence at 1.
+For example, the tenth release on January 9, 2026 is `2026.1.9-10`.
 `pnpm check:plugin-versions` resolves local entries by directory and checks host coverage, plugin names, and release versions against the native manifests.
 PR checks also require an existing local plugin to advance its release when tracked files in its package change.
 To compare against a base commit locally, run `pnpm check:plugin-versions "$(git rev-parse origin/main)"`.
