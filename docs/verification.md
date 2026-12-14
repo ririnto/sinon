@@ -19,7 +19,8 @@ metadata:
 
 Run commands from the repository root unless a command selects a package directory.
 Use the Node.js range and pnpm pin in [`package.json`](../package.json).
-Install with `pnpm install --frozen-lockfile` and run the complete gate with `pnpm check`.
+Install with `pnpm install --frozen-lockfile` and run the independent repository checks with `pnpm check`.
+Use `pnpm ci:all` for the complete gate including network checks.
 The complete gate needs registry and release access, `java`, `javac`, and `jar` on `PATH`, and the Go version declared in `go.mod`.
 The Java launcher tests compile a JVM agent, the Promtool models use the locked TLC distribution, and the shell check runs Go-managed Task and shfmt.
 
@@ -41,20 +42,25 @@ For a single Markdown file, pass `--no-globs` to suppress the configured reposit
 
 | Changed surface | Command | Observable evidence |
 | --- | --- | --- |
-| Java launcher and Lombok discovery | `pnpm check:test:unit plugins/java/tests` | Shell probes exercise project discovery, and compiled JVM agents verify launcher arguments and options. |
-| Harness installation, profiles, and custom lint rules | `pnpm check:test:unit rules plugins/harness/tooling/pnpm plugins/harness/tests` | Materialized configurations, hook entry points, and lint diagnostics run against temporary consumer projects. |
-| Specification commands | `pnpm check:test:unit plugins/spec-driven-development/tests` | Command fixtures exercise frontmatter queries, validation, links, filtering, and diagram generation. |
-| Promtool release verification and process handling | `pnpm check:test:unit plugins/observability-assets/tests/promtool` | Shell probes exercise integrity checks and child-process behavior. |
+| Java launcher and Lombok discovery | `pnpm check:test plugins/java/tests` | Shell probes exercise project discovery, and compiled JVM agents verify launcher arguments and options. |
+| Harness installation, profiles, and custom lint rules | `pnpm check:test rules plugins/harness/tooling/pnpm plugins/harness/tests` | Materialized configurations, hook entry points, and lint diagnostics run against temporary consumer projects. |
+| Specification commands | `pnpm check:test plugins/spec-driven-development/tests` | Command fixtures exercise frontmatter queries, validation, links, filtering, and diagram generation. |
+| Promtool release verification and process handling | `pnpm check:test plugins/observability-assets/tests/promtool` | Shell probes exercise integrity checks and child-process behavior. |
 | Promtool lifecycle models | `pnpm check:promtool` | TLC checks bounded download and child lifecycle models. |
 | Prometheus rule examples | `pnpm check:network:promtool-fixtures` | The verified official executable checks the limits and runs their expected alert cases. |
-| TypeScript source | `pnpm check:typescript` | The repository compiler configuration passes with emission disabled. |
+| TypeScript source | `pnpm ci:typescript` | The root, GitHub and formal verification compiler configurations pass with emission disabled. |
 | Source lint, formatting, and React effect policy | `pnpm check:ultracite` | Root source and Harness tooling pass their configured lint and formatting checks, including the React effect policy. |
 | Independent workspace and Storybook consumers | `pnpm check:network:consumers` | Every materialized sample installs from its frozen lockfile, and both renderers exercise type diagnostics and disposable Storybook builds. |
 | Markdown and skill prose | `pnpm check:markdownlint-cli2` | Markdown files satisfy the configured prose and structure rules. |
 
 The root [package scripts](../package.json) own command composition.
-`pnpm check` runs the CPU, light, unit, and network checks concurrently.
-Local hooks run only `pnpm check:local`, without shfmt or the test suite.
+`pnpm check` runs each single-level `check:*` script once in parallel, including one unsharded Vitest run.
+Nested scripts such as `check:catalog:report` and individual model commands remain available separately.
+`pnpm ci:all` runs the same checks in the CPU, light and unit lanes alongside `pnpm ci:network`.
+Use this schedule to limit concurrent CPU work.
+The CPU lane runs Ultracite, the three parallel TypeScript projects, TLC and the statechart check in sequence.
+The network lane audits dependencies before starting the three independent consumers and waits for all of them before checking Promtool fixtures.
+Local hooks run only `pnpm hooks:check`, without shfmt or the test suite.
 CI runs the same lanes on separate runners and distributes unit test files with Vitest's `--shard` option.
 See [Copy Markdownlint rules](copy-markdown-rules.md) for the copyable sources and loader checks.
 The [Harness pnpm reference](../plugins/harness/docs/tools/pnpm.md) explains differences between root checks and installed profile checks.

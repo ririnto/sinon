@@ -36,7 +36,7 @@ printf '# Example\n\nStart the service. Check its status.\n' |
 The first command exits 0.
 The second exits 1 and reports `docs/prose-format` on line 3.
 Run your repository's regular Markdown check before replacing an existing rule with the same ID.
-In Sinon, run `pnpm check:test:unit rules/markdownlint-cli2.test.ts` for the copied-source probe.
+In Sinon, run `pnpm check:test rules/markdownlint-cli2.test.ts` for the copied-source probe.
 
 ## Character rules
 

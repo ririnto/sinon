@@ -49,7 +49,7 @@ pnpm check:network:promtool-fixtures test rules plugins/observability-assets/tes
 From the plugin directory, use `pnpm promtool` with the same arguments and paths relative to that directory.
 
 Follow the [model setup](model/README.md#running-tlc) to check both lifecycle models without downloading a Prometheus release.
-Run `pnpm check:test:unit plugins/observability-assets/tests/promtool` for the runtime regression tests alone.
+Run `pnpm check:test plugins/observability-assets/tests/promtool` for the runtime regression tests alone.
 
 The rule and tests adapt the examples in `plugins/observability-assets/skills/prometheus-alert-rules/SKILL.md` and `plugins/observability-assets/skills/alert-rule-testing/SKILL.md`.
 These files verify the documentation examples.

@@ -51,15 +51,15 @@ jobs:
       - if: matrix.fixture != 'jvm-docs'
         run: pnpm install --frozen-lockfile
       - if: matrix.fixture == 'go-workspace'
-        run: pnpm check:test:unit plugins/harness/tests/go-workspace.test.ts
+        run: pnpm check:test plugins/harness/tests/go-workspace.test.ts
         env:
           HARNESS_GO_WORKSPACE_TEST: "1"
       - if: matrix.fixture == 'go-docs'
-        run: pnpm check:test:unit plugins/harness/tests/go-doc-generation.test.ts
+        run: pnpm check:test plugins/harness/tests/go-doc-generation.test.ts
         env:
           HARNESS_GO_DOCS_TEST: "1"
       - if: matrix.fixture == 'shell'
-        run: pnpm check:test:unit plugins/harness/tests/shell-profile.test.ts
+        run: pnpm check:test plugins/harness/tests/shell-profile.test.ts
         env:
           HARNESS_SHELL_PROFILE_TEST: "1"
       - if: matrix.fixture == 'api-docs'

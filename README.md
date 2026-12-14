@@ -332,7 +332,7 @@ Publishers must increase a declared release version when the packaged content ch
 
 ## Maintaining The Catalogs
 
-Run `pnpm check:catalog` to compare Claude Code and Codex listings without installing plugins or contacting upstream repositories.
+Run `pnpm check:catalog:report` to compare Claude Code and Codex listings without installing plugins or contacting upstream repositories.
 To inspect another checkout, run `node .github/scripts/check-catalog.ts /path/to/checkout`.
 The JSON report lists each plugin by name with its source, version, and local `SKILL.md` paths per host.
 A `null` host means the catalog omits the plugin, as Codex does for `codex-app-server`.
