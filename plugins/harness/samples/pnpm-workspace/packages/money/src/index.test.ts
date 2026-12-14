@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { multiplyCents } from "./index.js";
+import { multiplyCents } from "./index.ts";
 
 await test("multiplies integer prices without floating-point currency arithmetic", () => {
   assert.equal(multiplyCents(199, 3), 597);

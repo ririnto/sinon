@@ -52,16 +52,21 @@ await writeFile(
   `${JSON.stringify({ ...manifest, packageManager: source.packageManager }, null, 2)}\n`
 );
 await mkdir(path.join(directory, "src"));
+const storyName = "button.stories.ts";
+const storyPath = path.join(directory, "src", storyName);
 await copyFile(
   path.join(
     root,
-    `plugins/harness/tests/fixtures/storybook/${renderer}/button.stories.js`
+    "plugins/harness/tests/fixtures/storybook",
+    renderer,
+    storyName
   ),
-  path.join(directory, "src/button.stories.js")
+  storyPath
 );
 run(directory, ["install", "--ignore-scripts"]);
 run(directory, ["check:design"]);
 run(directory, ["check:ultracite"]);
+run(directory, ["exec", "tsc"]);
 const buildTemp = path.join(directory, "storybook-temp");
 await mkdir(buildTemp);
 const checkBuild = () =>
@@ -121,25 +126,18 @@ if (
     `Missing expected type diagnostics for ${boundary}: ${JSON.stringify(diagnostics)}`
   );
 }
-if (renderer === "html") {
-  await writeFile(
-    path.join(directory, "src/button.stories.js"),
-    "export const Broken = ;\n"
+await writeFile(storyPath, "export const Broken = ;\n");
+const invalidBuild = checkBuild();
+const remainingAfterFailure = await readdir(buildTemp);
+if (
+  invalidBuild.status !== 1 ||
+  !`${invalidBuild.stdout}${invalidBuild.stderr}`.includes(storyName) ||
+  remainingAfterFailure.length > 0
+) {
+  throw (
+    invalidBuild.error ??
+    new Error(
+      "Storybook must reject the invalid story and clean up its build output."
+    )
   );
-  const invalidBuild = checkBuild();
-  const remainingAfterFailure = await readdir(buildTemp);
-  if (
-    invalidBuild.status !== 1 ||
-    !`${invalidBuild.stdout}${invalidBuild.stderr}`.includes(
-      "button.stories.js"
-    ) ||
-    remainingAfterFailure.length > 0
-  ) {
-    throw (
-      invalidBuild.error ??
-      new Error(
-        "Storybook must reject the invalid story and clean up its build output."
-      )
-    );
-  }
 }

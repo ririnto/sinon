@@ -2,7 +2,7 @@
 
 This sample uses pnpm workspaces and a shared dependency catalog.
 The invoice package validates line items and imports the money package through a workspace dependency.
-The build bundles the invoice CLI, and the tests exercise both packages and the built CLI.
+Node.js runs the TypeScript tests directly, and esbuild bundles the invoice CLI as JavaScript.
 
 Use the Node.js range and pnpm pin in `package.json`.
 Use the [pnpm installation guide](https://pnpm.io/installation#installing-a-specific-version) to install the version declared in `package.json` under `packageManager`.
@@ -19,7 +19,7 @@ node packages/invoice/dist/invoice.js '[{"unitCents":199,"quantity":3}]'
 
 The CLI prints `597`, the total in cents.
 `pnpm check` runs lint, type checking and `pnpm check:test`.
-Run `pnpm check:typecheck` to check the workspace's TypeScript tooling without building the CLI.
+Run `pnpm check:typecheck` to check both packages, their tests and the workspace tooling without building the CLI.
 Run `pnpm check:test:money`, `pnpm check:test:invoice`, or `pnpm check:test:rules` to select one suite.
 The invoice test builds a temporary CLI, so each suite works before the first build and leaves existing output intact.
 Use `pnpm build` to update `packages/invoice/dist/invoice.js`.

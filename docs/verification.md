@@ -50,8 +50,11 @@ For a single Markdown file, pass `--no-globs` to suppress the configured reposit
 | Prometheus rule examples | `pnpm check:network:promtool-fixtures` | The verified official executable checks the limits and runs their expected alert cases. |
 | TypeScript source | `pnpm check:typecheck` | The root, GitHub and formal verification projects pass without emitting files. |
 | Source lint, formatting, and React effect policy | `pnpm check:ultracite` | Root source and Harness tooling pass their configured lint and formatting checks, including the React effect policy. |
-| Independent workspace and Storybook consumers | `pnpm check:network:consumers` | All samples install from frozen lockfiles, the pnpm workspace passes lint and type checks, and both renderers exercise type diagnostics and disposable Storybook builds. |
+| Independent workspace and Storybook consumers | `pnpm check:network:consumers` | All samples install from frozen lockfiles, the pnpm workspace runs its tests, and both renderers accept valid stories and reject invalid ones. |
 | Markdown and skill prose | `pnpm check:markdownlint-cli2` | Markdown files satisfy the configured prose and structure rules. |
+
+The pnpm sample packages and Storybook stories use dependencies that only their installed projects provide.
+Run `pnpm check:network:consumers` to type-check and lint these files in their own projects.
 
 The root [package scripts](../package.json) own command composition.
 `pnpm check` runs each single-level `check:*` script once in parallel, including one unsharded Vitest run.

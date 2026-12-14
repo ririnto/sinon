@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { invoiceTotal } from "./index.js";
+import { invoiceTotal } from "./index.ts";
 
 await test("totals multiple lines using the workspace money package", () => {
   assert.equal(

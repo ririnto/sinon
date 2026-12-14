@@ -8,7 +8,10 @@ const linesSchema = z.array(
   })
 );
 
-export const invoiceTotal = (input) => {
+/**
+ * Validate invoice lines and reject totals outside the safe integer range.
+ */
+export const invoiceTotal = (input: unknown): number => {
   let total = 0;
   for (const line of linesSchema.parse(input)) {
     const sum = total + multiplyCents(line.unitCents, line.quantity);

@@ -26,7 +26,11 @@ for (const entry of readdirSync(path.join(harness, "samples"), {
       stdio: "inherit"
     });
     if (entry.name === "pnpm-workspace") {
-      for (const command of ["check:ultracite", "check:typecheck"]) {
+      for (const command of [
+        "check:ultracite",
+        "check:typecheck",
+        "check:test"
+      ]) {
         execFileSync("pnpm", [command], { cwd: sample.path, stdio: "inherit" });
       }
     }

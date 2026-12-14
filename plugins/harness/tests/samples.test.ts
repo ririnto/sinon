@@ -85,13 +85,13 @@ test("the money suite ignores invoice failures and reports its own", async ({
   await using fixture = await createCommandFixture("sinon-money-");
   await materializeSample("pnpm-workspace", fixture.directory);
   await writeFile(
-    path.join(fixture.directory, "packages/invoice/src/broken.test.js"),
+    path.join(fixture.directory, "packages/invoice/src/broken.test.ts"),
     'throw new Error("broken invoice");\n'
   );
   const passing = await fixture.run("pnpm", ["check:test:money"], { signal });
   expect(passing.status, passing.stderr.toString()).toBe(0);
   await writeFile(
-    path.join(fixture.directory, "packages/money/src/broken.test.js"),
+    path.join(fixture.directory, "packages/money/src/broken.test.ts"),
     'throw new Error("broken money");\n'
   );
   const failing = await fixture.run("pnpm", ["check:test:money"], { signal });
