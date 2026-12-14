@@ -12,7 +12,11 @@ const siblingTestSpacingRule = {
             /^\s*$/u.test(gap) &&
             gap.split(/\r\n|[\n\r\u2028\u2029]/u).length !== 3
           ) {
-            context.report({ messageId: "siblingSpacing", node });
+            context.report({
+              loc: { start: context.sourceCode.getLocFromIndex(end) },
+              messageId: "siblingSpacing",
+              node
+            });
           }
         }
       }

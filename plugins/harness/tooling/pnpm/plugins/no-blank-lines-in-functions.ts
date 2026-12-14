@@ -1,8 +1,7 @@
-import type { ESTree, Context, Plugin, Rule, Span } from "@oxlint/plugins";
+import type { ESTree, Context, Plugin, Rule } from "@oxlint/plugins";
 
 import { isFunctionNode, siblingGaps } from "./test-registrations.ts";
-
-type SourceRange = Pick<Span, "start" | "end">;
+import type { SourceRange } from "./test-registrations.ts";
 
 const containsOffset = (
   ranges: readonly SourceRange[],
@@ -11,7 +10,7 @@ const containsOffset = (
 
 const noBlankLinesRule = {
   create(context: Context) {
-    const reportedOffsets = new Set<number>();
+    const checkedOffsets = new Set<number>();
     const registrationGaps: SourceRange[] = [];
     return {
       ":matches(ArrowFunctionExpression, FunctionDeclaration, FunctionExpression):exit"(
@@ -44,6 +43,10 @@ const noBlankLinesRule = {
               continue;
             }
             const offset = body.start + index;
+            if (checkedOffsets.has(offset)) {
+              continue;
+            }
+            checkedOffsets.add(offset);
             if (
               !containsOffset(tokens, offset) &&
               !containsOffset(comments, offset) &&
@@ -53,10 +56,8 @@ const noBlankLinesRule = {
                 exemptionStart <= offset &&
                 offset < exemptionEnd
               ) &&
-              !containsOffset(registrationGaps, offset) &&
-              !reportedOffsets.has(offset)
+              !containsOffset(registrationGaps, offset)
             ) {
-              reportedOffsets.add(offset);
               context.report({
                 loc: { start: context.sourceCode.getLocFromIndex(offset) },
                 messageId: "noBlankLines",
