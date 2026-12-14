@@ -6,14 +6,19 @@ The build bundles the invoice CLI, and the tests exercise both packages and the 
 
 Use the Node.js range and pnpm pin in `package.json`.
 Use the [pnpm installation guide](https://pnpm.io/installation#installing-a-specific-version) to install the version declared in `package.json` under `packageManager`.
-Run these commands from the sample root.
+Start in the copied sample root.
+Initialize Git if the sample does not already belong to a repository.
 
 ```sh
+git init
 pnpm install --frozen-lockfile
 pnpm check
+pnpm build
 node packages/invoice/dist/invoice.js '[{"unitCents":199,"quantity":3}]'
 ```
 
 The CLI prints `597`, the total in cents.
-The root owns the Harness lint configuration, catalog, lockfile, and Git hooks.
-After initializing Git, run `pnpm prepare` to install the hooks.
+`pnpm check` runs lint and `pnpm check:test`.
+Run `pnpm check:test:money`, `pnpm check:test:invoice`, or `pnpm check:test:rules` to select one suite.
+The invoice test builds a temporary CLI, so each suite works before the first build and leaves existing output intact.
+Use `pnpm build` to update `packages/invoice/dist/invoice.js`.

@@ -19,11 +19,7 @@ import { parseDocument } from "yaml";
 import { configureBaseline } from "../scripts/configure.js";
 import type { BaselineProfile } from "../scripts/configure.js";
 import formatter from "../tooling/pnpm/oxfmt.config.ts";
-import {
-  createCommandFixture,
-  fixtureEnvironment,
-  waitForFixtureTasks
-} from "./fixture-command.ts";
+import { createCommandFixture, fixtureEnvironment } from "./fixture-command.ts";
 import { valueAt, objectValue } from "./structured-value.ts";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
@@ -154,6 +150,11 @@ describe("fresh-root baseline", () => {
           { cwd: directory, env: fixtureEnvironment() }
         );
         expect(ignored.status).toBe(0);
+        const scripts = spawnSync("pnpm", ["check:typescript-scripts"], {
+          cwd: directory,
+          env: fixtureEnvironment()
+        });
+        expect(scripts.status, scripts.stderr.toString()).toBe(0);
       }
       const second = await configureBaseline(directory, profile, "eligible");
       expect(second.created).toEqual([]);
@@ -401,7 +402,7 @@ describe("fresh-root baseline", () => {
     ["git", undefined],
     ["pnpm", "node"]
   ] as const)(
-    "Node %s hooks run the actual Ultracite gate and reject a source violation",
+    "Node %s checks run Ultracite and reject a source violation",
     { timeout: 60_000 },
     async ([entrypoint, typescriptProfile], { expect: check, signal }) => {
       await using fixture = await createCommandFixture("sinon-baseline-");
@@ -441,6 +442,8 @@ describe("fresh-root baseline", () => {
       const preparation = await fixture.run("pnpm", ["prepare"], options);
       check(preparation.status).toBe(0);
       if (typescriptProfile === "node") {
+        const rules = await fixture.run("pnpm", ["check:test"], options);
+        check(rules.status, rules.stderr.toString()).toBe(0);
         const build = await fixture.run("pnpm", ["exec", "tsc"], options);
         check(
           build.status,
@@ -463,191 +466,38 @@ describe("fresh-root baseline", () => {
       );
       check(git("add", ".").status).toBe(0);
       check(git("ls-files", "--", ".husky/_").stdout.toString()).toBe("");
-      const commit =
+      const args =
         entrypoint === "pnpm"
-          ? await fixture.run("pnpm", ["pre-commit"], options)
-          : await fixture.run(
-              "git",
-              [...identity, "commit", "-m", "Configure Node baseline"],
-              options
-            );
+          ? ["check"]
+          : [...identity, "commit", "-m", "Configure Node baseline"];
+      const push = [...identity, "push", "origin", "main"];
+      const result = await fixture.run(entrypoint, args, options);
       check(
-        commit.status,
-        commit.stderr.toString() + commit.stdout.toString()
+        result.status,
+        result.stderr.toString() + result.stdout.toString()
       ).toBe(0);
-      check(
-        (entrypoint === "pnpm"
-          ? await fixture.run("pnpm", ["pre-push"], options)
-          : await fixture.run(
-              "git",
-              [...identity, "push", "origin", "main"],
-              options
-            )
-        ).status
-      ).toBe(0);
+      if (entrypoint === "git") {
+        const pushed = await fixture.run("git", push, options);
+        check(pushed.status, pushed.stderr.toString()).toBe(0);
+      }
       await writeFile(
         path.join(directory, "bad.ts"),
         "// Bad \u2014 prose\n/** Incorrect delimiters. */\nexport const invalidDocumentation = (): boolean => true;\n"
       );
       check(git("add", "bad.ts").status).toBe(0);
-      const rejectedCommit =
-        entrypoint === "pnpm"
-          ? await fixture.run("pnpm", ["pre-commit"], options)
-          : await fixture.run(
-              "git",
-              [...identity, "commit", "-m", "Invalid source"],
-              options
-            );
-      const rejectedPush =
-        entrypoint === "pnpm"
-          ? await fixture.run("pnpm", ["pre-push"], options)
-          : await fixture.run(
-              "git",
-              [...identity, "push", "origin", "main"],
-              options
-            );
-      for (const result of [rejectedCommit, rejectedPush]) {
-        const output = result.stderr.toString() + result.stdout.toString();
-        check(result.status, output).toBe(1);
+      const rejected = [await fixture.run(entrypoint, args, options)];
+      if (entrypoint === "git") {
+        rejected.push(await fixture.run("git", push, options));
+      }
+      for (const failure of rejected) {
+        const output = failure.stderr.toString() + failure.stdout.toString();
+        check(failure.status, output).toBe(1);
         check(output).toContain("tsdoc(require-export-tsdoc)");
         check(output).toContain("Use multiline TSDoc");
       }
       check(git("log", "-1", "--format=%s").stdout.toString().trim()).toBe(
         entrypoint === "pnpm" ? "Initial fixture" : "Configure Node baseline"
       );
-    }
-  );
-});
-
-describe("Maven and Go hook entrypoints", () => {
-  const goTaskCalls = ["lint", "format", "nilaway", "test"]
-    .map(
-      (task) =>
-        `go tool -modfile=go.mod github.com/go-task/task/v3/cmd/task ${task}`
-    )
-    .join("\n");
-  test.concurrent.for(
-    (
-      [
-        {
-          calls: "mvnw verify\n",
-          hook: "pre-commit",
-          profile: "maven",
-          valid: true
-        },
-        {
-          calls: "mvnw verify\n",
-          hook: "pre-push",
-          profile: "maven",
-          valid: true
-        },
-        {
-          calls: goTaskCalls,
-          hook: "pre-commit",
-          profile: "go",
-          valid: true
-        },
-        {
-          calls: goTaskCalls,
-          hook: "pre-push",
-          profile: "go",
-          valid: true
-        },
-        { calls: "", hook: "pre-commit", profile: "maven", valid: false },
-        { calls: "", hook: "pre-push", profile: "maven", valid: false },
-        { calls: "", hook: "pre-commit", profile: "go", valid: false },
-        { calls: "", hook: "pre-push", profile: "go", valid: false }
-      ] as const
-    ).flatMap((entry) =>
-      ["git", "pnpm"].map((entrypoint) => ({ ...entry, entrypoint }))
-    )
-  )(
-    "$profile $entrypoint $hook honors the shared gate (valid=$valid)",
-    { timeout: 30_000 },
-    async (
-      { profile, entrypoint, hook, valid, calls },
-      { expect: check, signal }
-    ) => {
-      await using fixture = await createCommandFixture("sinon-baseline-");
-      const { directory } = fixture;
-      const options = {
-        cwd: directory,
-        signal,
-        env: {
-          ...fixtureEnvironment(),
-          PATH: `${path.join(directory, ".bin")}${path.delimiter}${path.join(repositoryRoot, "node_modules/.bin")}${path.delimiter}${process.env.PATH}`
-        }
-      };
-      const identity = [
-        "-c",
-        "user.name=Baseline Fixture",
-        "-c",
-        "user.email=fixture@example.invalid"
-      ];
-      const git = (...args: string[]) =>
-        spawnSync("git", [...identity, ...args], options);
-      check(git("init", "--initial-branch=main").status).toBe(0);
-      await writeFile(
-        path.join(directory, "README.md"),
-        "# Target\n\nReady.\n"
-      );
-      check(git("add", ".").status).toBe(0);
-      check(git("commit", "-m", "Initial fixture").status).toBe(0);
-      const remote = path.join(directory, "remote.git");
-      check(git("init", "--bare", remote).status).toBe(0);
-      check(git("remote", "add", "origin", remote).status).toBe(0);
-      await configureBaseline(directory, profile, "eligible");
-      await mkdir(path.join(directory, ".bin"));
-      const stubs = profile === "maven" ? ["mvnw"] : ["go"];
-      await waitForFixtureTasks(
-        stubs.map(async (name) => {
-          await writeFile(
-            path.join(directory, name === "mvnw" ? name : `.bin/${name}`),
-            name === "go"
-              ? `#!/usr/bin/env sh\nif [ "$1" = env ]; then\n  echo off\nelse\n  printf 'go %s\\n' "$*" >> '${path.join(directory, "native-calls.txt")}'\nfi\n`
-              : `#!/usr/bin/env sh\nprintf 'mvnw %s\\n' "$*" >> '${path.join(directory, "native-calls.txt")}'\n`,
-            { mode: 0o755 }
-          );
-        })
-      );
-      const preparation = await fixture.run("pnpm", ["prepare"], options);
-      check(preparation.status).toBe(0);
-      await writeFile(
-        path.join(directory, "README.md"),
-        valid ? "# Target\n\nChanged.\n" : "# First\n\n# Second\n"
-      );
-      check(git("add", "README.md").status).toBe(0);
-      const gitArguments =
-        hook === "pre-commit"
-          ? ["commit", "-m", "Changed fixture"]
-          : ["push", "origin", "main"];
-      const result =
-        entrypoint === "pnpm"
-          ? await fixture.run("pnpm", ["run", hook], options)
-          : await fixture.run("git", [...identity, ...gitArguments], options);
-      check(result.status).toBe(valid ? 0 : 1);
-      if (valid) {
-        const recordedCalls = await readFile(
-          path.join(directory, "native-calls.txt"),
-          "utf-8"
-        );
-        check(recordedCalls.trim().split("\n").toSorted()).toEqual(
-          calls.trim().split("\n").toSorted()
-        );
-      } else {
-        await check(
-          readFile(path.join(directory, "native-calls.txt"))
-        ).rejects.toMatchObject({ code: "ENOENT" });
-        if (hook === "pre-commit") {
-          check(git("log", "-1", "--format=%s").stdout.toString().trim()).toBe(
-            "Initial fixture"
-          );
-        } else {
-          check(
-            git("--git-dir", remote, "show-ref", "refs/heads/main").status
-          ).toBe(1);
-        }
-      }
     }
   );
 });

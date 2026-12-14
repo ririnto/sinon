@@ -3,19 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "pnpm --filter @sample/invoice build",
     "check": "run-p check:*",
     "check:markdownlint-cli2": "markdownlint-cli2",
+    "check:test": "run-p check:test:*",
+    "check:test:invoice": "node --test packages/invoice/src/*.test.js",
+    "check:test:money": "node --test packages/money/src/*.test.js",
+    "check:test:rules": "vitest run --dir rules",
     "check:typescript-scripts": "node scripts/check-typescript-scripts.ts",
     "check:ultracite": "ultracite check",
     "fix": "run-p fix:*",
     "fix:markdownlint-cli2": "markdownlint-cli2 --fix",
     "fix:ultracite": "ultracite fix",
-    "pre-commit": "run-s check",
-    "pre-push": "run-s check",
-    "prepare": "husky",
-    "build": "pnpm --filter @sample/invoice build",
-    "check:test": "run-s build check:test:packages",
-    "check:test:packages": "pnpm -r --if-present check:test"
+    "prepare": "husky"
   },
   "devDependencies": {
     "@oxlint/plugins": "catalog:",

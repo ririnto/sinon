@@ -100,7 +100,7 @@ Use the narrowest existing checks that exercise changed behavior.
 Use the target's documented native runner and maintained commands directly, without new wrapper scripts.
 Run fixers only within authorized edit scope.
 Use read-only validation commands when the check supports them.
-When changing package scripts, put independent checks in `run-p` children and use `run-s` only for real dependencies.
+For pnpm scripts, follow the [check commands](tools/pnpm.md#commands).
 Do not add tests that mirror prose, implementation wording, or already-covered low-impact changes.
 Add coverage for an uncovered acceptance criterion or regression risk with the native test setup.
 

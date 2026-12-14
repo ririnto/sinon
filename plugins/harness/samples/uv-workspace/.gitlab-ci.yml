@@ -5,7 +5,7 @@ ruff:
   stage: validate
   image: ghcr.io/astral-sh/uv:python3.15-trixie
   script:
-    - uv run poe check-lint
-    - uv run poe check-format
-    - uv run --package workspace-greeter poe check-test
-    - uv run poe build
+    - uv run --locked poe check-lint
+    - uv run --locked poe check-format
+    - uv run --locked --all-packages poe check-test
+    - uv run --locked poe build

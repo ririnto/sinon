@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { expect, onTestFinished, test, vi } from "vitest";
+import { parseDocument } from "yaml";
 
 import { configureBaseline } from "../scripts/configure.js";
 
@@ -113,10 +114,14 @@ test.skipIf(
       recursive: true
     });
     await configureBaseline(directory, "go", "eligible");
-    await cp(
-      path.join(import.meta.dirname, "../tooling/go/.golangci.yaml"),
-      path.join(directory, ".golangci.yaml")
+    const config = parseDocument(
+      await readFile(
+        path.join(import.meta.dirname, "../tooling/go/.golangci.yaml"),
+        "utf-8"
+      )
     );
+    config.setIn(["issues", "fix"], true);
+    await writeFile(path.join(directory, ".golangci.yaml"), String(config));
     const run = (script: string) =>
       spawnSync("pnpm", ["run", script], {
         cwd: directory,
@@ -129,16 +134,16 @@ test.skipIf(
     const correct = await readFile(source, "utf-8");
     const passing = run("check:go:lint");
     expect(passing.status, passing.stdout + passing.stderr).toBe(0);
-    await writeFile(
-      source,
-      correct.replace(
-        "// It returns [ErrEmptyID] when id is empty.\n",
-        "// It returns [ErrEmptyID] when id is empty.\n//\n// [unused]: https://example.com\n"
-      )
+    const invalid = correct.replace(
+      "// It returns [ErrEmptyID] when id is empty.\n",
+      "// It returns [ErrEmptyID] when id is mispelled.\n//\n// [unused]: https://example.com\n"
     );
+    await writeFile(source, invalid);
     const warning = run("check:go:lint");
     expect(warning.status).not.toBe(0);
     expect(warning.stdout).toContain("godoc has unused link");
+    expect(warning.stdout).toContain("misspell");
+    expect(await readFile(source, "utf-8")).toBe(invalid);
     await writeFile(source, correct);
     expect(run("check:go:lint").status).toBe(0);
   },

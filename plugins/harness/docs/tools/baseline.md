@@ -50,8 +50,7 @@ For an existing configured root or a polyglot root, use the profile's bounded me
 | `react` | React with Vite Storybook | pnpm plus `tooling/react/package.fragment.json` |
 
 Every selected root receives a private pnpm manifest, workspace catalog, compact-table Markdownlint CLI2 configuration with sorted object keys, and custom Markdown rules.
-Its canonical manifest selects the adjacent profile-owned Husky hook sources.
-The pnpm script entrypoints and Git invoke those same configurations.
+Choose the [Git hooks](pnpm.md#git-hook-integration) that match the manifest.
 Gradle and Kotlin roots create `gradle/libs.versions.toml` only when missing.
 Use that catalog as the root's single native version source when integrating its build.
 Keep each independent Gradle root's catalog separate.
@@ -68,7 +67,7 @@ Set the selected pnpm version in the target root's `packageManager` field before
 ## Integration Proof
 
 Complete the selected native profile's build integration before activating its hooks.
-Gradle requires real `ktlintCheck` and `check` tasks and its checked-in wrapper.
+Gradle requires a checked-in wrapper and the [tasks for the selected build](gradle.md#node-side-markdown-and-hook-scripts).
 Maven requires its wrapper and the selected Spotless and Checkstyle goals.
 Go requires a compatible toolchain and [tools installed into the root module](go.md#install-the-tools).
 Rust requires the target-owned Cargo project and its selected toolchain with Clippy and rustfmt.
@@ -81,9 +80,8 @@ The frontend selections require their matching Storybook renderer and real compo
 Other frontend frameworks use [frontend guidance](frontend.md) and a compatible target-owned renderer through a bounded merge.
 
 Run `pnpm install` and `pnpm prepare` after reviewing the generated files.
-Verify `core.hooksPath` and actual Git commit and push operations through the shared [Husky integration](pnpm.md#git-hook-integration).
-Run the root `pnpm check` and the selected native gate.
-Verify both pnpm hook entrypoints and prove a disposable violation blocks the matching Git operation.
+Run `pnpm check` and exercise any selected native checks outside that command.
+Verify the hooks through the [Git integration procedure](pnpm.md#git-hook-integration).
 Verify each independently deliverable unit before integrating its successor.
 Check the actual target artifacts and native outcomes rather than inferring success from copied files or script names.
 A wrapper stub proves dispatch and failure propagation, not native compilation.

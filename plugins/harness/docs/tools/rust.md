@@ -98,16 +98,17 @@ Do not add formatting skips, lint suppressions, or weaker gates to make configur
 ## Validation Commands
 
 Use the [project baseline](baseline.md) for the root pnpm manifest, catalog, Markdownlint configuration and real Husky hooks.
-The hooks in `tooling/rust/.husky/` run the shared check before Cargo formatting and strict Clippy on commit.
-On push it also runs the workspace test gate.
-Preserve the target's toolchain and native configuration through this profile's bounded merges.
+Use `pnpm check:rust` for formatting and Clippy or `pnpm check:test` for workspace tests.
+Prepare the target's `Cargo.lock` before running these checks.
+Clippy and the test runner reject a missing or stale lockfile instead of updating it.
+For projects that omit the lockfile from version control, generate it during setup.
 
 Run inside the workspace root:
 
 ```sh
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --all-features -- -D clippy::cognitive_complexity -D warnings
-cargo test --workspace
+cargo clippy --locked --workspace --all-targets --all-features -- -D clippy::cognitive_complexity -D warnings
+cargo test --locked --workspace
 RUSTDOCFLAGS="${RUSTDOCFLAGS:+$RUSTDOCFLAGS }-D warnings" cargo doc --workspace --no-deps
 ```
 
@@ -123,8 +124,8 @@ When feature combinations are mutually exclusive, use the target's supported fea
 Fix warnings instead of suppressing them.
 The `rust:doc` script runs this command independently of the existing Git gates.
 The command appends warning denial to any existing `RUSTDOCFLAGS`.
-`cargo test --workspace` includes documentation tests by default.
-If a target uses `cargo test --workspace --all-targets`, run its separate documentation-test gate because `--all-targets` does not include doctests.
+`cargo test --locked --workspace` includes documentation tests by default.
+If a target uses `cargo test --locked --workspace --all-targets`, run its separate documentation-test gate because `--all-targets` does not include doctests.
 
 ## CI Behavior
 
@@ -140,7 +141,7 @@ Adding a maintained cache action is a target decision, not part of this profile.
 
 ## Known Limitations
 
-- `cargo test --workspace` builds every member.
+- `cargo test --locked --workspace` builds every member.
   A workspace with broken or unrelated members fails in full.
   Scope the command to named members only when the target documents that gate.
 - The `stable` action reference in the GitHub catalog tracks the floating stable channel and is intentionally unpinned.

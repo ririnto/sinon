@@ -15,7 +15,8 @@ cp -R "$fixture_root/node/src" "$test_root/node/src"
 cp "$fixture_root/node/tsconfig.docs.json" "$test_root/node/tsconfig.docs.json"
 node -e 'const fs = require("node:fs"); const file = process.argv[1]; const manifest = JSON.parse(fs.readFileSync(file, "utf8")); manifest.exports = "./src/index.ts"; fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");' "$test_root/node/package.json"
 cp -R "$fixture_root/python/src" "$test_root/python/src"
-cp "$fixture_root/python/pyproject.toml" "$test_root/python/pyproject.toml"
+cat "$fixture_root/python/pyproject.toml" "$harness_root/tooling/uv/pyproject.fragment.toml" >"$test_root/python/pyproject.toml"
+cp "$harness_root/tooling/uv/ruff.toml" "$test_root/python/ruff.toml"
 cp -R "$fixture_root/rust/src" "$test_root/rust/src"
 cp "$fixture_root/rust/Cargo.toml" "$test_root/rust/Cargo.toml"
 
@@ -44,6 +45,7 @@ pnpm api:docs --tsconfig tsconfig.docs.json
 cd "$test_root/python"
 pnpm install --ignore-scripts
 uv sync --group docs
+pnpm check
 LC_ALL=C PYTHONCOERCECLOCALE=0 PYTHONUTF8=0 uv run --group docs python docs/conf.py
 uv run --group docs sphinx-apidoc -o docs/api src/sample_api
 pnpm uv:doc

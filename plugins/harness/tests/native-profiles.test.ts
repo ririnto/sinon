@@ -12,14 +12,51 @@ import {
 import { arrayValue, stringValue } from "./structured-value.ts";
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
+const goTask = [
+  "go",
+  "tool",
+  "-modfile=go.mod",
+  "github.com/go-task/task/v3/cmd/task"
+];
 const nativeProfiles = [
   {
-    executables: ["cargo"],
+    executable: "gradlew",
+    nativeCalls: [],
+    profile: "gradle",
+    testCalls: [["gradlew", "check"]]
+  },
+  {
+    executable: "gradlew",
+    nativeCalls: [],
+    profile: "kotlin",
+    testCalls: [["gradlew", "ktlintCheck", "check"]]
+  },
+  {
+    executable: "gradlew",
+    nativeCalls: [],
+    profile: "gradle-multi-module",
+    testCalls: [["gradlew", ":check", ":buildSrc:check"]]
+  },
+  {
+    executable: "mvnw",
+    nativeCalls: [],
+    profile: "maven",
+    testCalls: [["mvnw", "verify"]]
+  },
+  {
+    executable: "go",
+    nativeCalls: ["lint", "format", "nilaway"].map((task) => [...goTask, task]),
+    profile: "go",
+    testCalls: [[...goTask, "test"]]
+  },
+  {
+    executable: "cargo",
     nativeCalls: [
       ["cargo", "fmt", "--all", "--", "--check"],
       [
         "cargo",
         "clippy",
+        "--locked",
         "--workspace",
         "--all-targets",
         "--all-features",
@@ -31,19 +68,19 @@ const nativeProfiles = [
       ]
     ],
     profile: "rust",
-    testCalls: [["cargo", "test", "--workspace"]]
+    testCalls: [["cargo", "test", "--locked", "--workspace"]]
   },
   {
-    executables: ["uv"],
+    executable: "uv",
     nativeCalls: [
-      ["uv", "run", "ruff", "check", "."],
-      ["uv", "run", "ruff", "format", "--check", "."]
+      ["uv", "run", "--locked", "ruff", "check", "--no-fix", "."],
+      ["uv", "run", "--locked", "ruff", "format", "--check", "."]
     ],
     profile: "uv",
     testCalls: []
   },
   {
-    executables: ["go"],
+    executable: "go",
     nativeCalls: [["go", "tool", "task", "check:shfmt"]],
     profile: "shell",
     testCalls: []
@@ -74,15 +111,35 @@ const profileTest = test
       const fixture = await createCommandFixture("sinon-native-profiles-");
       try {
         await waitForFixtureTasks(
-          nativeProfiles.map(async ({ profile, executables }) => {
+          nativeProfiles.map(async ({ profile, executable }) => {
             const directory = path.join(fixture.directory, profile);
             await mkdir(directory);
+            const sample = profile === "gradle-multi-module";
+            const configuration = await fixture.run(
+              process.execPath,
+              [
+                path.resolve(
+                  import.meta.dirname,
+                  "../scripts",
+                  sample ? "materialize-sample.ts" : "configure.ts"
+                ),
+                "--target",
+                directory,
+                ...(sample
+                  ? ["--sample", profile]
+                  : ["--profile", profile, "--eligibility", "eligible"])
+              ],
+              { env: environment }
+            );
+            expect(configuration.status, configuration.stderr.toString()).toBe(
+              0
+            );
             const options = { cwd: directory, env: environment };
             expect(git(options, "init", "--initial-branch=main").status).toBe(
               0
             );
             await writeFile(path.join(directory, "README.md"), "# Target\n");
-            expect(git(options, "add", ".").status).toBe(0);
+            expect(git(options, "add", "README.md").status).toBe(0);
             expect(git(options, "commit", "-m", "Initial fixture").status).toBe(
               0
             );
@@ -90,36 +147,32 @@ const profileTest = test
             expect(
               git(options, "remote", "add", "origin", "remote.git").status
             ).toBe(0);
-            const configuration = await fixture.run(
-              process.execPath,
-              [
-                path.join(
-                  repositoryRoot,
-                  "plugins/harness/scripts/configure.ts"
-                ),
-                "--target",
-                directory,
-                "--profile",
-                profile,
-                "--eligibility",
-                "eligible"
-              ],
-              { env: environment }
-            );
-            expect(configuration.status, configuration.stderr.toString()).toBe(
-              0
-            );
             await mkdir(path.join(directory, ".bin"));
-            await waitForFixtureTasks(
-              executables.map(async (name) => {
-                await writeFile(
-                  path.join(directory, ".bin", name),
-                  `#!/usr/bin/env node\nimport { appendFileSync } from "node:fs";\nappendFileSync(process.env.HARNESS_FIXTURE_TRACE, JSON.stringify(["${name}", ...process.argv.slice(2)]) + "\\n");\nif (process.env.HARNESS_FIXTURE_FAIL === "${name}") process.exit(7);\n`,
-                  { mode: 0o755 }
-                );
-              })
+            await writeFile(
+              path.join(
+                directory,
+                executable === "gradlew" || executable === "mvnw"
+                  ? "."
+                  : ".bin",
+                executable
+              ),
+              `#!/usr/bin/env node
+import { appendFileSync } from "node:fs";
+if ("${executable}" === "go" && process.argv[2] === "env") {
+  console.log("off");
+} else {
+  appendFileSync(process.env.HARNESS_FIXTURE_TRACE, JSON.stringify(["${executable}", ...process.argv.slice(2)]) + "\\n");
+  if (process.env.HARNESS_FIXTURE_FAIL) process.exit(7);
+}
+`,
+              { mode: 0o755 }
             );
             expect(spawnSync("pnpm", ["prepare"], options).status).toBe(0);
+            expect(
+              git(options, "config", "--get", "core.hooksPath")
+                .stdout.toString()
+                .trim()
+            ).toBe(".husky/_");
           })
         );
       } catch (error) {
@@ -133,25 +186,26 @@ const profileTest = test
     }
   );
 
-describe("remaining native profile Git gates", () => {
+describe("native profile checks and Git hooks", () => {
   profileTest.concurrent.for(
-    nativeProfiles.flatMap((profile) =>
-      ["pre-commit", "pre-push"].flatMap((hook) =>
-        ["valid", "markdown", "native"].flatMap((state) =>
-          ["git", "pnpm"].map((entrypoint) => ({
-            ...profile,
-            entrypoint,
-            hook,
-            state
-          }))
-        )
+    nativeProfiles.flatMap((profile) => [
+      { ...profile, command: "check", state: "valid" },
+      ...(profile.testCalls.length > 0
+        ? [{ ...profile, command: "check:test", state: "valid" }]
+        : []),
+      ...["pre-commit", "pre-push", "hooks:check"].flatMap((command) =>
+        ["valid", "markdown", "native"].map((state) => ({
+          ...profile,
+          command,
+          state
+        }))
       )
-    )
+    ])
   )(
-    "$profile $entrypoint $hook propagates $state outcomes",
+    "$profile $command propagates $state outcomes",
     { timeout: 30_000 },
     async (
-      { profile, entrypoint, hook, state, executables, nativeCalls, testCalls },
+      { profile, command, state, nativeCalls, testCalls },
       { environment, expect: check, profileRoot, signal }
     ) => {
       await using fixture = await createCommandFixture("sinon-native-gate-");
@@ -162,25 +216,29 @@ describe("remaining native profile Git gates", () => {
         cwd: directory,
         env: {
           ...environment,
-          HARNESS_FIXTURE_FAIL: state === "native" ? executables[0] : "",
+          HARNESS_FIXTURE_FAIL: state === "native" ? "1" : "",
           HARNESS_FIXTURE_TRACE: trace,
           PATH: `${path.join(directory, ".bin")}${path.delimiter}${environment.PATH}`
         }
       };
       await writeFile(
         path.join(directory, "README.md"),
-        state === "markdown" ? "# First\n\n# Second\n" : "# Changed\n"
+        state === "markdown" || command === "check:test"
+          ? "# First\n\n# Second\n"
+          : "# Changed\n"
       );
       check(git(options, "add", "README.md").status).toBe(0);
-      const gitArguments =
-        hook === "pre-commit"
-          ? ["commit", "-m", "Changed fixture"]
-          : ["push", "origin", "main"];
+      const gitHook = command === "pre-commit" || command === "pre-push";
       const result = await fixture.run(
-        entrypoint === "pnpm" ? "pnpm" : "git",
-        entrypoint === "pnpm"
-          ? ["run", hook]
-          : [...gitIdentity, ...gitArguments],
+        gitHook ? "git" : "pnpm",
+        gitHook
+          ? [
+              ...gitIdentity,
+              ...(command === "pre-commit"
+                ? ["commit", "-m", "Changed fixture"]
+                : ["push", "origin", "main"])
+            ]
+          : [command],
         { ...options, signal }
       );
       check(
@@ -195,25 +253,27 @@ describe("remaining native profile Git gates", () => {
           .trim()
           .split("\n")
           .map((line) => arrayValue(JSON.parse(line)).map(stringValue));
-        const nativeLines = nativeCalls.map((call) => JSON.stringify(call));
         if (state === "native") {
           check(calls.length).toBeGreaterThan(0);
           for (const call of calls) {
-            check(nativeLines).toContain(JSON.stringify(call));
+            check(
+              nativeCalls.length > 0 ? nativeCalls : testCalls
+            ).toContainEqual(call);
           }
-          check(calls.some((call) => call[0] === executables[0])).toBe(true);
         } else {
-          check(
-            calls
-              .slice(0, nativeCalls.length)
-              .map((call) => JSON.stringify(call))
-              .toSorted()
-          ).toEqual(nativeLines.toSorted());
-          check(calls.slice(nativeCalls.length)).toEqual(testCalls);
+          const expected =
+            command === "check:test"
+              ? [...testCalls]
+              : [...nativeCalls, ...testCalls];
+          check(calls).toHaveLength(expected.length);
+          check(calls).toEqual(expect.arrayContaining(expected));
+          if (gitHook || command === "hooks:check") {
+            check(calls.slice(nativeCalls.length)).toEqual(testCalls);
+          }
         }
       }
-      if (state !== "valid") {
-        if (hook === "pre-commit") {
+      if (gitHook && state !== "valid") {
+        if (command === "pre-commit") {
           check(
             git(options, "log", "-1", "--format=%s").stdout.toString().trim()
           ).toBe("Initial fixture");

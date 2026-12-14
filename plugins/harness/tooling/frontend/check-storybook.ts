@@ -5,10 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const packageFile = new URL(import.meta.resolve("storybook/package.json"));
-/**
- * @type {unknown}
- */
-const manifest = JSON.parse(readFileSync(packageFile, "utf-8"));
+const manifest: unknown = JSON.parse(readFileSync(packageFile, "utf-8"));
 if (typeof manifest !== "object" || manifest === null || !("bin" in manifest)) {
   throw new TypeError("Storybook package manifest has no bin entry.");
 }

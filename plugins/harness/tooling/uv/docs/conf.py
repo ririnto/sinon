@@ -7,6 +7,7 @@ try:
 except ModuleNotFoundError:
     import tomli as tomllib
 
-project = tomllib.loads((Path(__file__).resolve().parent.parent / "pyproject.toml").read_text(encoding="utf-8"))["project"]["name"]
+with (Path(__file__).resolve().parents[1] / "pyproject.toml").open("rb") as manifest:
+    project = tomllib.load(manifest)["project"]["name"]
 extensions = ["sphinx.ext.autodoc", "sphinx.ext.napoleon"]
 nitpicky = True

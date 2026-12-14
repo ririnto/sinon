@@ -1,7 +1,7 @@
 {
   "scripts": {
     "check:design": "designmd lint DESIGN.md",
-    "check:storybook": "node .storybook/check.mjs"
+    "check:storybook": "node .storybook/check.ts"
   },
   "devDependencies": {
     "@google/design.md": "catalog:",
