@@ -75,7 +75,14 @@ describe("fresh-root baseline", () => {
   test.each(["node", "frontend", "react"] as const)(
     "%s includes hidden JavaScript sources without adding project files",
     async (profile) => {
-      const directory = await targetDirectory();
+      const root = await targetDirectory();
+      await symlink(
+        path.join(repositoryRoot, "node_modules"),
+        path.join(root, "node_modules"),
+        "dir"
+      );
+      const directory = path.join(root, "project");
+      await mkdir(directory);
       await configureBaseline(directory, profile, "eligible");
       const sourceDirectory = path.join(directory, ".config");
       await mkdir(sourceDirectory);

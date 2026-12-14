@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@oxlint/plugins": "catalog:",
-    "@tsconfig/node24": "catalog:",
+    "@tsconfig/node-lts": "catalog:",
     "@types/node": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
     "husky": "catalog:",

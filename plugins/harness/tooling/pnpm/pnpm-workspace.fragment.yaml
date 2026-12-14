@@ -4,7 +4,7 @@ overrides:
 catalog:
   "@oxlint/plugins": ^1.97.0
   "@tsconfig/next": ^2.0.7
-  "@tsconfig/node24": ^24.0.6
+  "@tsconfig/node-lts": ^24.0.1
   "@tsconfig/react-native": ^3.0.10
   "@tsconfig/vite-react": ^8.1.2
   "@types/node": ^24.19.5

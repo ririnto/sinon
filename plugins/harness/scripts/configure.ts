@@ -133,9 +133,9 @@ const typescriptProfiles: Record<
     typecheck: "tsc --incremental false"
   },
   node: {
-    config: "@tsconfig/node24/tsconfig.json",
-    dependency: "@tsconfig/node24",
-    typecheck: "tsc --noEmit"
+    config: "@tsconfig/node-lts/tsconfig.json",
+    dependency: "@tsconfig/node-lts",
+    typecheck: "tsc --project tsconfig.check.json"
   },
   "react-native": {
     config: "@tsconfig/react-native/tsconfig.json",
@@ -247,14 +247,23 @@ const addTypeScriptProfile = async (
 ): Promise<string> => {
   if (typescriptProfile === undefined) {
     if (profile === "node" || profile === "frontend" || profile === "react") {
+      if (profile === "node") {
+        manifest.devDependencies[typescriptProfiles.node.dependency] =
+          "catalog:";
+      }
       sources.set(
         "tsconfig.json",
         compilerConfiguration({
+          ...(profile === "node"
+            ? { extends: typescriptProfiles.node.config }
+            : {}),
           compilerOptions: {
             allowImportingTsExtensions: true,
             allowJs: true,
             noEmit: true,
-            module: "NodeNext",
+            ...(profile === "node"
+              ? { moduleResolution: "NodeNext", skipLibCheck: false }
+              : { module: "NodeNext" }),
             target: "ESNext"
           }
         })
@@ -279,6 +288,10 @@ const addTypeScriptProfile = async (
   const compilerOptions = { ...fragment.compilerOptions };
   if (typescriptProfile === "node") {
     compilerOptions.outDir = "./dist";
+    sources.set(
+      "tsconfig.check.json",
+      await readSource("pnpm/tsconfig.check.json")
+    );
   }
   if (typescriptProfile === "react-native") {
     delete compilerOptions.verbatimModuleSyntax;
