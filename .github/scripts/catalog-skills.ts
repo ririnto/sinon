@@ -16,22 +16,26 @@ interface SkillScan {
   readonly report: (message: string) => void;
 }
 
+const skillEntry = (scan: SkillScan, relative: string): string | undefined => {
+  const entry = path.posix.join(relative, "SKILL.md");
+  const stat = inspect(scan.root, entry);
+  if (stat?.isFile() === true) {
+    return entry;
+  }
+  if (stat !== undefined) {
+    scan.report(`${entry}: expected a skill entrypoint`);
+  }
+  return undefined;
+};
+
 const collectSkills = (
   scan: SkillScan,
   relative: string,
   depth: number
 ): string[] => {
   const { root, directory, host, report } = scan;
-  const found: string[] = [];
-  const entry = path.posix.join(relative, "SKILL.md");
-  const direct = inspect(root, entry);
-  if (direct !== undefined) {
-    if (direct.isFile()) {
-      found.push(entry);
-    } else {
-      report(`${entry}: expected a skill entrypoint`);
-    }
-  }
+  const direct = skillEntry(scan, relative);
+  const found = direct === undefined ? [] : [direct];
   if (host === "claude" ? depth === 1 || direct !== undefined : depth === 6) {
     return found;
   }
@@ -119,6 +123,15 @@ export const skillPaths = (
   ) {
     report("conflicting Claude skill declarations with strict: false");
     return [];
+  }
+  if (
+    host === "claude" &&
+    manifest?.skills === undefined &&
+    plugin.skills === undefined &&
+    inspect(scan.root, path.posix.join(scan.directory, "skills")) === undefined
+  ) {
+    const entry = skillEntry(scan, scan.directory);
+    return entry === undefined ? [] : [entry];
   }
   const paths = new Set<string | undefined>(
     host === "claude"

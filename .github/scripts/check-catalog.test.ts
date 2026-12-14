@@ -278,6 +278,43 @@ test.concurrent("rejects conflicting Claude skill declarations in non-strict mod
   ]);
 });
 
+test.concurrent("reports a lone Claude root skill missing from Codex", async ({
+  expect
+}) => {
+  const result = await runCheck({
+    ...catalogs([local("example")], [codexLocal("example")]),
+    "plugins/example/.claude-plugin/plugin.json": manifest("example"),
+    "plugins/example/.codex-plugin/plugin.json": manifest("example"),
+    "plugins/example/SKILL.md": "# Example"
+  });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("inconsistent skill entrypoints");
+  expect(JSON.parse(result.stdout)).toMatchObject([
+    {
+      claude: { skills: ["plugins/example/SKILL.md"] },
+      codex: { skills: [] }
+    }
+  ]);
+});
+
+test.concurrent.for([
+  { entry: {}, file: "skills/README.md" },
+  { entry: { skills: [] }, file: "README.md" }
+])(
+  "keeps an empty Claude skill selection with $file and $entry",
+  async ({ entry, file }, { expect }) => {
+    const result = await runCheck({
+      ...catalogs([{ ...local("example"), ...entry }], []),
+      "plugins/example/SKILL.md": "# Example",
+      [`plugins/example/${file}`]: "# Readme"
+    });
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject([
+      { claude: { skills: [] } }
+    ]);
+  }
+);
+
 test.concurrent.for([".", "./"])(
   "accepts Claude's plugin root %s alongside default skills",
   async (skills, { expect }) => {

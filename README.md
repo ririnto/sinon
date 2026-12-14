@@ -339,6 +339,7 @@ A `null` host means the catalog omits the plugin, as Codex does for `codex-app-s
 External skills and undeclared versions are `null` because the report reads only repository files.
 An empty skill list means the local package exposes no discovered skills.
 Claude Code scans `skills/` alongside directories declared in the manifest and marketplace entry.
+If both the `skills/` directory and the `skills` field are absent, Claude Code loads a root `SKILL.md` as a single skill.
 If the entry sets `strict` to `false` and the plugin has a manifest, declaring skills in the entry causes a conflict.
 Codex uses its native manifest first and replaces the default `skills/` directory with valid custom roots.
 Use `./` to start a relative skill path.
