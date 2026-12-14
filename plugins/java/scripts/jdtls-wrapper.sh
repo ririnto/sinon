@@ -4,8 +4,6 @@ set -e
 
 script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
 lombok_override_jar="${JAVA_ASSISTANT_LOMBOK_JAR:-}"
-lombok_support_enabled="${JAVA_ASSISTANT_LOMBOK_ENABLED:-true}"
-lombok_project_jar_enabled="${JAVA_ASSISTANT_LOMBOK_PROJECT_JAR_ENABLED:-false}"
 
 # Check whether a path contains whitespace.
 #
@@ -27,7 +25,7 @@ is_safe_path_token() {
 #
 # @return 0 if enabled, 1 if explicitly disabled.
 is_lombok_support_enabled() {
-  case "${lombok_support_enabled}" in
+  case "${JAVA_ASSISTANT_LOMBOK_ENABLED:-true}" in
   0 | false | FALSE | False | off | OFF | Off | no | NO | No)
     false
     ;;
@@ -41,7 +39,7 @@ is_lombok_support_enabled() {
 #
 # @return 0 if enabled, 1 unless explicitly enabled.
 is_project_lombok_jar_enabled() {
-  case "${lombok_project_jar_enabled}" in
+  case "${JAVA_ASSISTANT_LOMBOK_PROJECT_JAR_ENABLED:-false}" in
   1 | true | TRUE | True | on | ON | On | yes | YES | Yes)
     true
     ;;

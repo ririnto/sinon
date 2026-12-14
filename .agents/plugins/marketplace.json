@@ -113,7 +113,7 @@
         "path": "./plugins/java",
         "source": "local"
       },
-      "version": "2026.12.12-1"
+      "version": "2026.12.15-1"
     },
     {
       "category": "Development",
@@ -191,7 +191,7 @@
         "path": "./plugins/spec-driven-development",
         "source": "local"
       },
-      "version": "2026.12.14-2"
+      "version": "2026.12.15-1"
     },
     {
       "category": "Development",

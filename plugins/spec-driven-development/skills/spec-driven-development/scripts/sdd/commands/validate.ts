@@ -3,7 +3,8 @@ import { existsSync, statSync } from "node:fs";
 import { commandSpecPath } from "../args.js";
 import { fail, listByBasename } from "../infrastructure.js";
 import { resolveValidationRoots } from "../links.js";
-import type { ParsedArgs, ValidationResult } from "../shared.js";
+import { DOC_FILE_NAMES, VALID_KINDS } from "../shared.js";
+import type { ParsedArgs } from "../shared.js";
 import { validateDocument } from "../validation.js";
 
 /**
@@ -26,44 +27,33 @@ export const cmdValidate = (args: ParsedArgs): number => {
     return 1;
   }
   const [, scanRoot] = roots;
-  const specFiles = listByBasename(scanRoot, "SPEC.md");
-  const researchFiles = listByBasename(scanRoot, "RESEARCH.md");
-  const contractFiles = listByBasename(scanRoot, "CONTRACT.md");
-  if (
-    specFiles.length === 0 &&
-    researchFiles.length === 0 &&
-    contractFiles.length === 0
-  ) {
+  const documents = VALID_KINDS.map((kind) => ({
+    kind,
+    files: listByBasename(scanRoot, DOC_FILE_NAMES[kind])
+  }));
+  if (documents.every(({ files }) => files.length === 0)) {
     fail(
       `FAIL: No SPEC.md, RESEARCH.md, or CONTRACT.md files found under ${scanRoot}`
     );
     return 1;
   }
-  let total = 0;
   let passed = 0;
   let failed = 0;
-  const apply = (result: ValidationResult): void => {
-    total += 1;
-    for (const error of result.errors) {
-      fail(error);
+  for (const { files, kind } of documents) {
+    for (const filePath of files) {
+      const result = validateDocument(filePath, kind);
+      for (const error of result.errors) {
+        fail(error);
+      }
+      if (result.passed) {
+        passed += 1;
+      } else {
+        failed += 1;
+      }
     }
-    if (result.passed) {
-      passed += 1;
-    } else {
-      failed += 1;
-    }
-  };
-  for (const filePath of specFiles) {
-    apply(validateDocument(filePath, "spec"));
-  }
-  for (const filePath of researchFiles) {
-    apply(validateDocument(filePath, "research"));
-  }
-  for (const filePath of contractFiles) {
-    apply(validateDocument(filePath, "contract"));
   }
   console.log("Validation Summary");
-  console.log(`- Total checks: ${total}`);
+  console.log(`- Total checks: ${passed + failed}`);
   console.log(`- Passed: ${passed}`);
   console.log(`- Failed: ${failed}`);
   if (failed === 0) {

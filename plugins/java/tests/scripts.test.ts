@@ -78,6 +78,24 @@ const launcherOutput = (source: string) => {
   return output;
 };
 
+const buildJavaFixture = async (
+  command: string,
+  args: readonly string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv
+): Promise<void> => {
+  const child = spawn(command, args, {
+    cwd,
+    env,
+    stdio: "inherit",
+    timeout: 30_000
+  });
+  await once(child, "close");
+  if (child.exitCode !== 0) {
+    throw new Error(`${command} failed to build the Java fixture`);
+  }
+};
+
 const agentTest = test.extend(
   "agents",
   { scope: "file" },
@@ -124,7 +142,6 @@ public final class Probe {
 }
 `
     };
-
     const agents = ["SelectedAgent", "OldLombokAgent", "OtherAgent"];
     const files = {
       ...sources,
@@ -145,27 +162,15 @@ public final class Probe {
         throw result.reason;
       }
     }
-    const build = async (command: string, args: string[]) => {
-      const child = spawn(command, args, {
-        cwd,
-        env: javaEnvironment,
-        stdio: "inherit",
-        timeout: 30_000
-      });
-      await once(child, "close");
-      if (child.exitCode !== 0) {
-        throw new Error(`${command} failed to build the Java fixture`);
-      }
-    };
-    await build("javac", Object.keys(sources));
+    await buildJavaFixture("javac", Object.keys(sources), cwd, javaEnvironment);
     const packaged = await Promise.allSettled(
       agents.map(async (name) => {
-        await build("jar", [
-          "cfm",
-          `${name}.jar`,
-          `${name}.mf`,
-          `${name}.class`
-        ]);
+        await buildJavaFixture(
+          "jar",
+          ["cfm", `${name}.jar`, `${name}.mf`, `${name}.class`],
+          cwd,
+          javaEnvironment
+        );
       })
     );
     for (const result of packaged) {
