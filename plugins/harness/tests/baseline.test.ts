@@ -12,13 +12,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { lint } from "markdownlint/sync";
-import { format } from "oxfmt";
 import { describe, expect, onTestFinished, test } from "vitest";
 import { parseDocument } from "yaml";
 
 import { configureBaseline } from "../scripts/configure.js";
 import type { BaselineProfile } from "../scripts/configure.js";
-import formatter from "../tooling/pnpm/oxfmt.config.ts";
 import { createCommandFixture, fixtureEnvironment } from "./fixture-command.ts";
 import { valueAt, objectValue } from "./structured-value.ts";
 
@@ -52,12 +50,18 @@ describe("fresh-root baseline", () => {
     async (selected) => {
       const directory = await targetDirectory();
       await configureBaseline(directory, "frontend", "eligible", selected);
-      const tsconfigSource = await readFile(
-        path.join(directory, "tsconfig.json"),
-        "utf-8"
+      await symlink(
+        path.join(repositoryRoot, "node_modules"),
+        path.join(directory, "node_modules"),
+        "dir"
       );
-      const { code } = await format("tsconfig.json", tsconfigSource, formatter);
-      expect(code).toBe(tsconfigSource);
+      const result = spawnSync(
+        path.join(repositoryRoot, "node_modules/.bin/ultracite"),
+        ["check", "tsconfig.json"],
+        { cwd: directory, encoding: "utf-8", timeout: 15_000 }
+      );
+      expect(result.error).toBeUndefined();
+      expect(result.status, result.stdout + result.stderr).toBe(0);
       const second = await configureBaseline(
         directory,
         "frontend",

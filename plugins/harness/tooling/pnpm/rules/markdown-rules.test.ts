@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
 import {
-  mkdtempDisposable,
+  copyFile,
   mkdir,
+  mkdtempDisposable,
   readFile,
-  symlink,
   writeFile
 } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -246,17 +246,23 @@ describe("sensitive-content package loading", () => {
     );
   });
 
-  test("CLI2 loads the subpath and fails on missing exports", async () => {
+  test("CLI2 loads the installed rule without a TypeScript loader and rejects missing exports", async () => {
     await using temporary = await mkdtempDisposable(
       path.join(tmpdir(), "sinon-sensitive-content-")
     );
     const { path: directory } = temporary;
-    await mkdir(path.join(directory, "node_modules"));
-    await symlink(
-      path.resolve(import.meta.dirname, "../../../../.."),
-      path.join(directory, "node_modules/sinon"),
-      "dir"
+    const root = path.resolve(import.meta.dirname, "../../../../..");
+    const installed = path.join(directory, "node_modules/sinon");
+    const entry = createRequire(import.meta.url).resolve(
+      "sinon/rules/no-sensitive-content"
     );
+    const target = path.join(installed, path.relative(root, entry));
+    await mkdir(path.dirname(target), { recursive: true });
+    await copyFile(
+      path.join(root, "package.json"),
+      path.join(installed, "package.json")
+    );
+    await copyFile(entry, target);
     const configPath = path.join(directory, ".markdownlint-cli2.jsonc");
     await writeFile(
       configPath,
@@ -266,7 +272,14 @@ describe("sensitive-content package loading", () => {
       })
     );
     const inputPath = path.join(directory, "input.md");
-    const input = "```text\n/Users/test-control/project\n```\n";
+    const secret = "z".repeat(20);
+    const input = [
+      "```text",
+      "/Users/test-control/project",
+      `TOKEN=${secret}`,
+      "```",
+      ""
+    ].join("\n");
     await writeFile(inputPath, input);
     const markdownlintBin = path.join(
       path.dirname(createRequire(import.meta.url).resolve("markdownlint-cli2")),
@@ -280,7 +293,9 @@ describe("sensitive-content package loading", () => {
     expect(result.error).toBeUndefined();
     expect(result.status, result.stderr + result.stdout).toBe(1);
     expect(result.stderr).toContain("input.md:2 error sensitive-content");
+    expect(result.stderr).toContain("input.md:3 error sensitive-content");
     expect(result.stderr).not.toContain("/Users/test-control");
+    expect(result.stderr).not.toContain(secret);
     expect(await readFile(inputPath, "utf-8")).toBe(input);
     await writeFile(inputPath, "Use /Users/Shared/project and docs/project.\n");
     const valid = spawnSync(process.execPath, [markdownlintBin, "input.md"], {
