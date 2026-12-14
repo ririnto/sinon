@@ -4,73 +4,71 @@ import { isFunctionNode, siblingGaps } from "./test-registrations.ts";
 
 type SourceRange = Pick<Span, "start" | "end">;
 
+const containsOffset = (
+  ranges: readonly SourceRange[],
+  offset: number
+): boolean => ranges.some(({ start, end }) => start <= offset && offset < end);
+
 const noBlankLinesRule = {
   create(context: Context) {
     const reportedOffsets = new Set<number>();
     const registrationGaps: SourceRange[] = [];
-    const inspectFunction = (node: ESTree.Node): void => {
-      if (isFunctionNode(node) && node.body?.type === "BlockStatement") {
-        const { body } = node;
-        const tokens = context.sourceCode.getTokens(body);
-        const comments = context.sourceCode.getCommentsInside(body);
-        const isProtected = (offset: number): boolean =>
-          tokens.some(({ start, end }) => start <= offset && offset < end) ||
-          comments.some(({ start, end }) => start <= offset && offset < end);
-        const firstStatementIndex = body.body.findIndex(
-          (element) =>
-            !("directive" in element && typeof element.directive === "string")
-        );
-        const exemptionStart =
-          firstStatementIndex > 0
-            ? body.body[firstStatementIndex - 1]?.end
-            : undefined;
-        const exemptionEnd =
-          firstStatementIndex > 0
-            ? body.body[firstStatementIndex]?.start
-            : undefined;
-        const isExempted = (offset: number): boolean =>
-          exemptionStart !== undefined &&
-          exemptionEnd !== undefined &&
-          exemptionStart <= offset &&
-          offset < exemptionEnd;
-        const bodyText = context.sourceCode.text.slice(body.start, body.end);
-        const blankLineOffsets = Array.from(
-          bodyText.matchAll(/^[^\S\r\n\u2028\u2029]*$/gmu),
-          ({ index }) => index
-        )
-          .filter((index): index is number => index !== undefined)
-          .filter(
-            (index) =>
-              !(bodyText[index - 1] === "\r" && bodyText[index] === "\n")
-          )
-          .map((index) => index + body.start)
-          .filter(
-            (offset) =>
-              !isProtected(offset) &&
-              !isExempted(offset) &&
-              !registrationGaps.some(
-                ({ start, end }) => start <= offset && offset < end
-              )
+    return {
+      ":matches(ArrowFunctionExpression, FunctionDeclaration, FunctionExpression):exit"(
+        node: ESTree.Node
+      ) {
+        if (isFunctionNode(node) && node.body?.type === "BlockStatement") {
+          const { body } = node;
+          const tokens = context.sourceCode.getTokens(body);
+          const comments = context.sourceCode.getCommentsInside(body);
+          const firstStatementIndex = body.body.findIndex(
+            (element) =>
+              !("directive" in element && typeof element.directive === "string")
           );
-        for (const offset of blankLineOffsets) {
-          if (!reportedOffsets.has(offset)) {
-            reportedOffsets.add(offset);
-            context.report({
-              loc: { start: context.sourceCode.getLocFromIndex(offset) },
-              messageId: "noBlankLines",
-              node
-            });
+          const exemptionStart =
+            firstStatementIndex > 0
+              ? body.body[firstStatementIndex - 1]?.end
+              : undefined;
+          const exemptionEnd =
+            firstStatementIndex > 0
+              ? body.body[firstStatementIndex]?.start
+              : undefined;
+          const bodyText = context.sourceCode.text.slice(body.start, body.end);
+          for (const { index } of bodyText.matchAll(
+            /^[^\S\r\n\u2028\u2029]*$/gmu
+          )) {
+            if (
+              index === undefined ||
+              (bodyText[index - 1] === "\r" && bodyText[index] === "\n")
+            ) {
+              continue;
+            }
+            const offset = body.start + index;
+            if (
+              !containsOffset(tokens, offset) &&
+              !containsOffset(comments, offset) &&
+              !(
+                exemptionStart !== undefined &&
+                exemptionEnd !== undefined &&
+                exemptionStart <= offset &&
+                offset < exemptionEnd
+              ) &&
+              !containsOffset(registrationGaps, offset) &&
+              !reportedOffsets.has(offset)
+            ) {
+              reportedOffsets.add(offset);
+              context.report({
+                loc: { start: context.sourceCode.getLocFromIndex(offset) },
+                messageId: "noBlankLines",
+                node
+              });
+            }
           }
         }
-      }
-    };
-    return {
-      "ArrowFunctionExpression:exit": inspectFunction,
+      },
       BlockStatement: (node: ESTree.Node) => {
         registrationGaps.push(...siblingGaps(node, context));
-      },
-      "FunctionDeclaration:exit": inspectFunction,
-      "FunctionExpression:exit": inspectFunction
+      }
     };
   },
   meta: {

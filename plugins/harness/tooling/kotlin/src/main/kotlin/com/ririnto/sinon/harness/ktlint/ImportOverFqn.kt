@@ -208,12 +208,13 @@ class ImportOverFqn :
         } ?: run {
             val anchor = ktFile.declarations.firstOrNull()?.node
             newImports.asReversed().forEach { path ->
-                val importNode =
+                ktFile.node.addChild(
                     KtPsiFactory
                         .contextual(ktFile, false)
                         .createImportDirective(ImportPath(FqName(path), false, null))
-                        .node
-                ktFile.node.addChild(importNode, anchor)
+                        .node,
+                    anchor
+                )
                 ktFile.node.addChild(
                     KtPsiFactory.contextual(ktFile, false).createWhiteSpace("\n").node,
                     anchor
