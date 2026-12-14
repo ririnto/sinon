@@ -49,6 +49,7 @@ metadata:
     ktlint:
       version: "1.8.0"
       url:
+        - https://github.com/pinterest/ktlint/blob/1.8.0/ktlint-ruleset-standard/src/main/kotlin/com/pinterest/ktlint/ruleset/standard/rules/BlankLineBetweenWhenConditions.kt
         - https://raw.githubusercontent.com/ktlint/ktlint/1.8.0/ktlint-rule-engine-core/src/main/kotlin/com/pinterest/ktlint/rule/engine/core/api/RuleAutocorrectApproveHandler.kt
         - https://raw.githubusercontent.com/ktlint/ktlint/1.8.0/ktlint-rule-engine/src/main/kotlin/com/pinterest/ktlint/rule/engine/api/KtLintRuleEngine.kt
 ---
@@ -235,6 +236,8 @@ It does not report `resolve` calls on unrelated receivers or Java NIO operations
 ## Control Flow And Subject Branches
 
 Use `when (subject)` for a complete branch chain that compares the same subject with `==` or `is`.
+Keep the spacing ktlint requires between `when` entries.
+With its default settings, a multiline condition or branch expression requires a blank line between every pair of entries.
 Keep arbitrary boolean conditions, reversed equality operands, and negated comparisons when they do not map to the same `when (subject)` behavior.
 The `harness:terminal-branch-when` rule reports same-subject chains that end with `else` and use a stable function parameter.
 Follow the [common early-exit policy](../rules.md#code-rules-common-to-all-languages).
@@ -251,6 +254,9 @@ It does not count empty files, private top-level functions, properties, and type
 Use Kotest specs for Kotlin tests and Kotest matchers for their assertions.
 Choose the spec style for the test's structure.
 Declare tests through the spec constructor DSL.
+Move named helpers from `FunSpec` registration, `context`, and test blocks into the spec's private companion object.
+Pass dependencies explicitly as parameters or use a private extension when one parameter is the natural receiver.
+Keep variables inside their original tests and use factories for fresh mutable fixtures.
 Separate sibling tests and lifecycle hooks with exactly one blank line.
 The `harness:kotest-sibling-spacing` rule enforces this only where the registration scope is proven.
 That scope is a `StringSpec` or `FunSpec` imported by its Kotest name or alias, its constructor lambda or `init` block, and nested `context` blocks.

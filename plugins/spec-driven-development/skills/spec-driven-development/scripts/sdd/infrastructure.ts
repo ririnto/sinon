@@ -75,29 +75,43 @@ export const parseYamlRecord = (text: string): MutableRecord | undefined => {
   }
 };
 
-const formatCellText = (value: unknown): string => {
+/**
+ * Converts a value to a TSV-safe string by replacing tab and newline
+ * characters with spaces.
+ */
+export const sanitizeTsvCell = (value: unknown): string => {
+  if (value === undefined || value === null) {
+    return "";
+  }
   let text: string;
   if (Array.isArray(value)) {
     text = value.join(",");
   } else if (isRecord(value)) {
     text = JSON.stringify(value);
   } else {
-    text = String(value);
+    text = coerceString(value);
   }
-  return text;
+  return text.replaceAll("\t", " ").replaceAll("\r", " ").replaceAll("\n", " ");
 };
 
-/**
- * Converts a value to a TSV-safe string by replacing tab and newline
- * characters with spaces.
- */
-export const sanitizeTsvCell = (value: unknown): string =>
-  value === undefined || value === null
-    ? ""
-    : formatCellText(value)
-        .replaceAll("\t", " ")
-        .replaceAll("\r", " ")
-        .replaceAll("\n", " ");
+const collectDirectoryFiles = (
+  directory: string,
+  predicate: (filePath: string) => boolean,
+  files: string[]
+): void => {
+  for (const entry of sort(readdirSync(directory, { withFileTypes: true })).by({
+    asc: true,
+    comparer: (left: Dirent, right: Dirent) =>
+      left.name.localeCompare(right.name)
+  })) {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      collectDirectoryFiles(fullPath, predicate, files);
+    } else if (entry.isFile() && predicate(fullPath)) {
+      files.push(path.resolve(fullPath));
+    }
+  }
+};
 
 /**
  * Collects files matching a predicate in depth-first sorted order; the
@@ -107,24 +121,9 @@ export const collectFiles = (
   root: string,
   predicate: (filePath: string) => boolean
 ): readonly string[] => {
-  const out: string[] = [];
-  const walk = (dirPath: string): void => {
-    const entries = sort(readdirSync(dirPath, { withFileTypes: true })).by({
-      asc: true,
-      comparer: (left: Dirent, right: Dirent) =>
-        left.name.localeCompare(right.name)
-    });
-    for (const entry of entries) {
-      const fullPath = path.join(dirPath, entry.name);
-      if (entry.isDirectory()) {
-        walk(fullPath);
-      } else if (entry.isFile() && predicate(fullPath)) {
-        out.push(path.resolve(fullPath));
-      }
-    }
-  };
-  walk(root);
-  return out;
+  const files: string[] = [];
+  collectDirectoryFiles(root, predicate, files);
+  return files;
 };
 
 /**

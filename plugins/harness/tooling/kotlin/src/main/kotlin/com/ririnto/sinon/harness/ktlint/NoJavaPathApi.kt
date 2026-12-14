@@ -127,11 +127,13 @@ class NoJavaPathApi :
                     if (psi.isJavaPathResolve()) {
                         emit(psi.textOffset, "Use the kotlin.io.path division operator for Path child paths", false)
                     } else if (psi.isJavaFilesHelper(file)) {
-                        val offset =
+                        emit(
                             (psi.parent as? KtQualifiedExpression)
                                 ?.takeIf { expression -> expression.selectorExpression === psi }
-                                ?.textOffset ?: psi.textOffset
-                        emit(offset, "Use kotlin.io.path APIs for this java.nio.file.Files helper", false)
+                                ?.textOffset ?: psi.textOffset,
+                            "Use kotlin.io.path APIs for this java.nio.file.Files helper",
+                            false
+                        )
                     }
                 }
             }
@@ -216,8 +218,8 @@ class NoJavaPathApi :
                 .filter { (_, path) -> path.startsWith("java.nio.file.Files.") }
                 .filter { (_, path) -> path != "java.nio.file.Files.*" }
                 .mapNotNull { (directive, path) ->
-                    val methodName = path.substringAfterLast('.')
-                    methodName
+                    path
+                        .substringAfterLast('.')
                         .takeIf { name -> name in FILES_HELPERS }
                         ?.let { name -> (directive.aliasName ?: name) to name }
                 }.toMap()
@@ -252,8 +254,13 @@ class NoJavaPathApi :
                         is KtProperty -> typeReference.knownType()
                         else -> null
                     }
-                val isHoisted = this is KtNamedFunction || this is KtClassOrObject || this is KtTypeAlias
-                NameBinding(bindingName, scope, textOffset, knownType, isHoisted)
+                NameBinding(
+                    bindingName,
+                    scope,
+                    textOffset,
+                    knownType,
+                    isHoisted = this is KtNamedFunction || this is KtClassOrObject || this is KtTypeAlias
+                )
             }
         }
 

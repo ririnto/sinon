@@ -1,76 +1,154 @@
 import { lstatSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-export const skillPaths = (
-  root: string,
-  directory: string,
-  declared: unknown,
-  report: (message: string) => void
+const inspect = (root: string, relative: string) => {
+  const stat = lstatSync(path.join(root, relative), { throwIfNoEntry: false });
+  if (stat?.isSymbolicLink() === true) {
+    throw new Error(`${relative}: symbolic links are not supported`);
+  }
+  return stat;
+};
+
+interface SkillScan {
+  readonly root: string;
+  readonly directory: string;
+  readonly host: "claude" | "codex";
+  readonly report: (message: string) => void;
+}
+
+const skillEntry = (scan: SkillScan, relative: string): string | undefined => {
+  const entry = path.posix.join(relative, "SKILL.md");
+  const stat = inspect(scan.root, entry);
+  if (stat?.isFile() === true) {
+    return entry;
+  }
+  if (stat !== undefined) {
+    scan.report(`${entry}: expected a skill entrypoint`);
+  }
+  return undefined;
+};
+
+const collectSkills = (
+  scan: SkillScan,
+  relative: string,
+  depth: number
 ): string[] => {
-  const values: unknown[] = Array.isArray(declared)
-    ? declared
-    : [declared === undefined ? "./skills" : declared];
-  const found = new Set<string>();
-  const inspect = (relative: string) => {
-    const stat = lstatSync(path.join(root, relative), {
-      throwIfNoEntry: false
-    });
-    if (stat?.isSymbolicLink() === true) {
-      throw new Error(`${relative}: symbolic links are not supported`);
-    }
-    return stat;
-  };
-  const collect = (value: unknown): void => {
+  const { root, directory, host, report } = scan;
+  const direct = skillEntry(scan, relative);
+  const found = direct === undefined ? [] : [direct];
+  if (host === "claude" ? depth === 1 || direct !== undefined : depth === 6) {
+    return found;
+  }
+  for (const child of readdirSync(path.join(root, relative)).toSorted()) {
+    const childPath = path.posix.join(relative, child);
     if (
-      typeof value !== "string" ||
-      value.trim() === "" ||
-      path.win32.isAbsolute(value) ||
-      value.includes("\\") ||
-      value.split("/").includes("..")
+      inspect(root, childPath)?.isDirectory() === true &&
+      !(host === "codex" && child.startsWith("."))
     ) {
-      report(`${directory}: invalid skill path`);
-      return;
-    }
-    let relative = directory;
-    for (const part of value.split("/")) {
-      relative = path.posix.join(relative, part);
-      const stat = inspect(relative);
-      if (stat?.isDirectory() !== true) {
-        if (declared !== undefined || stat !== undefined) {
-          report(`${relative}: expected a skill directory`);
-        }
-        return;
+      const nested = collectSkills(scan, childPath, depth + 1);
+      if (
+        depth === 0 &&
+        relative !== directory &&
+        direct === undefined &&
+        nested.length === 0
+      ) {
+        report(`${childPath}/SKILL.md: expected a skill entrypoint`);
       }
+      found.push(...nested);
     }
-    const entry = path.posix.join(relative, "SKILL.md");
-    const direct = inspect(entry);
-    if (direct !== undefined) {
-      if (direct.isFile()) {
-        found.add(entry);
-      } else {
-        report(`${entry}: expected a skill entrypoint`);
+  }
+  return found;
+};
+
+const readSkillRoot = (
+  scan: SkillScan,
+  declared: string | undefined
+): string[] => {
+  const { root, directory, report } = scan;
+  let relative = directory;
+  for (const part of (declared ?? "./skills").split("/")) {
+    relative = path.posix.join(relative, part);
+    const stat = inspect(root, relative);
+    if (stat?.isDirectory() !== true) {
+      if (declared !== undefined || stat !== undefined) {
+        report(`${relative}: expected a skill directory`);
       }
-      return;
+      return [];
     }
-    let hasChildren = false;
-    for (const child of readdirSync(path.join(root, relative)).toSorted()) {
-      const childPath = path.posix.join(relative, child);
-      if (inspect(childPath)?.isDirectory() === true) {
-        hasChildren = true;
-        const skill = path.posix.join(childPath, "SKILL.md");
-        if (inspect(skill)?.isFile() === true) {
-          found.add(skill);
-        } else {
-          report(`${skill}: expected a skill entrypoint`);
-        }
-      }
+  }
+  const found = collectSkills(scan, relative, 0);
+  if (found.length === 0 && declared !== undefined) {
+    report(`${relative}: no skill entrypoints found`);
+  }
+  return found;
+};
+
+const declaredRoots = (scan: SkillScan, declaration: unknown): string[] => {
+  if (declaration === undefined) {
+    return [];
+  }
+  const values: readonly unknown[] = Array.isArray(declaration)
+    ? declaration
+    : [declaration];
+  if (!values.every((value) => typeof value === "string")) {
+    scan.report(`${scan.directory}: invalid skill path`);
+    return [];
+  }
+  return values.filter((value) => {
+    if (
+      value.includes("\\") ||
+      value.split("/").includes("..") ||
+      (scan.host === "claude"
+        ? value !== "." && !value.startsWith("./")
+        : !value.startsWith("./") || value === "./" || value.startsWith(".//"))
+    ) {
+      scan.report(`${scan.directory}: invalid skill path`);
+      return false;
     }
-    if (!hasChildren && declared !== undefined) {
-      report(`${relative}: no skill entrypoints found`);
+    return true;
+  });
+};
+
+export const skillPaths = (
+  scan: SkillScan,
+  plugin: Record<string, unknown>,
+  manifest?: Record<string, unknown>
+): string[] => {
+  const { host, report } = scan;
+  if (
+    host === "claude" &&
+    manifest !== undefined &&
+    plugin.strict === false &&
+    plugin.skills !== undefined
+  ) {
+    report("conflicting Claude skill declarations with strict: false");
+    return [];
+  }
+  if (
+    host === "claude" &&
+    manifest?.skills === undefined &&
+    plugin.skills === undefined &&
+    inspect(scan.root, path.posix.join(scan.directory, "skills")) === undefined
+  ) {
+    const entry = skillEntry(scan, scan.directory);
+    return entry === undefined ? [] : [entry];
+  }
+  const paths = new Set<string | undefined>(
+    host === "claude"
+      ? [
+          ...declaredRoots(scan, manifest?.skills),
+          ...declaredRoots(scan, plugin.skills)
+        ]
+      : declaredRoots(scan, (manifest ?? plugin).skills)
+  );
+  if ((host === "claude" || paths.size === 0) && !paths.has("./skills")) {
+    paths.add(undefined);
+  }
+  const found = new Set<string>();
+  for (const value of paths) {
+    for (const skill of readSkillRoot(scan, value)) {
+      found.add(skill);
     }
-  };
-  for (const value of values) {
-    collect(value);
   }
   return [...found].toSorted();
 };

@@ -71,24 +71,8 @@ class ExplicitUnitBranch :
                 }
 
                 is KtDotQualifiedExpression -> {
-                    when (val receiver = receiverExpression) {
-                        is KtNameReferenceExpression -> {
-                            when (val selector = selectorExpression) {
-                                is KtNameReferenceExpression -> {
-                                    receiver.getReferencedName() == "kotlin" &&
-                                        selector.getReferencedName() == "Unit"
-                                }
-
-                                else -> {
-                                    false
-                                }
-                            }
-                        }
-
-                        else -> {
-                            false
-                        }
-                    }
+                    (receiverExpression as? KtNameReferenceExpression)?.getReferencedName() == "kotlin" &&
+                        (selectorExpression as? KtNameReferenceExpression)?.getReferencedName() == "Unit"
                 }
 
                 else -> {

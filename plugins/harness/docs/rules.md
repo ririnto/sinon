@@ -161,7 +161,8 @@ Put each documentation comment sentence on its own source line when possible.
 Keep documentation comment rules in the source language's linter.
 Explain behavior and meaningful parameter, return, error, and link details where they help callers.
 Do not add comments that merely repeat a trivial declaration's name or type.
-Keep function bodies free of blank lines.
+Remove unnecessary blank lines inside functions.
+Preserve formatter-required spacing and whitespace in strings and fixtures.
 Separate sibling functions, tests, and lifecycle registrations with one blank line.
 The test-registration spacing diagnostic recognizes only imported framework bindings in proven registration scopes.
 Unresolved globals, unknown registration factories, intervening comments, and ambiguous callbacks remain review-only because treating ordinary execution as registration can misclassify code.
@@ -171,13 +172,15 @@ Never delete comments automatically because directives and legal text can affect
 The AST-aware checks diagnose only their proven placement contexts and preserve required directives and licenses.
 Move explanations that must survive to the relevant declaration documentation.
 
-Subject to configured lint, inline variables used only once and keep single-use logic inline.
+Inline single-use variables and logic when lint and behavior allow.
+Leave variables declared inside each test in that test, even when used once.
+Avoid nested helpers and keep callbacks and DSL blocks in the scopes their frameworks require.
+For a distinct operation that needs a helper, prefer a private member or a module-level function.
 Do not extract or retain helpers for hypothetical future reuse or test convenience.
 Do not count test references as production reuse.
-Preserve behavior, evaluation count and order, side effects, resource lifetime, and required production interfaces.
+Preserve types, nullability, evaluation count and order, side effects, resource lifetime, and required interfaces.
 Preserve exception timing, mutable snapshots, capture, and overload or receiver resolution.
-Retain bindings or helpers only for required production interfaces, preserved semantics, or configured lint.
-State the concrete reason for each retained binding or helper.
+Explain a retained binding or helper when removing it would change behavior in a way a reviewer could miss.
 Do not suppress, weaken, or reconfigure lint to satisfy these preferences.
 
 Change production code only for a real product requirement or an actual defect.

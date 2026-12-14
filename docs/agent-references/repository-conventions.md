@@ -39,14 +39,22 @@ Do not invent named-group support, add artificial wrappers, or add packages sole
 Preserve optional groups, selected matches, flags, Unicode, offsets, iteration, replacements, negative cases, evaluation order, and cleanup.
 Exclude third-party, vendored, and generated code from this convention's migration scope.
 
-Subject to configured lint, inline variables used only once and keep single-use logic inline.
+Inline single-use variables and logic when lint and behavior allow.
+Leave variables declared inside each test in that test, even when used once.
+Avoid nested helpers and keep callbacks and DSL blocks in the scopes their frameworks require.
+For a distinct operation that needs a helper, prefer a private member or a module-level function.
 Do not extract or retain helpers for hypothetical future reuse or test convenience.
 Do not count test references as production reuse.
-Preserve behavior, evaluation count and order, side effects, resource lifetime, and required production interfaces.
+Preserve types, nullability, evaluation count and order, side effects, resource lifetime, and required interfaces.
 Preserve exception timing, mutable snapshots, capture, and overload or receiver resolution.
-Retain bindings or helpers only for required production interfaces, preserved semantics, or configured lint.
 Explain a retained binding or helper when removing it would change behavior in a way a reviewer could miss.
 Do not suppress, weaken, or reconfigure lint to satisfy these preferences.
+
+Remove unnecessary blank lines inside functions.
+Keep the spacing required by formatters and between sibling tests and DSL registrations.
+Preserve whitespace in strings and fixtures.
+In Kotlin `FunSpec` classes, put named helpers from registration, `context`, and test blocks in the spec's private companion object.
+Pass dependencies as parameters or extension receivers and create fresh mutable fixtures per test.
 
 Change production code only for a real product requirement or an actual defect.
 Never change production code to accommodate tests, expose internals, add test hooks, or manufacture test seams.

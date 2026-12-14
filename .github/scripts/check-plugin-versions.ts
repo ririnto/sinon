@@ -2,8 +2,10 @@ import { execFileSync } from "node:child_process";
 import { globSync, lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-const claudeCatalog = ".claude-plugin/marketplace.json";
-const codexCatalog = ".agents/plugins/marketplace.json";
+const catalogs = [
+  { file: ".claude-plugin/marketplace.json", host: "claude" },
+  { file: ".agents/plugins/marketplace.json", host: "codex" }
+] as const;
 const versionPattern = /^\d{4}\.\d{2}\.\d{2}-[1-9]\d*$/u;
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -47,12 +49,8 @@ const readObject = (
   return document;
 };
 
-const localPathValue = (source: unknown): unknown => {
-  if (isRecord(source) && source.source === "local") {
-    return source.path;
-  }
-  return source;
-};
+const localPathValue = (source: unknown): unknown =>
+  isRecord(source) && source.source === "local" ? source.path : source;
 
 export const report = (message: string): void => {
   process.stderr.write(`${message}\n`);
@@ -60,58 +58,161 @@ export const report = (message: string): void => {
 };
 
 interface Listing {
-  host: "claude" | "codex";
+  host: (typeof catalogs)[number]["host"];
   location: string;
   plugin: Record<string, unknown>;
   directory?: string;
   manifest?: Record<string, unknown>;
 }
 
+interface Release {
+  readonly location: string;
+  readonly version: string;
+}
+
+interface PackageIndex {
+  readonly byName: Map<string, string>;
+  readonly byDirectory: Map<string, string>;
+  readonly releases: Map<string, Release[]>;
+}
+
+const checkVersion = (value: unknown, location: string): value is string => {
+  if (typeof value !== "string" || !versionPattern.test(value)) {
+    report(`${location}: expected version in yyyy.MM.dd-seq format`);
+    return false;
+  }
+  return true;
+};
+
+const recordPackage = (
+  index: PackageIndex,
+  directory: string,
+  location: string,
+  { name, version }: Record<string, unknown>
+): void => {
+  const previous = index.byDirectory.get(directory);
+  if (typeof name !== "string" || name.length === 0) {
+    report(`${location}: missing local plugin name`);
+  } else if (previous !== undefined && name !== previous) {
+    report(`${location}: expected ${previous} for ${directory}, got ${name}`);
+  } else {
+    const other = index.byName.get(name);
+    if (other !== undefined && other !== directory) {
+      report(`${location}: ${name} identifies both ${other} and ${directory}`);
+    }
+    index.byName.set(name, directory);
+    index.byDirectory.set(directory, name);
+  }
+  if (checkVersion(version, location)) {
+    const releases = index.releases.get(directory) ?? [];
+    releases.push({ location, version });
+    index.releases.set(directory, releases);
+  }
+};
+
+const resolveLocalSource = (
+  root: string,
+  source: unknown,
+  location: string
+): { directory: string; localPath: string } | undefined => {
+  if (
+    typeof source !== "string" &&
+    !(isRecord(source) && source.source === "local")
+  ) {
+    return undefined;
+  }
+  const localPath = localPathValue(source);
+  if (
+    typeof localPath !== "string" ||
+    !localPath.startsWith("./") ||
+    localPath.split("/").includes("..") ||
+    localPath.startsWith("././") ||
+    localPath.startsWith(".//")
+  ) {
+    report(`${location}: expected a relative local plugin path`);
+    return undefined;
+  }
+  const directory = path.relative(root, path.resolve(root, localPath));
+  if (
+    path.dirname(directory) !== "plugins" ||
+    lstatSync(path.join(root, directory), {
+      throwIfNoEntry: false
+    })?.isDirectory() !== true
+  ) {
+    report(`${location}: expected a plugin directory at ${localPath}`);
+    return undefined;
+  }
+  return { directory, localPath };
+};
+
+const compareReleases = (
+  root: string,
+  revision: string,
+  index: PackageIndex
+) => {
+  if (!/^[a-f\d]{40}$/u.test(revision)) {
+    throw new Error(
+      "Expected a full base commit SHA for plugin release comparison"
+    );
+  }
+  const changed = new Set(
+    execFileSync(
+      "git",
+      ["diff", "--name-only", "--no-renames", "-z", revision, "--", "plugins/"],
+      {
+        cwd: root,
+        encoding: "utf-8"
+      }
+    )
+      .split("\0")
+      .filter(Boolean)
+      .map((file) => path.normalize(file.split("/").slice(0, 2).join("/")))
+  );
+  for (const { file } of catalogs) {
+    const { plugins } = readObject(root, file, revision);
+    if (!Array.isArray(plugins)) {
+      throw new TypeError(
+        `${file} must contain a plugins array at the comparison base`
+      );
+    }
+    for (const entry of plugins as readonly unknown[]) {
+      if (
+        isRecord(entry) &&
+        typeof entry.name === "string" &&
+        typeof entry.version === "string"
+      ) {
+        const previousPath = localPathValue(entry.source);
+        if (typeof previousPath === "string") {
+          const previous = path.relative(
+            root,
+            path.resolve(root, previousPath)
+          );
+          const directory = index.byName.get(entry.name) ?? previous;
+          const current = index.releases.get(directory)?.[0]?.version;
+          if (
+            current !== undefined &&
+            (changed.has(directory) ||
+              directory !== previous ||
+              current !== entry.version) &&
+            current.localeCompare(entry.version, "en", { numeric: true }) <= 0
+          ) {
+            report(
+              `${file}: advance ${directory} beyond ${entry.version} for changed package contents`
+            );
+          }
+        }
+      }
+    }
+  }
+};
+
 export const checkCatalogs = (root: string, base?: string): Listing[] => {
   const entries: Listing[] = [];
-  const versionsByPlugin = new Map<
-    string,
-    { readonly location: string; readonly version: string }[]
-  >();
-
-  const checkVersion = (
-    value: unknown,
-    location: string,
-    directory?: string
-  ): void => {
-    if (typeof value !== "string" || !versionPattern.test(value)) {
-      report(`${location}: expected version in yyyy.MM.dd-seq format`);
-    } else if (directory !== undefined) {
-      const versions = versionsByPlugin.get(directory) ?? [];
-      versions.push({ location, version: value });
-      versionsByPlugin.set(directory, versions);
-    }
+  const packages: PackageIndex = {
+    byName: new Map(),
+    byDirectory: new Map(),
+    releases: new Map()
   };
-
-  const names = new Map<string, string>();
-  const directories = new Map<string, string>();
-  const checkName = (
-    name: unknown,
-    location: string,
-    directory: string
-  ): void => {
-    const previous = names.get(directory);
-    if (typeof name !== "string" || name.length === 0) {
-      report(`${location}: missing local plugin name`);
-    } else if (previous !== undefined && name !== previous) {
-      report(`${location}: expected ${previous} for ${directory}, got ${name}`);
-    } else {
-      const other = directories.get(name);
-      if (other !== undefined && other !== directory) {
-        report(
-          `${location}: ${name} identifies both ${other} and ${directory}`
-        );
-      }
-      directories.set(name, directory);
-      names.set(directory, name);
-    }
-  };
-
   if (
     lstatSync(path.join(root, "plugins"), {
       throwIfNoEntry: false
@@ -119,177 +220,73 @@ export const checkCatalogs = (root: string, base?: string): Listing[] => {
   ) {
     throw new Error("plugins: symbolic links are not supported");
   }
-  const inspectHost = (file: string, host: string): void => {
+  for (const { file, host } of catalogs) {
     const required = new Map<string, Record<string, unknown>>();
     const listed = new Set<string>();
-    const checkLocal = (listing: Listing): void => {
-      const {
-        location,
-        plugin: { name, source, version }
-      } = listing;
-      if (
-        typeof source === "string" ||
-        (isRecord(source) && source.source === "local")
-      ) {
-        const localPath = localPathValue(source);
-        if (
-          typeof localPath !== "string" ||
-          !localPath.startsWith("./") ||
-          localPath.split("/").includes("..") ||
-          localPath.startsWith("././") ||
-          localPath.startsWith(".//")
-        ) {
-          report(`${location}: expected a relative local plugin path`);
-        } else {
-          const directory = path.relative(root, path.resolve(root, localPath));
-          if (
-            path.dirname(directory) !== "plugins" ||
-            lstatSync(path.join(root, directory), {
-              throwIfNoEntry: false
-            })?.isDirectory() !== true
-          ) {
-            report(`${location}: expected a plugin directory at ${localPath}`);
-          } else {
-            checkName(name, location, directory);
-            checkVersion(version, location, directory);
-            listing.directory = directory;
-            listing.manifest = required.get(directory);
-            const hasManifest = required.delete(directory);
-            if (listed.has(directory)) {
-              report(`${location}: duplicate listing for ${directory}`);
-            } else if (!hasManifest && listing.host === "codex") {
-              report(
-                `${location}: missing native Codex manifest at ${localPath}`
-              );
-            }
-            listed.add(directory);
-          }
-        }
-      }
-    };
-    for (const manifest of globSync(`plugins/*/${host}/plugin.json`, {
+    for (const manifest of globSync(`plugins/*/.${host}-plugin/plugin.json`, {
       cwd: root
     }).toSorted()) {
       const directory = path.dirname(path.dirname(manifest));
       const declaration = readObject(root, manifest);
-      const { name, version } = declaration;
-      checkName(name, manifest, directory);
-      checkVersion(version, manifest, directory);
+      recordPackage(packages, directory, manifest, declaration);
       required.set(directory, declaration);
     }
     const catalog = readObject(root, file);
-    if (file === claudeCatalog) {
+    if (host === "claude") {
       checkVersion(catalog.version, file);
     }
     if (!Array.isArray(catalog.plugins)) {
       throw new TypeError(`${file} must contain a plugins array`);
     }
     const listedNames = new Set<string>();
-    const plugins: readonly unknown[] = catalog.plugins;
-    for (const [index, plugin] of plugins.entries()) {
-      if (!isRecord(plugin)) {
-        throw new TypeError(`${file} plugins[${index}] must be an object`);
-      }
-      const { name } = plugin;
+    for (const [index, plugin] of (
+      catalog.plugins as readonly unknown[]
+    ).entries()) {
       const location = `${file} plugins[${index}]`;
-      const listing: Listing = {
-        host: file === claudeCatalog ? "claude" : "codex",
-        location,
-        plugin
-      };
+      if (!isRecord(plugin)) {
+        throw new TypeError(`${location} must be an object`);
+      }
+      const listing: Listing = { host, location, plugin };
       entries.push(listing);
+      const { name } = plugin;
       if (typeof name === "string") {
         if (listedNames.has(name)) {
-          report(`${file} plugins[${index}]: duplicate plugin name ${name}`);
+          report(`${location}: duplicate plugin name ${name}`);
         }
         listedNames.add(name);
       }
-      checkLocal(listing);
+      const local = resolveLocalSource(root, plugin.source, location);
+      if (local !== undefined) {
+        const { directory } = local;
+        recordPackage(packages, directory, location, plugin);
+        listing.directory = directory;
+        listing.manifest = required.get(directory);
+        required.delete(directory);
+        if (listed.has(directory)) {
+          report(`${location}: duplicate listing for ${directory}`);
+        } else if (listing.manifest === undefined && host === "codex") {
+          report(
+            `${location}: missing native Codex manifest at ${local.localPath}`
+          );
+        }
+        listed.add(directory);
+      }
     }
     for (const directory of required.keys()) {
       report(`${file}: missing listing for ${directory}`);
     }
-  };
-
-  inspectHost(claudeCatalog, ".claude-plugin");
-  inspectHost(codexCatalog, ".codex-plugin");
-  for (const [directory, versions] of versionsByPlugin) {
-    if (new Set(versions.map(({ version }) => version)).size > 1) {
+  }
+  for (const [directory, releases] of packages.releases) {
+    if (new Set(releases.map(({ version }) => version)).size > 1) {
       report(
-        `${directory}: conflicting versions: ${versions
+        `${directory}: conflicting versions: ${releases
           .map(({ location, version }) => `${location} = ${version}`)
           .join(", ")}`
       );
     }
   }
-
-  const compareReleases = (revision: string) => {
-    if (!/^[a-f\d]{40}$/u.test(revision)) {
-      throw new Error(
-        "Expected a full base commit SHA for plugin release comparison"
-      );
-    }
-    const changed = new Set(
-      execFileSync(
-        "git",
-        [
-          "diff",
-          "--name-only",
-          "--no-renames",
-          "-z",
-          revision,
-          "--",
-          "plugins/"
-        ],
-        {
-          cwd: root,
-          encoding: "utf-8"
-        }
-      )
-        .split("\0")
-        .filter(Boolean)
-        .map((file) => path.normalize(file.split("/").slice(0, 2).join("/")))
-    );
-    for (const file of [claudeCatalog, codexCatalog]) {
-      const { plugins } = readObject(root, file, revision);
-      if (!Array.isArray(plugins)) {
-        throw new TypeError(
-          `${file} must contain a plugins array at the comparison base`
-        );
-      }
-      for (const entry of plugins as readonly unknown[]) {
-        if (
-          isRecord(entry) &&
-          typeof entry.name === "string" &&
-          typeof entry.version === "string"
-        ) {
-          const previousPath = localPathValue(entry.source);
-          if (typeof previousPath === "string") {
-            const previous = path.relative(
-              root,
-              path.resolve(root, previousPath)
-            );
-            const directory = directories.get(entry.name) ?? previous;
-            const current = versionsByPlugin.get(directory)?.[0]?.version;
-            if (
-              current !== undefined &&
-              (changed.has(directory) ||
-                directory !== previous ||
-                current !== entry.version) &&
-              current.localeCompare(entry.version, "en", { numeric: true }) <= 0
-            ) {
-              report(
-                `${file}: advance ${directory} beyond ${entry.version} for changed package contents`
-              );
-            }
-          }
-        }
-      }
-    }
-  };
-
   if (base !== undefined && base !== "") {
-    compareReleases(base);
+    compareReleases(root, base, packages);
   }
   return entries;
 };

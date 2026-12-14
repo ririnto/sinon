@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtImportDirective
 import org.jetbrains.kotlin.psi.KtNameReferenceExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
@@ -98,12 +99,11 @@ class KotestTestAssertions :
             endsWith("Tests", ignoreCase = true)
 
     private fun KtCallExpression.stdlibAssertionName(file: KtFile): String? {
-        val reference = calleeExpression as? KtNameReferenceExpression ?: return null
-        val callName = reference.getReferencedName()
+        val callName = (calleeExpression as? KtNameReferenceExpression)?.getReferencedName() ?: return null
         val qualified = parent as? KtQualifiedExpression
         if (qualified?.selectorExpression === this) {
             return when (
-                file.isKotlinPackageReceiver(qualified.receiverExpression) &&
+                file.isKotlinPackageReceiver(qualified.receiverExpression, "kotlin") &&
                     callName in ASSERTION_FUNCTIONS
             ) {
                 true -> callName
@@ -120,11 +120,7 @@ class KotestTestAssertions :
             file.importDirectives
                 .mapNotNull { directive ->
                     val path = directive.importedFqName?.asString() ?: return@mapNotNull null
-                    val importedName = directive.aliasName ?: path.substringAfterLast('.')
-                    when (importedName) {
-                        callName -> path
-                        else -> null
-                    }
+                    path.takeIf { (directive.aliasName ?: path.substringAfterLast('.')) == callName }
                 }.distinct()
         if (imported.isNotEmpty()) {
             return imported
@@ -142,28 +138,22 @@ class KotestTestAssertions :
     }
 
     private fun KtCallExpression.kotlinTestAssertionName(file: KtFile): String? {
-        val reference = calleeExpression as? KtNameReferenceExpression ?: return null
-        val callName = reference.getReferencedName()
+        val callName = (calleeExpression as? KtNameReferenceExpression)?.getReferencedName() ?: return null
         val matcher = KOTLIN_TEST_ASSERTIONS[callName]
         val qualified = parent as? KtQualifiedExpression
         if (qualified?.selectorExpression === this) {
-            return matcher.takeIf { file.isKotlinTestPackageReceiver(qualified.receiverExpression) }
+            return matcher.takeIf { file.isKotlinPackageReceiver(qualified.receiverExpression, "kotlin.test") }
         }
         if (KotlinLexicalScope.isDeclared(callName, this, inaccessibleEnclosingScopes())) {
             return null
         }
-        val explicitImports =
-            file.importDirectives.filter { directive ->
-                val path = directive.importedFqName?.asString().orEmpty()
-                !directive.isAllUnder && (directive.aliasName ?: path.substringAfterLast('.')) == callName
-            }
+        val explicitImports = file.importDirectives.filter { directive -> directive.importsExplicitly(callName) }
         if (explicitImports.isNotEmpty()) {
             val path = explicitImports.singleOrNull()?.importedFqName?.asString() ?: return null
             val importedName = path.substringAfterLast('.')
-            val importedMatcher =
-                KOTLIN_TEST_ASSERTIONS[importedName]?.takeIf { path == "kotlin.test.$importedName" }
-                    ?: return null
-            return importedMatcher.takeIf { !mayBeShadowedByInheritedMember(callName, file) }
+            return KOTLIN_TEST_ASSERTIONS[importedName]
+                ?.takeIf { path == "kotlin.test.$importedName" }
+                ?.takeUnless { mayBeShadowedByInheritedMember(callName, file) }
         }
         val hasKotlinTestWildcard =
             file.importDirectives.any { directive ->
@@ -293,30 +283,21 @@ class KotestTestAssertions :
         return status
     }
 
-    private fun KtFile.isKotlinPackageReceiver(expression: KtExpression): Boolean =
-        expression.text == "kotlin" &&
-            !KotlinLexicalScope.isDeclared("kotlin", expression, expression.inaccessibleEnclosingScopes()) &&
-            !expression.mayBeShadowedByInheritedMember("kotlin", this) &&
-            importDirectives.none { directive ->
-                val path = directive.importedFqName?.asString().orEmpty()
-                val importedName = directive.aliasName ?: path.substringAfterLast('.')
-                !directive.isAllUnder && importedName == "kotlin"
-            }
+    private fun KtImportDirective.importsExplicitly(name: String): Boolean =
+        !isAllUnder && (aliasName ?: importedFqName?.asString().orEmpty().substringAfterLast('.')) == name
 
-    private fun KtFile.isKotlinTestPackageReceiver(expression: KtExpression): Boolean =
-        expression.text == "kotlin.test" &&
+    private fun KtFile.isKotlinPackageReceiver(
+        expression: KtExpression,
+        packageName: String
+    ): Boolean =
+        expression.text == packageName &&
             !KotlinLexicalScope.isDeclared("kotlin", expression, expression.inaccessibleEnclosingScopes()) &&
             !expression.mayBeShadowedByInheritedMember("kotlin", this) &&
-            importDirectives.none { directive ->
-                val path = directive.importedFqName?.asString().orEmpty()
-                val importedName = directive.aliasName ?: path.substringAfterLast('.')
-                !directive.isAllUnder && importedName == "kotlin"
-            }
+            importDirectives.none { directive -> directive.importsExplicitly("kotlin") }
 
     private fun KtSafeQualifiedExpression.isAssertedSafeCall(file: KtFile): Boolean {
         (selectorExpression as? KtCallExpression)?.let { call ->
-            val name = call.calleeExpression?.text.orEmpty()
-            if (file.importsKotestAssertion(name, call)) {
+            if (file.importsKotestAssertion(call.calleeExpression?.text.orEmpty(), call)) {
                 return true
             }
         }
@@ -327,16 +308,15 @@ class KotestTestAssertions :
         val parent = assertedExpression.parent
         if (parent is KtDotQualifiedExpression) {
             val call = parent.selectorExpression as? KtCallExpression
-            if (parent.receiverExpression === assertedExpression && call !== null) {
-                val name = call.calleeExpression?.text.orEmpty()
-                if (file.importsKotestAssertion(name, call)) {
-                    return true
-                }
+            if (parent.receiverExpression === assertedExpression &&
+                call !== null &&
+                file.importsKotestAssertion(call.calleeExpression?.text.orEmpty(), call)
+            ) {
+                return true
             }
         }
         if (parent is KtBinaryExpression) {
-            val name = parent.operationReference.text
-            return parent.left === assertedExpression && file.importsKotestAssertion(name, parent)
+            return parent.left === assertedExpression && file.importsKotestAssertion(parent.operationReference.text, parent)
         }
         return false
     }
@@ -348,24 +328,22 @@ class KotestTestAssertions :
         if (KotlinLexicalScope.isDeclared(name, expression)) {
             return false
         }
-        val explicitImports =
-            importDirectives.filter { directive ->
-                val path = directive.importedFqName?.asString().orEmpty()
-                !directive.isAllUnder && (directive.aliasName ?: path.substringAfterLast('.')) == name
-            }
+        val explicitImports = importDirectives.filter { directive -> directive.importsExplicitly(name) }
         if (explicitImports.isNotEmpty()) {
             return explicitImports.singleOrNull()?.let { directive ->
                 val path = directive.importedFqName?.asString().orEmpty()
-                val originalName = path.substringAfterLast('.')
-                val kotestPath = path == "io.kotest.matchers" || path.startsWith("io.kotest.matchers.")
-                kotestPath && originalName.startsWith("should")
+                path.isKotestMatcherPath() && path.substringAfterLast('.').startsWith("should")
             } == true
         }
         return name.startsWith("should") &&
             importDirectives.any { directive ->
-                val path = directive.importedFqName?.asString().orEmpty()
                 directive.isAllUnder &&
-                    (path == "io.kotest.matchers" || path.startsWith("io.kotest.matchers."))
+                    directive.importedFqName
+                        ?.asString()
+                        .orEmpty()
+                        .isKotestMatcherPath()
             }
     }
+
+    private fun String.isKotestMatcherPath(): Boolean = this == "io.kotest.matchers" || startsWith("io.kotest.matchers.")
 }

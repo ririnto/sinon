@@ -84,10 +84,9 @@ class UnstructuredLogging :
             !KotlinLexicalScope.isDeclared(name, expression) &&
                 (expression.containingFile as? KtFile)?.importDirectives?.none { directive ->
                     val path = directive.importedFqName?.asString()
-                    val visibleName = directive.aliasName ?: directive.importedFqName?.shortName()?.asString()
                     when {
                         directive.isAllUnder -> path !in setOf("kotlin.io", "java.lang")
-                        visibleName != name -> false
+                        (directive.aliasName ?: directive.importedFqName?.shortName()?.asString()) != name -> false
                         name == "System" -> path != "java.lang.System"
                         name in CONSOLE_FUNCTIONS -> path != "kotlin.io.$name"
                         else -> true

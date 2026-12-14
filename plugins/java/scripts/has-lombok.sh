@@ -69,8 +69,7 @@ find_project_files() {
 # @return Prints the resolved absolute path if the file exists, or returns 1.
 resolve_candidate_jar_path() {
   candidate_path="$1"
-  source_file="$2"
-  source_dir=$(dirname "${source_file}")
+  source_dir=$(dirname "$2")
   case "${candidate_path}" in
   file:/*)
     candidate_path=${candidate_path#file:}
@@ -128,8 +127,7 @@ EOF
 # @param current_version Version string to check.
 # @exit 0 if compatible, 1 if below minimum.
 is_compatible_lombok_version() {
-  current_version="$1"
-  awk -v current="${current_version}" -v minimum="${COMPATIBLE_VERSION}" '
+  awk -v current="$1" -v minimum="${COMPATIBLE_VERSION}" '
         function parse(version, values,   parts, count, i, parsed) {
             count = split(version, parts, /[^0-9]+/)
             parsed = 0

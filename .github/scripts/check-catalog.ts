@@ -83,7 +83,13 @@ const compare = (row: Discovery): void => {
   }
 };
 
-const discover = (root: string) => {
+try {
+  if (process.argv.length > 3) {
+    throw new Error("Usage: pnpm check:catalog:report [repository-root]");
+  }
+  const root = path.resolve(
+    process.argv[2] ?? path.join(import.meta.dirname, "../..")
+  );
   const rows = new Map<string, Discovery>();
   for (const { host, location, plugin, directory, manifest } of checkCatalogs(
     root
@@ -113,14 +119,21 @@ const discover = (root: string) => {
         };
       }
     } else {
-      const declared =
-        manifest?.skills === undefined ? plugin.skills : manifest.skills;
       row[host] = {
         source: directory,
         version: typeof version === "string" ? version : null,
-        skills: skillPaths(root, directory, declared, (message) => {
-          report(`${label}: ${message}`);
-        })
+        skills: skillPaths(
+          {
+            root,
+            directory,
+            host,
+            report(message) {
+              report(`${label}: ${message}`);
+            }
+          },
+          plugin,
+          manifest
+        )
       };
     }
   }
@@ -130,17 +143,7 @@ const discover = (root: string) => {
   for (const row of sorted) {
     compare(row);
   }
-  return sorted;
-};
-
-try {
-  if (process.argv.length > 3) {
-    throw new Error("Usage: pnpm check:catalog:report [repository-root]");
-  }
-  const rows = discover(
-    path.resolve(process.argv[2] ?? path.join(import.meta.dirname, "../.."))
-  );
-  process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify(sorted, null, 2)}\n`);
 } catch (error) {
   report(error instanceof Error ? error.message : "Could not inspect catalogs");
 }
