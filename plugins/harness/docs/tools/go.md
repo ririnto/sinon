@@ -11,6 +11,7 @@ metadata:
     Go tool dependencies:
       url:
         - https://go.dev/doc/modules/managing-dependencies#tools
+        - https://go.dev/ref/mod#pseudo-versions
         - https://go.dev/ref/mod#go-work-file
     Go package documentation server:
       version: v0.8.0
@@ -58,14 +59,12 @@ Verify them against the root module before removing the old generated tool modul
 - Go: use a toolchain compatible with the target's `go` directive and the selected tools.
   Task v3.54.0 requires at least Go 1.26.4.
 - golangci-lint: v2.16.0.
-- NilAway: pinned pseudo-version `v0.0.0-20261123022048-6b0faf5d8520` from the upstream default branch.
+- NilAway: `pnpm go:tools` reuses the version selected by the root module.
 - pkgsite: v0.8.0 for local API documentation, built with Go 1.26 or newer.
 - Task: v3.54.0.
 
 The Go module proxy and upstream release tags determine the latest stable golangci-lint version at installation time.
 Check its compatibility with the target's Go directive before changing the profile pin.
-NilAway has no stable release tag.
-Review the current upstream commit and target Go compatibility before proposing a replacement for its reviewed pseudo-version.
 
 ## Native Configuration Sources
 
@@ -139,8 +138,9 @@ Set the job's working directory to that root instead of changing the commands.
 ## Known Limitations
 
 - NilAway publishes no stable release tag.
-  The pin is a dated pseudo-version of the default branch, so upstream changes can alter behavior between pin refreshes.
+  On first installation, Go resolves `go.uber.org/nilaway/cmd/nilaway` and records a pseudo-version in the root `go.mod`.
+  Review that version for compatibility with the target Go toolchain.
 - NilAway through the golangci-lint module-plugin system (`.custom-gcl.yml`) is the upstream-recommended integration, but it builds a custom golangci-lint binary.
-  This profile runs NilAway as a separate pinned binary to avoid that build step.
+  This profile runs NilAway as a separate Go tool to avoid that build step.
 - The race detector requires cgo and a supported platform.
   On an unsupported runner, run `go test -shuffle=on -count=1 ./...` and report the dropped race coverage as a gap.

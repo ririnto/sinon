@@ -86,9 +86,10 @@ Use pnpm for Node-side dependency management when the target uses pnpm, and keep
 Otherwise retain the target's package manager and dependency conventions.
 Use `^x.y.z` ranges for catalog package releases and `catalog:` references in consuming manifests.
 Keep the pnpm package-manager coordinate as a version without an appended integrity hash.
-Do not pin dependency coordinates with a version-plus-hash or commit hash in pnpm, Gradle, or Maven.
+Use supported versions or tags from official sources for dependencies, tools, wrapper distributions, and container images.
+Do not append hashes to versions or pin downloads to commit hashes, image digests, or manually supplied checksums.
 Use `gradle/libs.versions.toml` as the Gradle version source and Maven dependency management or a BOM for Maven.
-Retain generated lockfile integrity fields and artifact-verification checksums because verification data is not a dependency coordinate.
+Preserve generated lockfile integrity fields, runtime checksum verification, signatures, and required trust checks.
 Apply the supported LTS policy above before selecting or upgrading dependencies.
 Range migration, hash removal, and LTS upgrades require compatibility checks because changing resolution can change executable code.
 These choices remain policy text rather than automatic migrations or heuristic version diagnostics.

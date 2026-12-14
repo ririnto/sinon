@@ -79,6 +79,8 @@ test.skipIf(
     expect(run("go:tools").status).toBe(0);
     expect(go(["mod", "verify"]).stdout).toContain("all modules verified");
     expect(await readdir(root)).not.toContain("tools");
+    const nilaway = run("check:go:nilaway");
+    expect(nilaway.status, nilaway.stdout + nilaway.stderr).toBe(0);
     const passing = run("check:test");
     expect(passing.status, passing.stderr).toBe(0);
     expect(passing.stdout).toContain("example.com/first");
