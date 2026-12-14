@@ -455,6 +455,10 @@ describe("fresh-root baseline", () => {
       if (typescriptProfile === "node") {
         const rules = await fixture.run("pnpm", ["check:test"], options);
         check(rules.status, rules.stderr.toString()).toBe(0);
+        await writeFile(
+          path.join(directory, "errors.ts"),
+          "export const valid = Error.isError(null);\n"
+        );
         const types = await fixture.run("pnpm", ["check:typecheck"], options);
         check(
           types.status,

@@ -262,7 +262,18 @@ const addTypeScriptProfile = async (
             allowJs: true,
             noEmit: true,
             ...(profile === "node"
-              ? { moduleResolution: "NodeNext", skipLibCheck: false }
+              ? {
+                  lib: [
+                    "ESNext",
+                    "DOM",
+                    "WebWorker.ImportScripts",
+                    "ScriptHost",
+                    "DOM.Iterable",
+                    "DOM.AsyncIterable"
+                  ],
+                  moduleResolution: "NodeNext",
+                  skipLibCheck: false
+                }
               : { module: "NodeNext" }),
             target: "ESNext"
           }
@@ -287,6 +298,14 @@ const addTypeScriptProfile = async (
   }
   const compilerOptions = { ...fragment.compilerOptions };
   if (typescriptProfile === "node") {
+    compilerOptions.lib = [
+      "ES2024",
+      "ESNext.Array",
+      "ESNext.Collection",
+      "ESNext.Error",
+      "ESNext.Iterator",
+      "ESNext.Promise"
+    ];
     compilerOptions.outDir = "./dist";
     sources.set(
       "tsconfig.check.json",
