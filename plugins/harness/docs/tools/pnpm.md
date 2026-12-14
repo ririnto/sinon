@@ -3,7 +3,7 @@ metadata:
   reference:
     TypeScript configurations:
       url:
-        - https://www.npmjs.com/package/@tsconfig/node24
+        - https://www.npmjs.com/package/@tsconfig/node-lts
         - https://www.npmjs.com/package/@tsconfig/vite-react
         - https://www.npmjs.com/package/@vue/tsconfig
         - https://www.npmjs.com/package/@tsconfig/react-native
@@ -367,7 +367,7 @@ The tested backend contract is documented in the [Oxlint rule implementation](ht
 
 ## TypeScript Strictness Merge
 
-Select the base for the target's actual TypeScript runtime or framework: `@tsconfig/node24` for Node, `@tsconfig/vite-react` for Vite React, `@vue/tsconfig/tsconfig.dom.json` for browser Vue, `@tsconfig/react-native` for React Native, and `@tsconfig/next` for Next.
+Select the base for the target's actual TypeScript runtime or framework: `@tsconfig/node-lts` for Node, `@tsconfig/vite-react` for Vite React, `@vue/tsconfig/tsconfig.dom.json` for browser Vue, `@tsconfig/react-native` for React Native, and `@tsconfig/next` for Next.
 Install the selected base as a target-owned development dependency and add its version to the target's pnpm catalog.
 Keep the Node runtime version independent of the TypeScript base package's version.
 Select `--typescript-profile` for TypeScript projects.
@@ -392,7 +392,8 @@ Set `noEmit` in the check configuration when the project does not need emitted f
 Use `tsc` when the project already sets or inherits `noEmit`.
 Keep build outputs and framework-specific checks intact.
 
-The Node profile uses `tsc --noEmit` for checks because plain `tsc` builds JavaScript in `dist/`.
+The Node TypeScript profile runs `tsc --project tsconfig.check.json` for checks.
+This configuration inherits the build settings and disables output so plain `tsc` can still build JavaScript in `dist/`.
 Next inherits `noEmit` and uses `tsc --incremental false` to leave the build cache untouched.
 The other framework profiles inherit `noEmit` and use `tsc` for their TypeScript inputs.
 Provide the framework and test runner declarations needed by those inputs, including React Native and Jest types for the React Native base.

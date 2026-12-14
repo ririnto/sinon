@@ -4,7 +4,7 @@ metadata:
     Node.js releases:
       url: https://nodejs.org/en/about/previous-releases
     Node 24 TypeScript base:
-      url: https://www.npmjs.com/package/@tsconfig/node24
+      url: https://www.npmjs.com/package/@tsconfig/node-lts
     TypeScript compiler options:
       url:
         - https://www.typescriptlang.org/tsconfig/target.html
