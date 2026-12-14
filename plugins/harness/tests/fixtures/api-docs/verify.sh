@@ -13,7 +13,7 @@ node --import tsx "$harness_root/scripts/configure.ts" --target "$test_root/pyth
 node --import tsx "$harness_root/scripts/configure.ts" --target "$test_root/rust" --profile rust --eligibility eligible
 cp -R "$fixture_root/node/src" "$test_root/node/src"
 cp "$fixture_root/node/tsconfig.docs.json" "$test_root/node/tsconfig.docs.json"
-node -e 'const fs = require("node:fs"); const file = process.argv[1]; const manifest = JSON.parse(fs.readFileSync(file, "utf8")); manifest.exports = "./src/index.ts"; fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");' "$test_root/node/package.json"
+npm pkg set exports=./src/index.ts --prefix "$test_root/node" --workspaces=false
 cp -R "$fixture_root/python/src" "$test_root/python/src"
 cat "$fixture_root/python/pyproject.toml" "$harness_root/tooling/uv/pyproject.fragment.toml" >"$test_root/python/pyproject.toml"
 cp "$harness_root/tooling/uv/ruff.toml" "$test_root/python/ruff.toml"
