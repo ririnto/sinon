@@ -391,8 +391,13 @@ export const configureBaseline = async (
   }
   const sources = new Map<string, string | Buffer>();
   const manifest = readManifest(await readSource(nativeProfiles[profile]));
+  if (profile === "kotlin") {
+    manifest.scripts["check:test"] = "./gradlew ktlintCheck check";
+  }
+  const javascript =
+    profile === "node" || profile === "frontend" || profile === "react";
   let workspace = await readSource("pnpm/pnpm-workspace.fragment.yaml");
-  if (profile === "node" || profile === "frontend" || profile === "react") {
+  if (javascript) {
     workspace =
       (await readSource("pnpm/allow-builds.fragment.yaml")) + workspace;
   }
@@ -497,16 +502,11 @@ export const configureBaseline = async (
     )
   );
   await addDirectory(sources, "pnpm/rules", "rules");
-  await addDirectory(
-    sources,
-    path.join(path.dirname(nativeProfiles[profile]), ".husky"),
-    ".husky"
-  );
-  sources.set(".husky/.gitignore", await readSource("pnpm/.husky/.gitignore"));
   if (profile === "go") {
     sources.set("Taskfile.yaml", await readSource("go/Taskfile.yaml"));
   }
-  if (profile === "node" || profile === "frontend" || profile === "react") {
+  if (javascript) {
+    await addDirectory(sources, "pnpm/.husky", ".husky");
     await Promise.all(
       ["no-box-drawing.test.ts", "no-em-dash.test.ts"].map(async (file) => {
         sources.set(`rules/${file}`, await readSource(`pnpm/rules/${file}`));
@@ -516,6 +516,12 @@ export const configureBaseline = async (
     sources.set("oxlint.config.ts", await readSource("pnpm/oxlint.profile.ts"));
     sources.set("oxfmt.config.ts", await readSource("pnpm/oxfmt.config.ts"));
     await addDirectory(sources, "pnpm/plugins", "plugins");
+  } else {
+    await addDirectory(sources, "native/.husky", ".husky");
+    sources.set(
+      ".husky/.gitignore",
+      await readSource("pnpm/.husky/.gitignore")
+    );
   }
   const catalog = "gradle/libs.versions.toml";
   if (profile === "gradle" || profile === "kotlin") {

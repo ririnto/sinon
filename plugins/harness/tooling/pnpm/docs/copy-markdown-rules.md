@@ -39,12 +39,7 @@ When migrating the former box search-replace setup, remove its box entry and rem
 
 ## Verify the copy
 
-Run the profile's Markdownlint command and the two character-rule behavior tests.
-
-```sh
-pnpm check:markdownlint-cli2
-pnpm exec vitest run rules/no-box-drawing.test.ts rules/no-em-dash.test.ts
-```
+Run `pnpm check:markdownlint-cli2` and the [pnpm profile's test command](../../../docs/tools/pnpm.md#commands) for the copied rules.
 
 Copy `scripts/check-typescript-scripts.ts` and `scripts/typescript-script-allowlist.json` with the profile's `check:typescript-scripts` package script.
 Run `pnpm check:typescript-scripts` from the target project root in a Git checkout.

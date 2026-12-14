@@ -79,7 +79,7 @@ test.skipIf(
     expect(run("go:tools").status).toBe(0);
     expect(go(["mod", "verify"]).stdout).toContain("all modules verified");
     expect(await readdir(root)).not.toContain("tools");
-    const passing = run("check:test:go");
+    const passing = run("check:test");
     expect(passing.status, passing.stderr).toBe(0);
     expect(passing.stdout).toContain("example.com/first");
     expect(passing.stdout).toContain("example.com/second");
@@ -87,7 +87,7 @@ test.skipIf(
       path.join(second, "main_test.go"),
       'package second\nimport ("testing"; _ "example.com/first")\nfunc TestSecond(t *testing.T) { t.Fatal("broken second module") }\n'
     );
-    const failing = run("check:test:go");
+    const failing = run("check:test");
     expect(failing.status).not.toBe(0);
     expect(failing.stdout).toContain("broken second module");
     const standalone = go(["test", "-race", "./..."], first);

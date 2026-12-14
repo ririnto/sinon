@@ -96,21 +96,19 @@ Its 120-column line length matches the Python EditorConfig section.
 ## Validation Commands
 
 Use the [project baseline](baseline.md) for the root pnpm manifest, catalog, Markdownlint configuration and real Husky hooks.
-The hooks in `tooling/uv/.husky/` run the shared check before Ruff lint and format checks on both commit and push.
-Retain the target's own Python test owner when composing an additional push gate.
-The uv profile ships no test lane because the sample workspace declares no test suite.
-
-Run inside the project root after `uv sync`:
+Prepare the target's `uv.lock` during dependency setup.
+The checks reject a missing or stale lockfile.
+Use `pnpm check:uv` to run both Ruff checks or run the native commands separately.
 
 ```sh
-uv run ruff check .
-uv run ruff format --check .
+uv run --locked ruff check --no-fix .
+uv run --locked ruff format --check .
 ```
 
-`ruff format --check` never rewrites files.
-`uv run ruff check --fix` applies safe lint fixes.
-There is no bundled Python test runner.
-Use the target's own test command when it has one.
+The lint command disables automatic fixes even when the project enables them.
+Use `uv run ruff check --fix` only for authorized edits.
+The base profile leaves test selection to the target.
+The workspace sample uses Poe to run its own application tests.
 
 ## API Documentation
 

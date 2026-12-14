@@ -43,8 +43,7 @@ Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/`
 - `ci/`: optional GitHub Actions and GitLab CI catalogs for the seven supported profiles.
 - `tooling/`: native configuration fragments, the standalone Kotlin ruleset module, and profile-local rule plugins.
 - `tooling/{gradle,maven,pnpm,uv}/`: project-owned API documentation configuration for the selected public entry points.
-- `tooling/gradle/package.json`: bounded pnpm manifest merge guidance for Markdown checks, Gradle aliases, and hook scripts.
-- `tooling/pnpm/.husky/`: Node hooks that delegate to the target's pnpm script entrypoints.
+- [Git hook sources](docs/tools/pnpm.md#git-hook-integration) for JavaScript and native profiles.
 - [Copy the Markdown rules](tooling/pnpm/docs/copy-markdown-rules.md) lists the source files, exclusions, and verification commands.
 - `tooling/pnpm/rules/no-sensitive-content.ts`: canonical, opt-in sensitive-content Markdownlint diagnostics exposed through Sinon's private root package.
 - `scripts/configure.ts`: conflict-aware fresh-root baseline materialization for verified eligible projects.
@@ -53,7 +52,7 @@ Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/`
 - `docs/tools/baseline.md`: standing eligibility, native profile selection, and installation proof.
 - `docs/tools/frontend.md`: frontend and React design, lint, Radix, and Storybook integration.
 - `docs/tools/lint-rule-mapping.md`: upstream rule decisions and consumer migration boundaries.
-- `tooling/{gradle,maven,go,rust,uv,shell}/`: native tool scripts and hook configurations that check Markdown before native tools.
+- `tooling/{gradle,maven,go,rust,uv,shell}/`: native check commands and configuration fragments.
 - `tooling/frontend/` and `tooling/react/`: bounded frontend manifests, catalogs, and Storybook renderer sources.
 
 ## Workspace Samples

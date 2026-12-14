@@ -1,13 +1,12 @@
 {
   "scripts": {
-    "check": "run-s check:markdownlint-cli2 check:shfmt",
+    "check": "run-p check:*",
     "check:markdownlint-cli2": "markdownlint-cli2",
     "check:shfmt": "GOWORK=off go tool task check:shfmt",
     "fix": "run-p fix:*",
     "fix:markdownlint-cli2": "markdownlint-cli2 --fix",
     "fix:shfmt": "GOWORK=off go tool task fix:shfmt",
-    "pre-commit": "run-s check",
-    "pre-push": "run-s check",
+    "hooks:check": "run-s check:markdownlint-cli2 check:shfmt",
     "prepare": "husky",
     "shell:tools": "GOWORK=off go get -tool github.com/go-task/task/v3/cmd/task@v3.54.0 mvdan.cc/sh/v3/cmd/shfmt@v3.15.0"
   },

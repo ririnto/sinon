@@ -7,7 +7,7 @@ docs = ["sphinx>=9.1.1,<10", "tomli; python_version < '3.11'"]
 
 [tool.poe.tasks]
 check-format = "ruff format --check ."
-check-lint = "ruff check ."
+check-lint = "ruff check --no-fix ."
 check-test = "python -m unittest discover -s apps/greeter/tests"
 docs = "sphinx-build -n -W -b html docs build/api-docs"
 build = "uv build --all-packages"

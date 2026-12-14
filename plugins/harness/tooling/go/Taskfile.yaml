@@ -55,7 +55,7 @@ tasks:
       GOLANGCI:
         sh: GOWORK=off go -C "$HARNESS_GO_MODULE" tool -modfile=go.mod -n github.com/golangci/golangci-lint/v2/cmd/golangci-lint
     cmds:
-      - 'GOWORK="${HARNESS_GOWORK-${GOWORK-}}" "{{.GOLANGCI}}" run ./...'
+      - 'GOWORK="${HARNESS_GOWORK-${GOWORK-}}" "{{.GOLANGCI}}" run --fix=false ./...'
 
   format-module:
     internal: true

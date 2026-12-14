@@ -94,9 +94,8 @@ These checks enforce Go-specific contracts rather than multiline comment delimit
 ## Validation Commands
 
 Use the [project baseline](baseline.md) for the root pnpm manifest, Markdownlint configuration, catalog, and real Husky hooks.
-The hooks in `tooling/go/.husky/` run the shared check before native lint, formatting, and NilAway on commit.
-Both hooks run the race-enabled test gate after Markdown validation and the Go checks.
-The hooks use the tools declared in the root `go.mod`.
+The Taskfile disables automatic lint fixes even when a target enables them.
+Formatting reports a diff and the test task enables the race detector.
 
 Run at the root that owns the tools:
 
@@ -104,7 +103,7 @@ Run at the root that owns the tools:
 pnpm check:go:lint
 pnpm check:go:format
 pnpm check:go:nilaway
-pnpm check:test:go
+pnpm check:test
 ```
 
 The scripts capture the active `GOWORK` before launching Task with workspace mode disabled.
@@ -114,7 +113,7 @@ NilAway receives each module's own path while analysis retains workspace depende
 Place a golangci-lint configuration where each module can discover it, including modules outside the workspace root.
 Run `GOWORK=off go test ./...` from each application module to detect dependencies supplied only by the workspace.
 
-The `check` command runs all four tasks alongside Markdown checks.
+Use `pnpm check:go` for the three analysis tasks or `pnpm check` to include tests and Markdown.
 Update tool versions in the root module after checking compatibility with the target's Go directive.
 
 ## API Documentation

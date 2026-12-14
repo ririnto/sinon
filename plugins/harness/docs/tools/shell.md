@@ -18,7 +18,6 @@ Native configuration and manifest sources live under `tooling/shell/`.
 
 Select the `shell` profile for a repository root that tracks `*.sh` files.
 Git supplies the file list for both tasks.
-The profile's Husky hooks compose the commands below after the shared Markdown checks.
 The profile introduces no shell test harness.
 
 ## Toolchain
@@ -57,7 +56,6 @@ When the target already owns an `.editorconfig`, keep its shell section and reso
 ## Validation Commands
 
 Use the [project baseline](baseline.md) for the root pnpm manifest, catalog, Markdownlint configuration and real Husky hooks.
-The hooks in `tooling/shell/.husky/` run the shared Markdown check before the shell format check on both commit and push.
 
 Run at the repository root, over git-tracked scripts only:
 

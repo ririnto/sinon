@@ -13,8 +13,8 @@ jobs:
         with:
           components: clippy, rustfmt
       - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets --all-features -- -D clippy::cognitive_complexity -D warnings
-      - run: cargo test --workspace
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D clippy::cognitive_complexity -D warnings
+      - run: cargo test --locked --workspace
 
 permissions:
   contents: read

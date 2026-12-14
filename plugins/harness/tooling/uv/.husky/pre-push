@@ -1,4 +1,0 @@
-#!/usr/bin/env sh
-# vim: set fileencoding=utf-8 :
-set -e
-pnpm pre-push

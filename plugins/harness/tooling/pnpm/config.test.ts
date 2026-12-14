@@ -122,16 +122,7 @@ const trackedMarkdownFiles = (
 };
 
 test.concurrent.for(
-  [
-    "../../../..",
-    ".",
-    "../go",
-    "../gradle",
-    "../maven",
-    "../rust",
-    "../shell",
-    "../uv"
-  ].flatMap((profilePath) =>
+  ["../../../..", ".", "../native"].flatMap((profilePath) =>
     ["pre-commit", "pre-push"].flatMap((hook) =>
       [0, 7].map((status) => ({ profilePath, hook, status }))
     )
@@ -167,7 +158,7 @@ test.concurrent.for(
       result.status,
       result.stdout.toString() + result.stderr.toString()
     ).toBe(status);
-    const forwarded = profilePath === "../../../.." ? "hooks:check" : hook;
+    const forwarded = profilePath === "." ? "check" : "hooks:check";
     check(await readFile(trace, "utf-8")).toBe(`${forwarded}\n`);
   }
 );

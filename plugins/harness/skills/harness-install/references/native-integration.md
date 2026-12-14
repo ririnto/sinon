@@ -8,8 +8,7 @@
 | `<target-root>/rules/` | `<plugin-root>/tooling/pnpm/rules/` sources and licenses for the Node-side baseline |
 | `<target-root>/rules/no-box-drawing.test.ts` and `<target-root>/rules/no-em-dash.test.ts` | Matching files under `<plugin-root>/tooling/pnpm/rules/` for pnpm, frontend, and React targets |
 | `<target-root>/scripts/` | `<plugin-root>/tooling/pnpm/scripts/` for pnpm, frontend, and React targets |
-| `<target-git-root>/.husky/<name>` | `<plugin-root>/tooling/<profile>/.husky/<name>` for `pre-commit` and `pre-push` when the Node-side script surface is selected |
-| `<target-git-root>/.husky/.gitignore` | `<plugin-root>/tooling/pnpm/.husky/.gitignore` for every selected profile |
+| `<target-git-root>/.husky/` | [Hook sources for the selected manifest](../../../docs/tools/pnpm.md#git-hook-integration) |
 | `<target-root>/oxlint.config.ts` | `<plugin-root>/tooling/pnpm/oxlint.profile.ts` for pnpm, frontend, and React targets |
 | `<target-root>/oxfmt.config.ts` | `<plugin-root>/tooling/pnpm/oxfmt.config.ts` when pnpm is selected |
 | `<target-root>/plugins/<name>.ts` | `<plugin-root>/tooling/pnpm/plugins/<name>.ts`, excluding `*.test.ts`, when pnpm is selected |
@@ -35,10 +34,8 @@ Resolve actionable generator warnings and retain the configuration in the target
 
 For pnpm, use the [bounded manifest, catalog, and Markdownlint merge](../../../docs/tools/pnpm.md#bounded-manifest-merge).
 For pnpm, select and configure the target TypeScript base through the [TypeScript strictness merge](../../../docs/tools/pnpm.md#typescript-strictness-merge).
-The pnpm profile owns the canonical Markdownlint configuration and rules, including config-based `node_modules` exclusion.
-Its [Git hook integration](../../../docs/tools/pnpm.md#git-hook-integration) owns Husky setup and existing-hook conflicts for the Node-side script surface.
+In the target Markdownlint configuration, rewrite only the `$schema` path to `./node_modules/markdownlint-cli2/schema/markdownlint-cli2-config-schema.json`.
 For Gradle, Maven, Go, Rust, uv, and shell, merge their canonical Node-side manifests through the [project baseline](../../../docs/tools/baseline.md).
-Reuse the shared Markdown sources and select each profile's own Husky configurations.
 For existing Gradle targets that do not use pnpm, adapt the Gradle hook commands to the target's package manager and preserve existing hooks and their owner.
 Run the baseline's install, prepare, check, and hook proof using the corresponding target package-manager commands and adapted hooks instead of its pnpm commands.
 This selection does not enable the JavaScript or TypeScript lint profile.
@@ -54,13 +51,6 @@ Do not install the Kotlin rules when Kotlin is unselected.
 Install CI catalogs only when explicitly selected, retaining least-privilege read permissions.
 Adapt working directories, versions, stages, and test ownership to the target's existing jobs.
 When no test owner exists, omit that test task and report it as not applicable.
-
-## Hook and configuration mapping
-
-Use the `pnpm` hook source for Node, frontend, and React, and `gradle` for Kotlin.
-For Gradle targets using another package manager, adapt the source hook commands to invoke the corresponding target scripts with that manager.
-
-In the target Markdownlint configuration, rewrite only the `$schema` path to `./node_modules/markdownlint-cli2/schema/markdownlint-cli2-config-schema.json`.
 
 ## Profile verification
 

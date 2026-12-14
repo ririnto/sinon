@@ -199,57 +199,22 @@ Do not use a machine-specific `systemPath` or require a registry publication for
 
 ### Node-Side Markdown And Hook Scripts
 
-Use the target's package manager and dependency conventions for Node-side tooling at each selected Gradle root.
-The following pnpm-specific merge and hook instructions apply when the target uses pnpm.
-For another package manager, adapt the dependencies and scripts to its conventions while preserving the target's existing configuration.
-`tooling/gradle/package.json` is script and dependency merge guidance, following the pnpm profile's `package.fragment.json` convention.
-Merge its entries into the target manifest.
-Preserve existing identity, commands, dependencies, workspaces, and package-manager settings.
-Create a minimal private target manifest only when none exists, keeping project identity target-owned.
-For an existing script name, retain its command and report the required composition before changing that owner.
+Merge `tooling/gradle/package.json` through the [pnpm manifest procedure](pnpm.md#bounded-manifest-merge).
+Use the [native hooks](pnpm.md#git-hook-integration) and the shared Markdown rules without their tests.
+Keep the target's package manager and adapt the hook commands when it uses another manager.
+The Markdown checks do not require the Oxc or TypeScript profile.
 
-The supplied script surface for a Kotlin target without `buildSrc` is:
+Select `check:test` for the target's checked-in wrapper.
 
-| Script | Command |
+| Build | Command |
 | --- | --- |
-| `check` | `run-s check:markdownlint-cli2 check:test` |
-| `check:test` | `run-p check:test:*` |
-| `check:markdownlint-cli2` | `markdownlint-cli2` |
-| `fix` | `run-p fix:*` |
-| `fix:markdownlint-cli2` | `markdownlint-cli2 --fix` |
-| `check:test:gradle` | `./gradlew ktlintCheck check` |
-| `pre-commit` | `run-s check` |
-| `pre-push` | `run-s check` |
-| `prepare` | `husky` |
+| Java | `./gradlew check` |
+| Kotlin without `buildSrc` | `./gradlew ktlintCheck check` |
+| Kotlin with a separate `buildSrc` check | `./gradlew :check :buildSrc:check` |
 
-The package scripts finish Node-side checks successfully before invoking Gradle.
-For pnpm targets, install `tooling/gradle/.husky/` through the shared [Husky integration](pnpm.md#git-hook-integration) so Git hooks delegate to the matching pnpm scripts.
-For other package managers, adapt hook commands to invoke the corresponding target scripts.
-Keep the checked-in wrapper at the selected root and preserve its task graph.
-For a Java-only target, set `check:test:gradle` to `./gradlew check` so the script selects the Java checks.
-
-For a target with `buildSrc`, replace the Gradle scripts and hook commands with the following:
-
-| Script | Command |
-| --- | --- |
-| `check:test:gradle` | `./gradlew :check :buildSrc:check` |
-| `pre-commit` | `run-s check` |
-| `pre-push` | `run-s check` |
-
-Omit the separate lint script from this setup.
-Ensure that both root and `buildSrc` checks include their existing ktlint gates.
-Verify that both hooks retain the Node checks and run the exact two-task Gradle command.
-Retain existing target script commands when composing these gates.
-Select `:buildSrc:check` only when the target has a buildSrc project with that task.
-
-Install the canonical Markdownlint configuration and `rules/` from `tooling/pnpm/`, omitting `*.test.ts` files.
-For pnpm targets, use the [bounded manifest and catalog merge](pnpm.md#bounded-manifest-merge), selecting only the development dependencies in this manifest.
-For pnpm targets, resolve catalog references in the target's `pnpm-workspace.yaml` before running `pnpm install`.
-For pnpm targets, use missing entries from `pnpm-workspace.fragment.yaml` as merge guidance, preserving compatible target versions and unrelated workspace settings.
-Verify supported dependency versions through the npm registry before adding or upgrading them in a target.
-Do not select the Oxc or TypeScript profile solely to obtain Markdownlint.
-Use supported Node LTS with native TypeScript loading and compatible dependency engines.
-The [pnpm profile](pnpm.md#bounded-manifest-merge) owns the shared custom-rule runtime requirements.
+The Gradle fragment supplies the Java command.
+The `kotlin` profile adds the ktlint task.
+For a Kotlin project with `buildSrc`, verify that both qualified tasks exist and include their ktlint checks before selecting them.
 
 ### Native Gradle Commands
 

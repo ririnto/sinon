@@ -6,6 +6,7 @@ Use JDK 25 and the Node.js range and pnpm pin in `package.json`.
 
 Run `pnpm install --frozen-lockfile` to install the baseline checks and Git hooks.
 
-Run `./mvnw verify` from the project root to check formatting, Checkstyle, compilation, and tests for the entire reactor.
+Run `pnpm check` to check Markdown and verify the entire reactor.
+Run `pnpm check:test` for `./mvnw verify`, which checks formatting, Checkstyle, compilation, and tests.
 Run `./mvnw -pl checkout -am test` to build and test checkout with its reactor dependencies.
-Run `pnpm pre-commit` for Markdown and Maven lint checks, or `pnpm pre-push` for Markdown and the complete reactor verification.
+Both Git hooks check Markdown before verifying the reactor.

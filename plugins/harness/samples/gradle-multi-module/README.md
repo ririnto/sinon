@@ -2,23 +2,22 @@
 
 This standalone Kotlin project has an application and a library.
 The application calls the library, and each module owns executable tests.
-Running `./gradlew :check :buildSrc:check` checks both modules and the ruleset.
 Versions live in the project's Gradle and pnpm catalogs.
 Generate this sample with the materializer before running it.
 The generated `buildSrc` supplies the custom ktlint rules to both modules and the root check.
 
 Use JDK 25.
 The application modules and Kotlin ruleset target Java 25.
-Run `./gradlew :check :buildSrc:check` to build, test, and lint the modules.
+Run `./gradlew :check :buildSrc:check` to build, test, and lint both modules and the ruleset.
 Run `./gradlew :app:run --args=Ada` to run the application.
 
-Use the Node.js range and pnpm pin in `package.json` to install the optional Markdown checks and Git hooks:
+Use the Node.js range and pnpm pin in `package.json` to install the optional Markdown checks and Git hooks.
 
 ```sh
-pnpm install
-pnpm pre-commit
-pnpm pre-push
+pnpm install --frozen-lockfile
+pnpm check
 ```
 
-Both hooks run Markdown and the full root and buildSrc checks.
+Run `pnpm check:test` for the Gradle checks alone.
+Both Git hooks check Markdown before running Gradle.
 GitHub and GitLab configurations run the same Gradle checks.

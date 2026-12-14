@@ -106,7 +106,7 @@ Copy `rules/` next to `.markdownlint-cli2.jsonc` because its `customRules` entri
 Omit the plugin implementation tests.
 For Node, frontend, and React projects, copy the two character-rule tests with their rules.
 Keep those tests and their Vitest command together when merging into a target.
-It provides `.editorconfig` only when the target has no existing editor configuration or when the user approves a bounded merge.
+Use the profile's `.editorconfig` only for a new editor configuration or an approved bounded merge.
 The fragment is a regular source file, not an instruction to overwrite an existing editor configuration.
 It does not provide a complete replacement `package.json`.
 Copy `package.fragment.json`, `pnpm-workspace.fragment.yaml`, and `tsconfig.fragment.json` as merge guidance only.
@@ -115,7 +115,7 @@ Do not copy any fragment over an existing manifest, workspace configuration, or 
 ## Bounded Manifest Merge
 
 Preserve the target package name, workspaces, package manager, dependency versions, scripts, and unrelated fields.
-Add missing `check`, `fix`, `pre-commit`, `pre-push`, and `prepare` script entries after reviewing existing commands.
+Review the selected manifest's `check`, `fix`, and `prepare` entries before merging missing commands.
 Use the [check commands](#commands) to integrate the selected suites.
 If an existing script owns one of these names, preserve it and report the required command substitution.
 Do not silently replace an existing native check, formatter, test runner, or build task.
@@ -157,14 +157,18 @@ Review the output for missing public modules.
 
 Add the compatible Husky catalog entry and development dependency when installing this script surface.
 The `prepare` script runs `husky` to install its Git dispatchers.
-Copy `.husky/pre-commit` and `.husky/pre-push` from the selected profile's tooling directory to the selected Git root.
-Use `tooling/pnpm/.husky` for Node, frontend, and React, and `tooling/gradle/.husky` for Kotlin.
-Copy `.husky/.gitignore` from the pnpm tooling source for every profile.
-The Husky hook files invoke `pnpm pre-commit` or `pnpm pre-push`.
-The matching package scripts define the sequential `run-s` check configurations.
-Git and manual pnpm runs execute the same configurations.
-Each configuration runs the target's `check` gate before the profile's selected native tasks.
-Keep the generated `.husky/_/` dispatchers ignored.
+Copy `pre-commit` and `pre-push` into `.husky/` at the Git root.
+Use the hook pair that matches the selected manifest.
+
+| Profiles | Hook source | Command |
+| --- | --- | --- |
+| Node, frontend, React | `tooling/pnpm/.husky/` | `pnpm check` |
+| Gradle, Kotlin, Maven, Go, Rust, uv, shell | `tooling/native/.husky/` | `pnpm hooks:check` |
+
+The native profiles finish Markdown validation before starting the native tools.
+They run any separate test step only after the preceding checks pass.
+Keep that order in `hooks:check` when merging a native profile.
+Copy `tooling/pnpm/.husky/.gitignore` to ignore the generated dispatchers.
 
 Inspect `core.hooksPath`, existing Git hooks, and any existing `prepare` command before installation.
 Merge an existing lifecycle command explicitly and preserve its behavior.
@@ -374,9 +378,11 @@ Recursive includes cover source files and hidden tooling directories without lis
 ## Commands
 
 Run `pnpm install` after a dependency change.
-Run `pnpm check` from a Git checkout to run every independent `check:*` entry once.
+Set `check` to `run-p check:*` and run `pnpm check` from a Git checkout.
+The wildcard selects one level, so each parent runs its own children.
+Run independent checks in parallel and reserve `run-s` for required ordering.
 The Node, frontend, and React profiles include `pnpm check:test` for the installed Markdown rule tests.
-The command limits Vitest discovery to `rules/` so it leaves application suites to their own runners.
+Vitest searches only `rules/`, leaving application suites to their own runners.
 
 For multiple suites, set `check:test` to `run-p check:test:*` and give each suite one `check:test:<scope>` entry.
 Call the runner directly in each entry.
