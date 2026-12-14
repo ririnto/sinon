@@ -30,6 +30,9 @@ const hashPatterns = [
 
 /**
  * Report sensitive-content heuristics once per Markdownlint line without fixes or values.
+ * Sinon generates the packaged JavaScript with `pnpm fix:sensitive-content`.
+ *
+ * @type {import("markdownlint").Rule}
  */
 export default {
   description:
