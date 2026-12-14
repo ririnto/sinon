@@ -28,16 +28,16 @@ metadata:
     npm install:
       url: https://docs.npmjs.com/cli/v11/commands/npm-install/
     Oxlint:
-      version: 1.94.0
+      version: 1.97.0
       url:
         - https://oxc.rs/docs/guide/usage/linter/config.md
         - https://oxc.rs/docs/guide/usage/linter/writing-js-plugins.md
-        - https://registry.npmjs.org/oxlint/1.94.0
+        - https://registry.npmjs.org/oxlint/1.97.0
     Oxfmt:
-      version: 0.79.0
+      version: 0.82.0
       url:
         - https://oxc.rs/docs/guide/usage/formatter/config.md
-        - https://registry.npmjs.org/oxfmt/0.79.0
+        - https://registry.npmjs.org/oxfmt/0.82.0
     Markdownlint CLI2:
       version: 0.24.2
       url: https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/v0.24.2/README.md
@@ -55,8 +55,8 @@ metadata:
     Oxlint React Compiler rules:
       url: https://oxc.rs/docs/guide/usage/linter/rules/react/set-state-in-render.html
     Ultracite:
-      version: 8.3.1
-      url: https://raw.githubusercontent.com/haydenbleasel/ultracite/ultracite%408.3.1/packages/cli/README.md
+      version: 8.3.2
+      url: https://raw.githubusercontent.com/haydenbleasel/ultracite/ultracite%408.3.2/packages/cli/README.md
     TypeScript compiler options:
       url:
         - https://www.typescriptlang.org/tsconfig/exactOptionalPropertyTypes.html
@@ -73,8 +73,8 @@ metadata:
         - https://raw.githubusercontent.com/typicode/husky/v9.1.7/docs/get-started.md
         - https://raw.githubusercontent.com/typicode/husky/v9.1.7/docs/how-to.md
     Oxlint Plugin API:
-      version: 1.94.0
-      url: https://registry.npmjs.org/@oxlint/plugins/1.94.0
+      version: 1.97.0
+      url: https://registry.npmjs.org/@oxlint/plugins/1.97.0
 ---
 
 # pnpm
@@ -183,9 +183,17 @@ The root configuration extends the target-installed Ultracite Oxc core preset an
 Its explicit JS-plugin aliases let the self-contained style modules run together without a namespace collision.
 The blank-line rule checks physical blank lines inside executable function bodies.
 The inline-comment rule diagnoses explanatory comments and preserves declaration documentation, required directives, and license markers.
-The sibling-spacing rule requires one blank line only when an unshadowed named import from Vitest, Jest globals, or Bun proves a registration boundary.
-Direct `describe` callbacks and program-level registrations are recognized, including named import aliases, static `only`, `skip`, `concurrent`, and `sequential` modifiers, and direct `each` factories.
-Vitest also supports `describe.for`, `test.for`, and `it.for` with the same spacing.
+The sibling-spacing rule requires one blank line between adjacent test, suite, or lifecycle registrations at the top level or inside a direct suite callback.
+It follows named imports from `node:test`, Vitest, Jest globals, and Bun, plus the default `node:test` import.
+Import aliases, simple `const` aliases, TypeScript assertions, and awaited calls retain the original binding.
+Type-only imports provide no registration evidence, and a type alias alone does not shadow a runtime value.
+
+For `node:test`, the rule recognizes `describe` and `suite`, `test` and `it`, and the four hooks `before`, `after`, `beforeEach`, and `afterEach`.
+Node tests and suites support `only`, `skip`, `todo`, and `expectFailure`.
+The other runners retain `only`, `skip`, `concurrent`, `sequential`, and direct `each` calls.
+Vitest also supports `suite`, `aroundEach`, `aroundAll`, `todo`, `test.fails`, `it.fails`, and suite shuffling.
+Its `skipIf` and `runIf` calls can precede `each` or `for`, which accept both calls and tagged templates.
+
 Global names, namespace calls, unknown factories, shadowed bindings, ordinary callbacks, and gaps containing comments remain outside the registration-spacing diagnostic.
 Required directives between registrations stay intact because moving them can change their target.
 The built-in test-padding rule supplies padding around test calls but does not express this exact sibling lifecycle and proven-binding contract, so the AST-aware diagnostic handles it without an automatic fix.
@@ -322,7 +330,9 @@ Enabling the native React plugin also enables its default correctness rules, so 
 The self-contained `plugins/no-direct-use-effect.ts` has the same identity and behavior in the standalone Sinon distribution and this profile.
 Supported imports include named, default, namespace, string-named, and aliased forms.
 Property access supports identifier properties and computed string-literal keys, including optional calls.
-The resolver also follows const aliases, useEffect destructuring, and supported unshadowed CommonJS require forms.
+The resolver follows `const` aliases, `useEffect` destructuring, and unshadowed `require("react")` calls.
+For a namespace import such as `import * as R from "react"`, it also recognizes `R.default.useEffect`.
+A type declaration with the same name as an imported hook leaves that value binding intact.
 Type-only imports, unrelated hooks, local shadowing, Preact imports, and unresolved globals supply no runtime React origin proof.
 File extensions and unrelated React imports do not establish the called binding's origin.
 
@@ -353,7 +363,7 @@ Keep that conversion under the [common async policy](../rules.md#code-rules-comm
 The consumer gate installs standalone dependencies before checking unchanged generated configurations and HTML and React stories in their target projects.
 The [compiler check](#type-checking) runs independently of Ultracite.
 Use the target's real TypeScript project configuration and verify type-aware execution before relying on this diagnostic.
-The tested backend contract is documented in the [Oxlint rule implementation](https://github.com/oxc-project/oxc/blob/oxlint_v1.94.0/crates/oxc_linter/src/rules/typescript/no_floating_promises.rs) and the [Ultracite command implementation](https://github.com/haydenbleasel/ultracite/blob/ultracite%408.3.1/packages/cli/src/commands/check.ts).
+The tested backend contract is documented in the [Oxlint rule implementation](https://github.com/oxc-project/oxc/blob/oxlint_v1.97.0/crates/oxc_linter/src/rules/typescript/no_floating_promises.rs) and the [Ultracite command implementation](https://github.com/haydenbleasel/ultracite/blob/ultracite%408.3.2/packages/cli/src/commands/check.ts).
 
 ## TypeScript Strictness Merge
 

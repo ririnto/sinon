@@ -276,6 +276,114 @@ test("inline-comment checks preserve directives and license notices", async ({
 
 const registrationCases = [
   [
+    "node-test.ts",
+    'import { test } from "node:test";\nawait test("first", () => {});\nawait test("second", () => {});',
+    1,
+    0
+  ],
+  [
+    "node-suite.ts",
+    'import run, { suite as group, before as prepare, it, after } from "node:test";\nawait group("suite", async () => {\nprepare(() => {});\n\nawait run.todo("first");\n\nawait it.skip("second");\n\n\nafter(() => {});\n});',
+    1,
+    0
+  ],
+  [
+    "node-factories.ts",
+    'import { describe, test } from "node:test";\ndescribe("suite", () => {\ntest.each([0])("first", () => {});\n\ntest.for([1])("second", () => {});\n});',
+    0,
+    1
+  ],
+  [
+    "vitest-suite.ts",
+    'import { suite as group, test } from "vitest";\ngroup.skipIf(false)("suite", () => {\ntest.runIf(true)("first", () => {});\n\ntest.todo("second");\n});',
+    0,
+    0
+  ],
+  [
+    "vitest-combined.ts",
+    'import { aroundAll, aroundEach, suite, test } from "vitest";\nsuite.shuffle("cases", () => {\naroundAll(async (run) => { await run(); });\n\naroundEach(async (run) => { await run(); });\n\ntest.fails("bad", () => {});\n\ntest.runIf(true).for([2])("number %s", () => {});\n});',
+    0,
+    0
+  ],
+  [
+    "vitest-callback.ts",
+    'import { describe, test } from "vitest";\ndescribe("suite", (() => {\ntest("first", () => {});\n\ntest("second", () => {});\n}) satisfies () => void);',
+    0,
+    0
+  ],
+  [
+    "vitest-tagged.ts",
+    `import { describe, test } from "vitest";\ndescribe.each\`value\\n\${1}\`("suite", () => {\ntest.for\`value\\n\${1}\`("first", () => {});\n\ntest("second", () => {});\n});`,
+    0,
+    0
+  ],
+  [
+    "vitest-unsupported.ts",
+    'import { describe, test } from "vitest";\ndescribe("group", () => {\ntest.shuffle("first", () => {});\n\ndescribe.fails("second", () => {});\n});',
+    0,
+    1
+  ],
+  [
+    "vitest-missing-conditions.ts",
+    'import { test } from "vitest";\ntest.skipIf(true).each([[1]])("first", () => {});\ntest.runIf(true).for([1])("second", () => {});',
+    1,
+    0
+  ],
+  [
+    "vitest-unknown.ts",
+    'import { test } from "vitest";\ntest.anything(true).each([[1]])("first", () => {});\ntest.for([1])("second", () => {});',
+    0,
+    0
+  ],
+  [
+    "node-negative.ts",
+    'import { test, it, before } from "node:test";\nawait test.concurrent("first", () => {});\nawait it("second", () => {});\nbefore.skip(() => {});',
+    0,
+    0
+  ],
+  [
+    "typed-alias.ts",
+    'import { describe, "test" as check } from "vitest";\nconst group = describe;\nconst run = check satisfies typeof check;\n(group as typeof group)("suite", () => {\nrun!("first", () => {});\n\ncheck("second", () => {});\nrun("third", () => {});\n});',
+    1,
+    0
+  ],
+  [
+    "type-only.ts",
+    'import type { test } from "vitest";\nimport { type it } from "vitest";\ntest("first", () => {});\ntest("second", () => {});\nit("third", () => {});\nit("fourth", () => {});',
+    0,
+    0
+  ],
+  [
+    "type-shadow.ts",
+    'import { describe, test } from "vitest";\ndescribe("suite", () => {\ntype test = string;\ntest("first", () => {});\ntest("second", () => {});\n});',
+    1,
+    0
+  ],
+  [
+    "type-and-value.ts",
+    'import { test } from "vitest";\nconst run = test;\ntype run = typeof test;\nrun("first", () => {});\nrun("second", () => {});',
+    1,
+    0
+  ],
+  [
+    "value-shadow.ts",
+    'import { describe, test } from "vitest";\ndescribe("suite", () => {\nconst test = local;\ntest("first", () => {});\n\ntest("second", () => {});\n});',
+    0,
+    1
+  ],
+  [
+    "unproven.ts",
+    'import { test } from "vitest";\nimport * as runner from "node:test";\nlet run = test;\nconst a = b;\nconst b = a;\nrun("first", () => {});\ntest("second", () => {});\nrunner.test("third", () => {});\na("fourth", () => {});',
+    0,
+    0
+  ],
+  [
+    "nested-directive.ts",
+    'function outer() {\nfunction inner() {\n"use strict";\n\nfirst();\n\nsecond();\n}\nreturn inner();\n}',
+    0,
+    1
+  ],
+  [
     "valid.ts",
     'import { describe as suite, test as example, beforeEach } from "vitest";\nsuite("group", () => {\nbeforeEach(() => {});\n\nexample("first", () => {});\n\nexample.skip("second", () => {});\n});',
     0,

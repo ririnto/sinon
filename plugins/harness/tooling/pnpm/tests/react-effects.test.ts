@@ -27,6 +27,16 @@ const cases = [
     1
   ],
   ["namespace.ts", 'import * as R from "react"; R.useEffect(() => {});', 1],
+  [
+    "namespace-default.ts",
+    'import * as R from "react"; R.default.useEffect(() => {}); const { default: React } = R; React["useEffect"](() => {});',
+    2
+  ],
+  [
+    "not-namespace.ts",
+    'import R from "react"; R.default.useEffect(() => {}); require("react").default.useEffect(() => {});',
+    0
+  ],
   ["default.ts", 'import R from "react"; R.useEffect(() => {});', 1],
   [
     "named-default.ts",
@@ -92,6 +102,22 @@ const cases = [
     'import { useEffect } from "preact/hooks"; useEffect(() => {});',
     0
   ],
+  [
+    "type-shadow.ts",
+    'import { useEffect } from "react"; function View() { type useEffect = string; useEffect(() => {}); }',
+    1
+  ],
+  [
+    "type-and-value.ts",
+    'import { useEffect } from "react"; const mount = useEffect; type mount = typeof useEffect; mount(() => {});',
+    1
+  ],
+  [
+    "parameter-default.ts",
+    'import { useEffect as mount } from "react"; function View(hook = mount(() => {})) { const mount = local; mount(); }',
+    1
+  ],
+  ["alias-cycle.ts", "const a = b; const b = a; a(() => {});", 0],
   [
     "shadow.ts",
     'import { useEffect } from "react"; export function view(useEffect: Function) { useEffect(); }',

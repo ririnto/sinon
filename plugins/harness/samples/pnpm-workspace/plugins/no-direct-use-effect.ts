@@ -3,14 +3,12 @@ import type {
   Context,
   Definition,
   Plugin,
-  Rule,
-  Scope,
-  Variable
+  Rule
 } from "@oxlint/plugins";
 
 interface Origin {
   readonly node: ESTree.Node | null | undefined;
-  readonly expected: "hook" | "namespace";
+  readonly expected: "hook" | "react" | "namespace";
 }
 
 const nameOf = (node: ESTree.Node): string | undefined => {
@@ -23,20 +21,31 @@ const nameOf = (node: ESTree.Node): string | undefined => {
   return undefined;
 };
 
-const bindingFor = (
+const definitionsFor = (
   node: ESTree.Node,
-  name: string,
   context: Context
-): Variable | undefined => {
-  let scope: Scope | null = context.sourceCode.getScope(node);
-  while (scope) {
-    const binding = scope.variables.find((variable) => variable.name === name);
-    if (binding) {
-      return binding;
-    }
-    scope = scope.upper;
+): Definition[] | undefined =>
+  context.sourceCode
+    .getScope(node)
+    .references.find(({ identifier }) => identifier === node)
+    ?.resolved?.defs.filter(
+      ({ node: declaration }) =>
+        declaration.type !== "TSTypeAliasDeclaration" &&
+        declaration.type !== "TSInterfaceDeclaration"
+    );
+
+const propertyOrigin = (
+  key: ESTree.Node,
+  expected: Origin["expected"],
+  node: Origin["node"]
+): Origin | false => {
+  if (expected === "hook" && nameOf(key) === "useEffect") {
+    return { expected: "react", node };
   }
-  return undefined;
+  if (expected === "react" && nameOf(key) === "default") {
+    return { expected: "namespace", node };
+  }
+  return false;
 };
 
 const matchesImport = (
@@ -51,13 +60,14 @@ const matchesImport = (
   ) {
     return false;
   }
+  if (node.type === "ImportNamespaceSpecifier") {
+    return expected === "react" || expected === "namespace";
+  }
   return node.type === "ImportSpecifier"
     ? node.importKind !== "type" &&
-        nameOf(node.imported) ===
-          (expected === "hook" ? "useEffect" : "default")
-    : expected === "namespace" &&
-        (node.type === "ImportDefaultSpecifier" ||
-          node.type === "ImportNamespaceSpecifier");
+        ((expected === "hook" && nameOf(node.imported) === "useEffect") ||
+          (expected === "react" && nameOf(node.imported) === "default"))
+    : expected === "react" && node.type === "ImportDefaultSpecifier";
 };
 
 const variableOrigin = (
@@ -85,12 +95,10 @@ const variableOrigin = (
         candidate.value.name === name
     );
     if (
-      expected === "hook" &&
       property?.type === "Property" &&
-      (!property.computed || property.key.type === "Literal") &&
-      nameOf(property.key) === "useEffect"
+      (!property.computed || property.key.type === "Literal")
     ) {
-      return { expected: "namespace", node: node.init };
+      return propertyOrigin(property.key, expected, node.init);
     }
   }
   return false;
@@ -101,7 +109,7 @@ const bindingOrigin = (
   expected: Origin["expected"],
   context: Context
 ): Origin | boolean => {
-  const definition = bindingFor(node, node.name, context)?.defs;
+  const definition = definitionsFor(node, context);
   const binding = definition?.length === 1 ? definition[0] : undefined;
   if (!binding) {
     return false;
@@ -115,7 +123,7 @@ const isCommonJsNamespace = (node: ESTree.Node, context: Context): boolean =>
   node.type === "CallExpression" &&
   node.callee.type === "Identifier" &&
   node.callee.name === "require" &&
-  (bindingFor(node.callee, "require", context)?.defs.length ?? 0) === 0 &&
+  (definitionsFor(node.callee, context)?.length ?? 0) === 0 &&
   node.arguments.length === 1 &&
   node.arguments[0]?.type === "Literal" &&
   node.arguments[0].value === "react";
@@ -138,12 +146,13 @@ const isReactEffect = (callee: ESTree.Node, context: Context): boolean => {
       current = current.expressions.at(-1);
     } else if (
       current.type === "MemberExpression" &&
-      expected === "hook" &&
-      (!current.computed || current.property.type === "Literal") &&
-      nameOf(current.property) === "useEffect"
+      (!current.computed || current.property.type === "Literal")
     ) {
-      expected = "namespace";
-      current = current.object;
+      const origin = propertyOrigin(current.property, expected, current.object);
+      if (origin === false) {
+        return false;
+      }
+      ({ node: current, expected } = origin);
     } else if (current.type === "Identifier") {
       const origin = bindingOrigin(current, expected, context);
       if (typeof origin === "boolean") {
@@ -151,7 +160,7 @@ const isReactEffect = (callee: ESTree.Node, context: Context): boolean => {
       }
       ({ node: current, expected } = origin);
     } else {
-      return expected === "namespace" && isCommonJsNamespace(current, context);
+      return expected === "react" && isCommonJsNamespace(current, context);
     }
   }
   return false;

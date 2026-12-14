@@ -56,7 +56,7 @@ Use that catalog as the root's single native version source when integrating its
 Keep each independent Gradle root's catalog separate.
 Rust roots create missing native configuration according to the [Rust profile's filename and preservation rules](rust.md#native-configuration-sources).
 The configurator leaves the Cargo manifest, crate identity, edition and minimum compiler unchanged.
-Node, frontend, and React roots receive the canonical base Oxc configuration, three independent style configurations, Oxfmt configuration, and flat plugin modules.
+Node, frontend, and React roots receive a single Oxlint configuration with three style plugin aliases, an Oxfmt configuration, and the local plugin modules.
 Node API roots also receive TypeDoc configuration and a compatible TypeScript peer in the pnpm catalog.
 uv roots receive Sphinx configuration under `docs/` for the target's public package.
 Complete each selected profile's native documentation integration for its actual public entry points before running generation.
