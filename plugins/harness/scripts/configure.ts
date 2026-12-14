@@ -125,15 +125,17 @@ const nativeProfiles = {
 };
 const typescriptProfiles: Record<
   TypeScriptProfile,
-  { dependency: string; config: string }
+  { dependency: string; config: string; typecheck?: string }
 > = {
   next: {
     config: "@tsconfig/next/tsconfig.json",
-    dependency: "@tsconfig/next"
+    dependency: "@tsconfig/next",
+    typecheck: "tsc --incremental false"
   },
   node: {
     config: "@tsconfig/node24/tsconfig.json",
-    dependency: "@tsconfig/node24"
+    dependency: "@tsconfig/node24",
+    typecheck: "tsc --noEmit"
   },
   "react-native": {
     config: "@tsconfig/react-native/tsconfig.json",
@@ -266,6 +268,7 @@ const addTypeScriptProfile = async (
     );
   }
   const base = typescriptProfiles[typescriptProfile];
+  manifest.scripts["check:typecheck"] = base.typecheck ?? "tsc";
   manifest.devDependencies[base.dependency] = "catalog:";
   const fragment: unknown = JSON.parse(
     await readSource("pnpm/tsconfig.fragment.json")
@@ -279,6 +282,7 @@ const addTypeScriptProfile = async (
   }
   if (typescriptProfile === "react-native") {
     delete compilerOptions.verbatimModuleSyntax;
+    compilerOptions.module = "preserve";
     compilerOptions.moduleResolution = "bundler";
   }
   if (typescriptProfile === "vue") {

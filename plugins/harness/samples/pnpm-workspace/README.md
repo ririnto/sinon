@@ -18,7 +18,8 @@ node packages/invoice/dist/invoice.js '[{"unitCents":199,"quantity":3}]'
 ```
 
 The CLI prints `597`, the total in cents.
-`pnpm check` runs lint and `pnpm check:test`.
+`pnpm check` runs lint, type checking and `pnpm check:test`.
+Run `pnpm check:typecheck` to check the workspace's TypeScript tooling without building the CLI.
 Run `pnpm check:test:money`, `pnpm check:test:invoice`, or `pnpm check:test:rules` to select one suite.
 The invoice test builds a temporary CLI, so each suite works before the first build and leaves existing output intact.
 Use `pnpm build` to update `packages/invoice/dist/invoice.js`.

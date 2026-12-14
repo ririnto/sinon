@@ -444,6 +444,21 @@ describe("fresh-root baseline", () => {
       if (typescriptProfile === "node") {
         const rules = await fixture.run("pnpm", ["check:test"], options);
         check(rules.status, rules.stderr.toString()).toBe(0);
+        const types = await fixture.run("pnpm", ["check:typecheck"], options);
+        check(
+          types.status,
+          types.stdout.toString() + types.stderr.toString()
+        ).toBe(0);
+        check(await readdir(directory)).not.toContain("dist");
+        const invalid = path.join(directory, "invalid.ts");
+        await writeFile(invalid, 'export const count: number = "invalid";\n');
+        const failure = await fixture.run("pnpm", ["check:typecheck"], options);
+        check(failure.status).not.toBe(0);
+        check(failure.stdout.toString() + failure.stderr.toString()).toContain(
+          "TS2322"
+        );
+        check(await readdir(directory)).not.toContain("dist");
+        await rm(invalid);
         const build = await fixture.run("pnpm", ["exec", "tsc"], options);
         check(
           build.status,
@@ -479,6 +494,10 @@ describe("fresh-root baseline", () => {
       if (entrypoint === "git") {
         const pushed = await fixture.run("git", push, options);
         check(pushed.status, pushed.stderr.toString()).toBe(0);
+      } else {
+        check(await readdir(path.join(directory, "dist"))).not.toContain(
+          "good.js"
+        );
       }
       await writeFile(
         path.join(directory, "bad.ts"),

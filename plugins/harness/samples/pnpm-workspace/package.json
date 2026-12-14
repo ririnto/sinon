@@ -10,6 +10,7 @@
     "check:test:invoice": "node --test packages/invoice/src/*.test.js",
     "check:test:money": "node --test packages/money/src/*.test.js",
     "check:test:rules": "vitest run --dir rules",
+    "check:typecheck": "tsc",
     "check:typescript-scripts": "node scripts/check-typescript-scripts.ts",
     "check:ultracite": "ultracite check",
     "fix": "run-p fix:*",

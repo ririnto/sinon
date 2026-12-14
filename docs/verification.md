@@ -48,17 +48,18 @@ For a single Markdown file, pass `--no-globs` to suppress the configured reposit
 | Promtool release verification and process handling | `pnpm check:test plugins/observability-assets/tests/promtool` | Shell probes exercise integrity checks and child-process behavior. |
 | Promtool lifecycle models | `pnpm check:promtool` | TLC checks bounded download and child lifecycle models. |
 | Prometheus rule examples | `pnpm check:network:promtool-fixtures` | The verified official executable checks the limits and runs their expected alert cases. |
-| TypeScript source | `pnpm ci:typescript` | The root, GitHub and formal verification compiler configurations pass with emission disabled. |
+| TypeScript source | `pnpm check:typecheck` | The root, GitHub and formal verification projects pass without emitting files. |
 | Source lint, formatting, and React effect policy | `pnpm check:ultracite` | Root source and Harness tooling pass their configured lint and formatting checks, including the React effect policy. |
-| Independent workspace and Storybook consumers | `pnpm check:network:consumers` | Every materialized sample installs from its frozen lockfile, and both renderers exercise type diagnostics and disposable Storybook builds. |
+| Independent workspace and Storybook consumers | `pnpm check:network:consumers` | All samples install from frozen lockfiles, the pnpm workspace passes lint and type checks, and both renderers exercise type diagnostics and disposable Storybook builds. |
 | Markdown and skill prose | `pnpm check:markdownlint-cli2` | Markdown files satisfy the configured prose and structure rules. |
 
 The root [package scripts](../package.json) own command composition.
 `pnpm check` runs each single-level `check:*` script once in parallel, including one unsharded Vitest run.
 Nested scripts such as `check:catalog:report` and individual model commands remain available separately.
+Run `pnpm check:typecheck:root`, `pnpm check:typecheck:github` or `pnpm check:typecheck:formal` to check one TypeScript project.
 `pnpm ci:all` runs the same checks in the CPU, light and unit lanes alongside `pnpm ci:network`.
 Use this schedule to limit concurrent CPU work.
-The CPU lane runs Ultracite, the three parallel TypeScript projects, TLC and the statechart check in sequence.
+The CPU lane runs Ultracite, `check:typecheck`, TLC and the statechart check in sequence.
 The network lane audits dependencies before starting the three independent consumers and waits for all of them before checking Promtool fixtures.
 Local hooks run only `pnpm hooks:check`, without shfmt or the test suite.
 CI runs the same lanes on separate runners and distributes unit test files with Vitest's `--shard` option.
