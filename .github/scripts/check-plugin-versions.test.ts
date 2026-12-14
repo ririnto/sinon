@@ -89,7 +89,20 @@ test.each<
   ["2026.11.27-01", 1],
   ["2026.11.27-1.2", 1],
   ["2026.11.27-0", 1],
+  ["0999.11.27-1", 1],
+  ["2026.01.20-1", 1],
+  ["2026.12.01-1", 1],
+  ["2026.13.27-1", 1],
+  ["2026.11.31-1", 1],
+  ["2026.4.31-1", 1],
+  ["2026.2.29-1", 1],
+  ["2100.2.29-1", 1],
   [undefined, 1],
+  ["2026.1.2-1", 0],
+  ["2026.1.12-12", 0],
+  ["2026.12.1-1", 0],
+  ["2028.2.29-1", 0],
+  ["2000.2.29-1", 0],
   ["2026.11.27-1", 0],
   ["2026.11.27-12", 0],
   ["2026.11.27-1", 1, "2026.11.27-12"]
@@ -146,7 +159,7 @@ test.each<
             codexManifest
           ].map(
             (location) =>
-              `${location}: expected version in yyyy.MM.dd-seq format`
+              `${location}: expected a valid date version in yyyy.M.d-seq format`
           )
     );
   } else {
@@ -252,23 +265,35 @@ const snapshot = (pluginVersion: string, text: string) => ({
 });
 
 test.each([
-  ["2026.11.27-9", "updated", 1],
-  ["2026.11.27-8", "updated", 1],
-  ["2026.11.27-10", "updated", 0],
-  ["2026.11.28-1", "updated", 0],
-  ["2026.11.27-9", "original", 0]
+  ["2026.11.27-9", "2026.11.27-9", "updated", 1],
+  ["2026.11.27-8", "2026.11.27-9", "updated", 1],
+  ["2026.11.27-10", "2026.11.27-9", "updated", 0],
+  ["2026.11.28-1", "2026.11.27-9", "updated", 0],
+  ["2026.11.27-9", "2026.11.27-9", "original", 0],
+  ["2026.11.10-1", "2026.11.9-9", "updated", 0],
+  ["2026.10.1-1", "2026.9.30-1", "updated", 0],
+  ["2026.9.30-1", "2026.10.1-1", "updated", 1],
+  ["2026.11.10-1", "2026.11.09-9", "updated", 0]
 ] as const)(
-  "compares release %s with changed content %s",
-  async (version, content, expected) => {
+  "compares release %s with base %s and content %s",
+  async (version, previous, content, expected) => {
     const result = await runCheck(
       { ...snapshot(version, content), "unrelated.json": {} },
-      snapshot("2026.11.27-9", "original")
+      snapshot(previous, "original")
     );
     expect(result.status, result.stderr).toBe(expected);
     if (expected !== 0) {
       expect(result.stderr).toContain(
-        "advance plugins/example beyond 2026.11.27-9"
+        `advance plugins/example beyond ${previous}`
       );
     }
   }
 );
+
+test("compares long daily sequences numerically", async () => {
+  const result = await runCheck(
+    snapshot(`2026.11.27-1${"0".repeat(254)}`, "updated"),
+    snapshot(`2026.11.27-${"9".repeat(254)}`, "original")
+  );
+  expect(result.status, result.stderr).toBe(0);
+});

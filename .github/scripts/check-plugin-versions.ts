@@ -6,7 +6,8 @@ const catalogs = [
   { file: ".claude-plugin/marketplace.json", host: "claude" },
   { file: ".agents/plugins/marketplace.json", host: "codex" }
 ] as const;
-const versionPattern = /^\d{4}\.\d{2}\.\d{2}-[1-9]\d*$/u;
+const versionPattern =
+  /^(?<year>[1-9]\d{3})\.(?<month>[1-9]\d?)\.(?<day>[1-9]\d?)-[1-9]\d*$/u;
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -77,11 +78,23 @@ interface PackageIndex {
 }
 
 const checkVersion = (value: unknown, location: string): value is string => {
-  if (typeof value !== "string" || !versionPattern.test(value)) {
-    report(`${location}: expected version in yyyy.MM.dd-seq format`);
-    return false;
+  const fields =
+    typeof value === "string" ? versionPattern.exec(value)?.groups : undefined;
+  if (fields !== undefined) {
+    const year = Number(fields.year);
+    const month = Number(fields.month) - 1;
+    const day = Number(fields.day);
+    const date = new Date(Date.UTC(year, month, day));
+    if (
+      date.getUTCFullYear() === year &&
+      date.getUTCMonth() === month &&
+      date.getUTCDate() === day
+    ) {
+      return true;
+    }
   }
-  return true;
+  report(`${location}: expected a valid date version in yyyy.M.d-seq format`);
+  return false;
 };
 
 const recordPackage = (
@@ -145,6 +158,16 @@ const resolveLocalSource = (
   return { directory, localPath };
 };
 
+const advancesVersion = (current: string, previous: string): boolean => {
+  const [date = "", sequence = ""] = current.split("-");
+  const [previousDate = "", previousSequence = ""] = previous.split("-");
+  const dateOrder = date.localeCompare(previousDate, "en", { numeric: true });
+  return (
+    dateOrder > 0 ||
+    (dateOrder === 0 && BigInt(sequence) > BigInt(previousSequence))
+  );
+};
+
 const compareReleases = (
   root: string,
   revision: string,
@@ -194,7 +217,7 @@ const compareReleases = (
             (changed.has(directory) ||
               directory !== previous ||
               current !== entry.version) &&
-            current.localeCompare(entry.version, "en", { numeric: true }) <= 0
+            !advancesVersion(current, entry.version)
           ) {
             report(
               `${file}: advance ${directory} beyond ${entry.version} for changed package contents`
