@@ -10,6 +10,11 @@ metadata:
         - https://repo.maven.apache.org/maven2/org/springframework/ai/spring-ai-bom/2.0.1/spring-ai-bom-2.0.1.pom
     Anthropic Model Lifecycle:
       url: https://platform.claude.com/docs/en/about-claude/model-deprecations.md
+    Ollama:
+      version: 0.31.2
+      url:
+        - https://github.com/ollama/ollama/releases/tag/v0.31.2
+        - https://hub.docker.com/v2/namespaces/ollama/repositories/ollama/tags/0.31.2
 name: spring-ai
 description: >-
   Use Spring AI for prompts, model calls, tools, memory, retrieval, vector stores, and MCP.
