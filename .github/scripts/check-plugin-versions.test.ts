@@ -15,6 +15,19 @@ const codexCatalog = ".agents/plugins/marketplace.json";
 const claudeManifest = "plugins/example/.claude-plugin/plugin.json";
 const codexManifest = "plugins/example/.codex-plugin/plugin.json";
 
+const writeFiles = async (
+  fixture: string,
+  files: Readonly<Record<string, unknown>>
+): Promise<void> => {
+  await waitForFixtureTasks(
+    Object.entries(files).map(async ([file, contents]) => {
+      const target = path.join(fixture, file);
+      await mkdir(path.dirname(target), { recursive: true });
+      await writeFile(target, JSON.stringify(contents));
+    })
+  );
+};
+
 const runCheck = async (
   fixtures: Readonly<Record<string, unknown>>,
   previous?: Readonly<Record<string, unknown>>
@@ -26,17 +39,6 @@ const runCheck = async (
   const script = path.join(fixture, ".github/scripts/check-plugin-versions.ts");
   await mkdir(path.dirname(script), { recursive: true });
   await cp(path.join(import.meta.dirname, "check-plugin-versions.ts"), script);
-  const writeFiles = async (
-    files: Readonly<Record<string, unknown>>
-  ): Promise<void> => {
-    await waitForFixtureTasks(
-      Object.entries(files).map(async ([file, contents]) => {
-        const target = path.join(fixture, file);
-        await mkdir(path.dirname(target), { recursive: true });
-        await writeFile(target, JSON.stringify(contents));
-      })
-    );
-  };
   const args = [script];
   const env = {
     ...fixtureEnvironment(),
@@ -45,24 +47,31 @@ const runCheck = async (
     PLUGIN_RELEASE_BASE: ""
   };
   if (previous !== undefined) {
-    await writeFiles(previous);
-    const git = (...command: string[]) =>
-      execFileSync("git", command, { cwd: fixture, encoding: "utf-8", env });
-    git("init", "--quiet", "--object-format=sha1", "--template=");
-    git("add", ".");
-    git(
-      "-c",
-      "user.name=Fixture",
-      "-c",
-      "user.email=fixture@example.invalid",
-      "commit",
-      "--quiet",
-      "-m",
-      "Base package"
+    await writeFiles(fixture, previous);
+    const options = { cwd: fixture, encoding: "utf-8", env } as const;
+    execFileSync(
+      "git",
+      ["init", "--quiet", "--object-format=sha1", "--template="],
+      options
     );
-    args.push(git("rev-parse", "HEAD").trim());
+    execFileSync("git", ["add", "."], options);
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "--quiet",
+        "-m",
+        "Base package"
+      ],
+      options
+    );
+    args.push(execFileSync("git", ["rev-parse", "HEAD"], options).trim());
   }
-  await writeFiles(fixtures);
+  await writeFiles(fixture, fixtures);
   if (previous !== undefined) {
     execFileSync("git", ["add", "."], { cwd: fixture, env });
   }
