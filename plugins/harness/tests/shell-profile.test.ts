@@ -109,6 +109,8 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       "items=(one two)",
       "cat </dev/null",
       "cat <>/dev/null",
+      "run 0>/dev/null",
+      "exec 3>/dev/null",
       "run 2>&1",
       "run >task.log 2>&1",
       "echo 'curl -o /dev/null > /dev/null'",
@@ -129,6 +131,8 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       "run >/dev/null 2>&1",
       "run 1<>/dev/null",
       "run 2<>/dev/null",
+      "run 01<>/dev/null",
+      "run 02<>/dev/null",
       'curl -fsSo/dev/null "$url" 2>/dev/null'
     ];
     const script = path.join(cwd, "bash.sh");

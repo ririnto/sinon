@@ -69,12 +69,18 @@ func check(file string) bool {
 }
 
 func outputRedirect(redirect *syntax.Redirect, lang syntax.LangVariant) bool {
+	if redirect.N != nil {
+		fd := strings.TrimLeft(redirect.N.Value, "0")
+		if fd != "1" && fd != "2" {
+			return false
+		}
+	}
 	switch redirect.Op {
 	case syntax.RdrOut, syntax.AppOut, syntax.RdrClob, syntax.AppClob,
 		syntax.RdrAll, syntax.RdrAllClob, syntax.AppAll, syntax.AppAllClob:
 		return true
 	case syntax.RdrInOut:
-		return redirect.N != nil && (redirect.N.Value == "1" || redirect.N.Value == "2")
+		return redirect.N != nil
 	case syntax.DplOut:
 		return redirect.N == nil && (lang == syntax.LangBash || lang == syntax.LangBats || lang == syntax.LangZsh)
 	}

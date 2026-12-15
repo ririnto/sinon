@@ -82,7 +82,8 @@ Read the [shell path-handling rules](../languages/shell.md#files-and-paths) when
 ## Output Diagnostics
 
 The checker parses scripts without running them.
-It reports literal `/dev/null` destinations on output redirections, including appends, stderr and combined streams.
+It reports shell redirects that send stdout or stderr to a literal `/dev/null`, including appends and combined streams.
+For explicit descriptor numbers, it checks 1 and 2, including read/write redirections.
 It checks shell syntax only.
 A curl option such as `--output /dev/null` or `--out-null` controls the response body and is allowed.
 An additional `2>/dev/null` on the same command redirects shell stderr and fails the check.
