@@ -7,11 +7,6 @@ import { expect, test } from "vitest";
 import { createCommandFixture } from "../../tests/fixture-command.ts";
 import { runUltracite } from "../../tests/ultracite-fixture.js";
 
-const findings = (result: Awaited<ReturnType<typeof runUltracite>>) =>
-  result.diagnostics.filter(
-    ({ code }) => code?.includes("no-floating-promises") === true
-  );
-
 test("Harness promise policy reports unhandled work without rewriting void", async ({
   signal
 }) => {
@@ -27,31 +22,48 @@ test("Harness promise policy reports unhandled work without rewriting void", asy
   await writeFile(
     path.join(directory, "sample.ts"),
     [
-      "async function work(): Promise<void> {}",
+      "declare function work(): Promise<void>;",
+      "declare function report(error: unknown): void;",
       "work();",
       "void work();",
-      "void work().catch(() => {});",
+      "void work().catch(report);",
       "async function handled() { await work(); }",
       "function returned() { return work(); }",
-      "void handled().catch(() => {});",
-      "void returned().catch(() => {});"
+      "void handled().catch(report);",
+      "void returned().catch(report);",
+      "work().catch(report);"
     ].join("\n")
   );
   await writeFile(path.join(directory, ".oxlintrc.json"), "{}\n");
   const configuration = fileURLToPath(
     new URL("oxlint.profile.ts", import.meta.url)
   );
-  expect(
-    findings(
-      await runUltracite(fixture, "sample.ts", signal, "fix", configuration)
-    )
-  ).toHaveLength(2);
+  const fixed = await runUltracite(
+    fixture,
+    "sample.ts",
+    signal,
+    "fix",
+    configuration
+  );
+  const checked = await runUltracite(
+    fixture,
+    "sample.ts",
+    signal,
+    "check",
+    configuration
+  );
+  for (const { diagnostics, status } of [fixed, checked]) {
+    expect(status).toBe(1);
+    expect(
+      diagnostics.filter(({ code }) => code === "eslint(no-void)")
+    ).toHaveLength(4);
+    expect(
+      diagnostics.filter(
+        ({ code }) => code === "typescript(no-floating-promises)"
+      )
+    ).toHaveLength(2);
+  }
   const text = await readFile(path.join(directory, "sample.ts"), "utf-8");
   expect(text).toContain("void work();");
-  expect(text).toContain("void work().catch(");
-  expect(
-    findings(
-      await runUltracite(fixture, "sample.ts", signal, "check", configuration)
-    )
-  ).toHaveLength(2);
+  expect(text).toContain("void work().catch(report);");
 }, 30_000);

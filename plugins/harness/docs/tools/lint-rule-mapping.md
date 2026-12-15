@@ -5,6 +5,11 @@ metadata:
       url:
         - https://oxc.rs/docs/guide/usage/linter/rules.html
         - https://oxc.rs/docs/guide/usage/linter/js-plugins.html
+        - https://oxc.rs/docs/guide/usage/linter/rules/eslint/no-void.md
+        - https://oxc.rs/docs/guide/usage/linter/rules/typescript/no-floating-promises.md
+        - https://oxc.rs/docs/guide/usage/linter/rules/react/exhaustive-deps.html
+        - https://oxc.rs/docs/guide/usage/linter/rules/react/exhaustive-effect-dependencies.html
+        - https://oxc.rs/docs/guide/usage/linter/rules/react/set-state-in-effect.html
         - https://oxc.rs/docs/guide/usage/linter/rules/react/set-state-in-render.html
         - https://oxc.rs/docs/guide/usage/linter/rules/oxc/no-accumulating-spread.html
         - https://oxc.rs/docs/guide/usage/linter/rules/eslint/no-inline-comments.html
@@ -71,13 +76,17 @@ Review source prose in context and keep punctuation diagnostics in Markdown wher
 | `tsdoc/multiline-export-tsdoc` | TSDoc `syntax` | Validate delimiter placement on existing blocks attached to exports and public members. | `check:ultracite` runs the profile’s Oxlint configuration. |
 | `react-effects/no-direct-use-effect` | React Compiler rules, including `set-state-in-effect` | Author a diagnostic-only rule because upstream accepts legitimate effects and does not prohibit every direct React effect call. | `check:ultracite` runs the profile’s Oxlint configuration. |
 
-The root configuration registers `eslint-plugin-react-hooks` through `jsPlugins` with `name: "react-hooks-js"` and `specifier: "eslint-plugin-react-hooks"`.
-Its five selected upstream rules and the native spread rule run in the same invocation as the custom modules.
-The profile retains this dependency because enabling Oxlint's native React plugin would also enable unrelated default correctness rules.
-No separate ESLint process or copied native rule inventory is required.
+The root and pnpm configurations load the five React Hooks checks under the `react-hooks-js` alias.
+A JavaScript and TypeScript override adds the native React checks below.
+The `unadopted.tsx` fixture verifies that a missing JSX key does not activate unrelated React diagnostics in the shared profile.
 
 | Adopted upstream ID | Positive fixture | Negative fixture | Effective enforcement |
 | --- | --- | --- | --- |
+| `eslint/no-void` | Both `void document.title;` and an exported `void` expression fail. | Reading the property directly passes. | Root and pnpm profiles |
+| `typescript/no-floating-promises` | A bare Promise and a Promise discarded with `void` both fail. | Awaiting, returning, or handling rejection passes this check. | Type-aware checks |
+| `react/set-state-in-effect` | The synchronous setter in `effect.tsx` produces a native diagnostic alongside the JS diagnostic. | A timer callback can update state. | Root and pnpm profiles |
+| `react/exhaustive-effect-dependencies` | The effect omits a value it reads or lists an unused value. | The dependency list matches the values read. | Root and pnpm profiles |
+| `react/exhaustive-deps` | An effect or memo omits a dependency. | Both list the captured value. | Oxlint reports `react-hooks(exhaustive-deps)`. |
 | `react-hooks-js/set-state-in-render` | The unconditional setter in `render.tsx` produces the aliased diagnostic. | The event-handler setter in `valid-render.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
 | `react-hooks-js/set-state-in-effect` | The synchronous setter in `effect.tsx` produces the aliased diagnostic. | The timer callback in `valid-effect.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
 | `react-hooks-js/immutability` | The prop mutation in `mutation.tsx` produces the aliased diagnostic. | The local copy mutation in `valid-mutation.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
@@ -88,7 +97,7 @@ No separate ESLint process or copied native rule inventory is required.
 The suite invokes these fixtures through actual Ultracite with the actual repository root configuration and a materialized target configuration.
 The render-state rule satisfies the render-state requirement within its documented compiler coverage, including supported conditional-update exceptions.
 These observations do not prove absence of every possible state update or mutation.
-The reviewed `refs` and `static-components` rules complement effect analysis but are outside this six-rule adoption.
+The shared profile leaves `refs` and `static-components` to framework presets.
 Upstream React Hooks coverage satisfies the protection goal without requiring complete direct-effect-ban deployment across the portfolio.
 The custom effect module retains its chosen source-local boundary without new coverage extensions.
 The adopted standards reside in lint configuration instead of duplicate guidance instructions.

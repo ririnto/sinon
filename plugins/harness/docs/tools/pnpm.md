@@ -31,8 +31,13 @@ metadata:
       version: 1.97.0
       url:
         - https://oxc.rs/docs/guide/usage/linter/config.md
+        - https://oxc.rs/docs/guide/usage/linter/rules/unicorn/no-useless-undefined.md
+        - https://oxc.rs/docs/guide/usage/linter/rules/typescript/consistent-return.md
         - https://oxc.rs/docs/guide/usage/linter/writing-js-plugins.md
         - https://registry.npmjs.org/oxlint/1.97.0
+    Playwright lint rules:
+      tag: v2.12.3
+      url: https://raw.githubusercontent.com/playwright-community/eslint-plugin-playwright/v2.12.3/docs/rules/missing-playwright-await.md
     Oxfmt:
       version: 0.82.0
       url:
@@ -181,7 +186,12 @@ Verify actual Git commit and push invocations in a disposable repository, includ
 Manual script execution alone does not prove hook installation.
 
 The root configuration extends the target-installed Ultracite Oxc core preset and preserves `core.env` and `core.ignorePatterns`.
-Its explicit JS-plugin aliases let the self-contained style modules run together without a namespace collision.
+The profile checks dynamic `require` calls across modules and rejects static `require` imports in `.ts`, `.tsx`, and `.mts` files.
+Keep CommonJS entry points in their own scope when merging these checks.
+For Playwright projects, apply `playwright/missing-playwright-await` only to files the Playwright runner collects.
+Leave `includePageLocatorMethods` disabled where synchronous DOM methods such as `element.click()` share locator method names.
+Check an unawaited assertion, an awaited assertion, and a synchronous DOM call before extending the scope.
+Explicit JS-plugin aliases let the self-contained style modules run together without a namespace collision.
 The blank-line rule checks physical blank lines inside executable function bodies.
 The inline-comment rule diagnoses explanatory comments and preserves declaration documentation, required directives, and license markers.
 The sibling-spacing rule requires one blank line between adjacent test, suite, or lifecycle registrations at the top level or inside a direct suite callback.
@@ -319,11 +329,14 @@ Remove the old configuration only after confirming no retained command reference
 
 The configuration registers `eslint-plugin-react-hooks` with the supported `jsPlugins` object alias.
 Its `name` is `react-hooks-js`, and its `specifier` is `eslint-plugin-react-hooks`.
-The configuration and mapping table own the five adopted upstream rules.
 Declare `eslint-plugin-react-hooks` through the supplied dependency and catalog fragments.
 Keep compatible Oxlint, Ultracite, and Oxc type dependencies from the shared profile.
 Oxlint loads these rules inside Ultracite without a separate ESLint invocation or wrapper.
-Enabling the native React plugin also enables its default correctness rules, so this profile retains the explicit JS-plugin subset without expanding policy.
+The shared override lists the core plugins and `react` together to limit native React checks to the selected rules.
+If the target already extends `ultracite/oxlint/react`, verify the three native diagnostics in the [mapping](lint-rule-mapping.md#oxlint-policies) before copying the override.
+Omit the override when the preset supplies all three checks.
+Keep the JS alias and direct-effect check in either case.
+Check overlapping overrides with a missing JSX key to detect unintended changes in React coverage.
 
 `react-effects/no-direct-use-effect` reports calls proven to originate from React's runtime export.
 The self-contained `plugins/no-direct-use-effect.ts` has the same identity and behavior in the standalone Sinon distribution and this profile.
@@ -352,15 +365,25 @@ The sample materializer activates `oxlint.config.sample.ts` and `oxfmt.config.sa
 Each consumer runs the same bare command from its own directory.
 Verify both positive and negative target fixtures before claiming consumer adoption.
 
+## Return Values
+
+A guard can use a bare `return` when the function returns no value.
+Let execution reach the end after the last operation.
+When another branch returns a value or a cleanup callback, use `return undefined` if the contract calls for an explicit fallback.
+Oxlint 1.97.0 cannot exclude return statements alone from `unicorn/no-useless-undefined`.
+The JavaScript and TypeScript override disables that rule because it rejects explicit fallbacks in inferred functions where `typescript/consistent-return` rejects omission.
+Keep the missing-return checks active and verify both inferred and declared return types.
+
 ## Type-Aware Promise Checks
 
 Install the profile's compatible `oxlint-tsgolint` development dependency alongside Ultracite.
 Run the profile check against the target TypeScript configuration to verify that it reports unhandled promises.
 The regression fixture invokes the installed Ultracite and checks that normal fixes preserve `void` expressions.
-The rule diagnoses unhandled promises rather than every use of `void`.
-It accepts explicit rejection handling, awaited calls, and returned promises.
-It provides suggestions upstream, but normal Ultracite fixes do not rewrite `void` into `await`.
-Keep that conversion under the [common async policy](../rules.md#code-rules-common-to-all-languages) because scheduling and cancellation require semantic review.
+The core preset permits standalone `void` statements.
+The profile sets `eslint/no-void` to `["error", { allowAsStatement: false }]` to reject the operator in both statements and expressions.
+The independent `typescript/no-floating-promises` check uses `ignoreVoid: false` so a discarded Promise still reports an unhandled rejection risk.
+A rejection handler satisfies the Promise check even when the surrounding `void` still fails the operator check.
+Use the [common async policy](../rules.md#code-rules-common-to-all-languages) to choose who waits for completion and handles rejection.
 The consumer gate installs standalone dependencies before checking unchanged generated configurations and HTML and React stories in their target projects.
 The [compiler check](#type-checking) runs independently of Ultracite.
 Use the target's real TypeScript project configuration and verify type-aware execution before relying on this diagnostic.

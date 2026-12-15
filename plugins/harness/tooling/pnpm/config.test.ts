@@ -195,7 +195,7 @@ describe("pnpm profile configuration", () => {
       files.map(async (filename) => {
         await writeFile(
           path.join(directory, filename),
-          "/** Invalid delimiters. */\nexport const undocumented=()=>1;\nvoid Promise.resolve();\n"
+          "/** Invalid delimiters. */\nexport const undocumented=()=>1;\nvoid Promise.resolve();\nexport async function stale() { return 1; }\nexport async function ready() { await Promise.resolve(); }\n"
         );
       })
     );
@@ -211,11 +211,18 @@ describe("pnpm profile configuration", () => {
       runPackageScript(directory, "check:ultracite", "--format", "json")
     );
     expect(status).toBe(1);
-    expect(
-      diagnostics
-        .filter(({ code }) => code === "typescript(no-floating-promises)")
-        .map(({ filename }) => filename)
-    ).toEqual(expect.arrayContaining(files));
+    for (const rule of [
+      "eslint(no-void)",
+      "typescript(no-floating-promises)",
+      "typescript(require-await)"
+    ]) {
+      expect(
+        diagnostics
+          .filter(({ code }) => code === rule)
+          .map(({ filename }) => filename),
+        rule
+      ).toEqual(expect.arrayContaining(files));
+    }
     expect(
       diagnostics
         .filter(({ code }) => code === "tsdoc(multiline-export-tsdoc)")
@@ -665,6 +672,67 @@ describe("pnpm profile configuration", () => {
     expect(fixed).toContain("  // Explain the return value");
     expect(fixed).toContain('  });\n  test.concurrent.for([2])("second"');
   }, 90_000);
+
+  test("Ultracite accepts explicit fallback values and checks missing returns", async ({
+    signal
+  }) => {
+    await using fixture = await createCommandFixture("sinon-returns-");
+    const { directory } = fixture;
+    await preparePackageRoot(directory);
+    await writeFile(path.join(directory, ".oxlintrc.json"), "{}\n");
+    await writeFile(
+      path.join(directory, "valid.ts"),
+      [
+        "export const lookup = (found: boolean) => { if (found) { return 1; } return undefined; };",
+        "export const subscribe = (listen: boolean, close: () => void) => { if (listen) { return close; } return undefined; };",
+        "export const record = (skip: boolean, items: string[]) => { if (skip) { return; } items.push('active'); };"
+      ].join("\n")
+    );
+    await writeFile(
+      path.join(directory, "valid.js"),
+      "export const lookup = (found = false) => { if (found) { return 1; } return undefined; };\n"
+    );
+    await writeFile(
+      path.join(directory, "declared.ts"),
+      "export const lookup = (found: boolean): number => { if (found) { return 1; } };\n"
+    );
+    await writeFile(
+      path.join(directory, "inferred.ts"),
+      "export const lookup = (found: boolean) => { if (found) { return 1; } };\n"
+    );
+    await waitForFixtureTasks(
+      [
+        path.resolve(profileDirectory, "../../../..", "oxlint.config.ts"),
+        path.join(directory, "oxlint.config.ts")
+      ].map(async (configuration) => {
+        const { diagnostics, status } = await runUltracite(
+          fixture,
+          ["valid.js", "valid.ts", "declared.ts", "inferred.ts"],
+          signal,
+          "check",
+          configuration
+        );
+        expect(status).toBe(1);
+        expect(
+          diagnostics.filter(
+            ({ filename }) => filename === "valid.js" || filename === "valid.ts"
+          )
+        ).toEqual([]);
+        expect(diagnostics).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              code: "typescript(TS2366)",
+              filename: "declared.ts"
+            }),
+            expect.objectContaining({
+              code: "typescript(consistent-return)",
+              filename: "inferred.ts"
+            })
+          ])
+        );
+      })
+    );
+  }, 30_000);
 
   test("Ultracite keeps implied-eval diagnostics in root and materialized configs", async ({
     signal

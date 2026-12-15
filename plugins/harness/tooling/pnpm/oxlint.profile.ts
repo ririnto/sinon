@@ -1,6 +1,8 @@
 import { defineConfig } from "oxlint";
 import core from "ultracite/oxlint/core";
 
+const scriptFiles = ["**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"];
+
 /**
  * Configure the pnpm profile's native lint checks.
  */
@@ -27,6 +29,23 @@ export default defineConfig({
   options: { typeAware: true, typeCheck: true },
   overrides: [
     {
+      files: scriptFiles,
+      rules: { "unicorn/no-useless-undefined": "off" }
+    },
+    {
+      files: ["**/*.{ts,tsx,mts}"],
+      rules: { "typescript/no-require-imports": "error" }
+    },
+    {
+      files: scriptFiles,
+      plugins: [...(core.plugins ?? []), "react"],
+      rules: {
+        "react/exhaustive-deps": "error",
+        "react/exhaustive-effect-dependencies": "error",
+        "react/set-state-in-effect": "error"
+      }
+    },
+    {
       files: ["**/*.{js,jsx,mjs,cjs}"],
       rules: {
         "jsdoc/require-param-name": "deny",
@@ -36,8 +55,11 @@ export default defineConfig({
     }
   ],
   rules: {
+    "eslint/no-useless-assignment": "error",
+    "eslint/no-void": ["error", { allowAsStatement: false }],
     "function-comments/no-inline-comments-in-functions": "deny",
     "function-spacing/no-blank-lines-in-functions": "deny",
+    "import/no-dynamic-require": "error",
     "jsdoc/require-param-description": "allow",
     "jsdoc/require-property": "allow",
     "jsdoc/require-property-description": "allow",
@@ -46,6 +68,7 @@ export default defineConfig({
     "jsdoc/require-yields": "allow",
     "jsdoc/require-yields-description": "allow",
     "oxc/no-accumulating-spread": "deny",
+    "promise/no-return-in-finally": "error",
     "react-effects/no-direct-use-effect": "deny",
     "react-hooks-js/immutability": "deny",
     "react-hooks-js/purity": "deny",
@@ -59,6 +82,8 @@ export default defineConfig({
       "error",
       { fixStyle: "separate-type-imports", prefer: "type-imports" }
     ],
-    "typescript/no-floating-promises": ["error", { ignoreVoid: false }]
+    "typescript/no-floating-promises": ["error", { ignoreVoid: false }],
+    "typescript/require-await": "error",
+    "unicorn/no-useless-iterator-to-array": "error"
   }
 });
