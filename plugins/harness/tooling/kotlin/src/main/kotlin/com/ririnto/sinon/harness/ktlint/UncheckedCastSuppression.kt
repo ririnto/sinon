@@ -1,17 +1,14 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.ElementType
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import com.pinterest.ktlint.rule.engine.core.api.editorconfig.EditorConfig
-import com.pinterest.ktlint.rule.engine.core.api.editorconfig.EditorConfigProperty
-import com.pinterest.ktlint.rule.engine.core.api.ifAutocorrectAllowed
+import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
+import io.github.ktlint.core.rule.engine.core.api.ElementType
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
+import io.github.ktlint.core.rule.engine.core.api.editorconfig.EditorConfig
+import io.github.ktlint.core.rule.engine.core.api.editorconfig.EditorConfigProperty
 import org.ec4j.core.model.PropertyType
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtCollectionLiteralExpression
@@ -25,12 +22,11 @@ import org.jetbrains.kotlin.psi.ValueArgument
  * Verifies that @Suppress annotations do not use forbidden suppression tokens.
  */
 class UncheckedCastSuppression :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:unchecked-cast-suppression"),
         about = About(),
         usesEditorConfigProperties = setOf(FORBIDDEN_SUPPRESSIONS, ALLOWED_SUPPRESSIONS)
-    ),
-    RuleAutocorrectApproveHandler {
+    ) {
     companion object {
         /**
          * Names the comma separated suppression tokens that `@Suppress` must not use.
@@ -69,18 +65,14 @@ class UncheckedCastSuppression :
         allowedTokens = editorConfig[ALLOWED_SUPPRESSIONS].parseTokens()
     }
 
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
-    ) {
-        (node.psi as? KtFile)?.accept(SuppressAnnotationVisitor(forbiddenTokens - allowedTokens, emit))
+    override fun beforeVisitChildNodes(node: ASTNode) {
+        (node.psi as? KtFile)?.accept(SuppressAnnotationVisitor(forbiddenTokens - allowedTokens))
     }
 
     private fun String.parseTokens(): Set<String> = split(",").map(String::trim).filter(String::isNotEmpty).toSet()
 
-    private class SuppressAnnotationVisitor(
-        private val forbiddenTokens: Set<String>,
-        private val emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
+    private inner class SuppressAnnotationVisitor(
+        private val forbiddenTokens: Set<String>
     ) : KtTreeVisitorVoid() {
         private val castRelatedTokens: Set<String> =
             setOf(
@@ -95,41 +87,44 @@ class UncheckedCastSuppression :
             val calleeText = annotation.calleeExpression?.text
             if (calleeText == Suppress::class.simpleName || calleeText == "kotlin.${Suppress::class.simpleName}") {
                 annotation.suppressedTokens().firstOrNull { token -> token in forbiddenTokens }?.let { detectedToken ->
-                    emit(
-                        annotation.textOffset,
-                        "avoid suppression of forbidden tokens (`${annotation.text}`); refactor to type-safe cast or explicit handling",
-                        annotation.valueArguments
+                    val message =
+                        "avoid suppression of forbidden tokens (`${annotation.text}`); refactor to type-safe cast or explicit handling"
+                    if (annotation.valueArguments
                             .singleOrNull()
                             ?.getArgumentExpression()
                             ?.let { argument ->
                                 (argument as? KtStringTemplateExpression)?.extractStringValue()
                             } == detectedToken &&
-                            detectedToken in castRelatedTokens &&
-                            annotation.parent?.parent?.let { scopeOwner ->
-                                scopeOwner.node.containsCastToken().not()
-                            } == true
-                    ).ifAutocorrectAllowed {
-                        val annotationNode = annotation.node
-                        val parent = annotationNode.treeParent
-                        val nextSibling = annotationNode.treeNext
-                        if (nextSibling !== null &&
-                            nextSibling.elementType == ElementType.WHITE_SPACE &&
-                            nextSibling.text.contains("\n")
-                        ) {
-                            parent.removeChild(nextSibling)
-                        }
-                        parent.removeChild(annotationNode)
-                        if (parent.getChildren(null).all { child -> child.elementType == ElementType.WHITE_SPACE }) {
-                            val parentParent = parent.treeParent
-                            val parentNextSibling = parent.treeNext
-                            if (parentNextSibling !== null &&
-                                parentNextSibling.elementType == ElementType.WHITE_SPACE &&
-                                parentNextSibling.text.contains("\n")
+                        detectedToken in castRelatedTokens &&
+                        annotation.parent?.parent?.let { scopeOwner ->
+                            scopeOwner.node.containsCastToken().not()
+                        } == true
+                    ) {
+                        emit(annotation.textOffset, message) {
+                            val annotationNode = annotation.node
+                            val parent = annotationNode.treeParent
+                            val nextSibling = annotationNode.treeNext
+                            if (nextSibling !== null &&
+                                nextSibling.elementType == ElementType.WHITE_SPACE &&
+                                nextSibling.text.contains("\n")
                             ) {
-                                parentParent.removeChild(parentNextSibling)
+                                parent.removeChild(nextSibling)
                             }
-                            parentParent.removeChild(parent)
+                            parent.removeChild(annotationNode)
+                            if (parent.getChildren(null).all { child -> child.elementType == ElementType.WHITE_SPACE }) {
+                                val parentParent = parent.treeParent
+                                val parentNextSibling = parent.treeNext
+                                if (parentNextSibling !== null &&
+                                    parentNextSibling.elementType == ElementType.WHITE_SPACE &&
+                                    parentNextSibling.text.contains("\n")
+                                ) {
+                                    parentParent.removeChild(parentNextSibling)
+                                }
+                                parentParent.removeChild(parent)
+                            }
                         }
+                    } else {
+                        emit(annotation.textOffset, message)
                     }
                 }
             }

@@ -1,12 +1,10 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -29,21 +27,17 @@ import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression
  * Requires Kotest matchers for null and Boolean assertions in Kotlin test sources.
  */
 class KotestTestAssertions :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:kotest-test-assertions"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
+    ) {
     private companion object {
         val ASSERTION_FUNCTIONS: Set<String> = setOf("assert", "require", "check", "requireNotNull", "checkNotNull")
         val KOTLIN_TEST_ASSERTIONS: Map<String, String> =
             mapOf("assertTrue" to "shouldBeTrue", "assertFalse" to "shouldBeFalse", "assertNotNull" to "shouldNotBeNull")
     }
 
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
-    ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         val expression = node.psi
         val file = expression.containingFile as? KtFile ?: return
         if (!file.isTestSource()) {
@@ -64,7 +58,7 @@ class KotestTestAssertions :
                         }
                     }
                 message?.let { diagnosticMessage ->
-                    emit(expression.textOffset, diagnosticMessage, false)
+                    emit(expression.textOffset, diagnosticMessage)
                 }
             }
 
@@ -72,8 +66,7 @@ class KotestTestAssertions :
                 if (expression.isAssertedSafeCall(file)) {
                     emit(
                         expression.textOffset,
-                        "use Kotest `shouldNotBeNull()` before asserting a nullable value",
-                        false
+                        "use Kotest `shouldNotBeNull()` before asserting a nullable value"
                     )
                 }
             }

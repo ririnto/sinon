@@ -1,19 +1,19 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.api.Code
-import com.pinterest.ktlint.rule.engine.api.EditorConfigOverride
-import com.pinterest.ktlint.rule.engine.api.KtLintRuleEngine
-import com.pinterest.ktlint.rule.engine.api.LintError
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.RuleProvider
-import com.pinterest.ktlint.rule.engine.core.api.editorconfig.EXPERIMENTAL_RULES_EXECUTION_PROPERTY
-import com.pinterest.ktlint.rule.engine.core.api.editorconfig.RuleExecution
-import com.pinterest.ktlint.rule.engine.core.api.editorconfig.createRuleSetExecutionEditorConfigProperty
+import io.github.ktlint.core.rule.engine.api.Code
+import io.github.ktlint.core.rule.engine.api.EditorConfigOverride
+import io.github.ktlint.core.rule.engine.api.KtLintRuleEngine
+import io.github.ktlint.core.rule.engine.api.LintError
+import io.github.ktlint.core.rule.engine.core.api.AutocorrectDecision
+import io.github.ktlint.core.rule.engine.core.api.RuleV2Provider
+import io.github.ktlint.core.rule.engine.core.api.editorconfig.EXPERIMENTAL_RULES_EXECUTION_PROPERTY
+import io.github.ktlint.core.rule.engine.core.api.editorconfig.RuleExecution
+import io.github.ktlint.core.rule.engine.core.api.editorconfig.createRuleSetExecutionEditorConfigProperty
 import java.nio.file.Path
 
 internal object KtLintRuleTestEngine {
     fun execute(
-        ruleProvider: RuleProvider,
+        ruleProvider: RuleV2Provider,
         source: String,
         isKotlinScript: Boolean = false,
         editorConfigOverride: EditorConfigOverride = EditorConfigOverride.EMPTY_EDITOR_CONFIG_OVERRIDE,
@@ -33,19 +33,18 @@ internal object KtLintRuleTestEngine {
             formattedCode =
                 engine.format(
                     code = code,
-                    rerunAfterAutocorrect = false,
-                    defaultAutocorrect = false
+                    rerunAfterAutocorrect = false
                 ) { AutocorrectDecision.ALLOW_AUTOCORRECT }
         )
     }
 
-    private fun EditorConfigOverride.enableRuleSet(ruleProvider: RuleProvider): EditorConfigOverride {
+    private fun EditorConfigOverride.enableRuleSet(ruleProvider: RuleV2Provider): EditorConfigOverride {
         val ruleSetProperty = ruleProvider.ruleId.ruleSetId.createRuleSetExecutionEditorConfigProperty()
         return with(EditorConfigOverride) {
             this@enableRuleSet.plus(
-                EXPERIMENTAL_RULES_EXECUTION_PROPERTY to RuleExecution.enabled,
+                EXPERIMENTAL_RULES_EXECUTION_PROPERTY to RuleExecution.ENABLED,
                 *listOfNotNull(
-                    (ruleSetProperty to RuleExecution.enabled).takeIf { this@enableRuleSet.properties[ruleSetProperty] === null }
+                    (ruleSetProperty to RuleExecution.ENABLED).takeIf { this@enableRuleSet.properties[ruleSetProperty] === null }
                 ).toTypedArray()
             )
         }

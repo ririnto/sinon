@@ -1,15 +1,12 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import com.pinterest.ktlint.rule.engine.core.api.ifAutocorrectAllowed
-import com.pinterest.ktlint.rule.engine.core.api.replaceWith
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
-import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
+import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
+import com.intellij.psi.util.PsiTreeUtil
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
+import io.github.ktlint.core.rule.engine.core.api.replaceWith
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
@@ -28,15 +25,11 @@ import org.jetbrains.kotlin.resolve.ImportPath
  * Flags fully qualified Kotlin type references that could be imported instead.
  */
 class ImportOverFqn :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:import-over-fqn"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         (node.psi as? KtFile)?.let { ktFile ->
             val imports = ktFile.importDirectives
             val importNamesToPaths: Map<String, List<String>> =
@@ -92,9 +85,8 @@ class ImportOverFqn :
                             finding.replacementElement.textOffset,
                             "fully qualified name `${finding.nameParts.joinToString(
                                 "."
-                            )}` used inline; add an import and use the simple name",
-                            true
-                        ).ifAutocorrectAllowed {
+                            )}` used inline; add an import and use the simple name"
+                        ) {
                             finding.replacementElement.node.replaceWith(
                                 KtPsiFactory
                                     .contextual(finding.replacementElement, false)

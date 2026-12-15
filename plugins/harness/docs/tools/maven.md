@@ -124,10 +124,11 @@ This Java profile does not claim to configure arbitrary Kotlin Maven builds.
 
 For the bundled Kotlin `2.5.0` module, use a wrapper within its [supported Gradle range](gradle.md#kotlin-ruleset-integration) of `8.14` through `9.8.1`.
 For an existing supported Kotlin Maven build, copy the complete `tooling/kotlin/` module into a target-owned tooling directory and build its JAR with the target's normal Gradle task.
-Run KtLint through the target's existing Maven integration, such as `exec-maven-plugin`, and put the produced JAR on the KtLint CLI classpath.
+Run the JVM CLI `io.github.ktlint.core:ktlint-cli:2.0.0` through the target's existing Maven integration, such as `exec-maven-plugin`.
+Use `io.github.ktlint.core.Main` and pass the built JAR with `--ruleset=<path-to-jar>`.
 Make the Maven lint execution depend on the native Gradle `jar` task through the target's existing build orchestration when the two builds are coupled.
 If that orchestration cannot express the dependency, report the gap rather than requiring a hidden manual build step.
-KtLint discovers `com.ririnto.sinon.harness.ktlint.RuleSetProvider` through its `RuleSetProviderV3` service descriptor.
+KtLint discovers `com.ririnto.sinon.harness.ktlint.RuleSetProvider` through its `RuleSetV2Provider` service descriptor.
 Use the module coordinates `com.ririnto.sinon.harness:harness-kotlin:1.0.0` only as the local artifact identity.
 Do not claim that arbitrary Maven builds can consume the ruleset.
 Do not use a machine-specific `systemPath` or require a Maven publication for local installation.

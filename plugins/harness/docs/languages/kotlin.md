@@ -47,11 +47,11 @@ metadata:
         - https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html
         - https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Paths.html
     ktlint:
-      version: "1.8.0"
+      version: "2.0.0"
       url:
-        - https://github.com/pinterest/ktlint/blob/1.8.0/ktlint-ruleset-standard/src/main/kotlin/com/pinterest/ktlint/ruleset/standard/rules/BlankLineBetweenWhenConditions.kt
-        - https://raw.githubusercontent.com/ktlint/ktlint/1.8.0/ktlint-rule-engine-core/src/main/kotlin/com/pinterest/ktlint/rule/engine/core/api/RuleAutocorrectApproveHandler.kt
-        - https://raw.githubusercontent.com/ktlint/ktlint/1.8.0/ktlint-rule-engine/src/main/kotlin/com/pinterest/ktlint/rule/engine/api/KtLintRuleEngine.kt
+        - https://github.com/ktlint/ktlint/blob/2.0.0/ktlint-ruleset-standard/src/main/kotlin/io/github/ktlint/core/ruleset/standard/rules/BlankLineBetweenWhenConditions.kt
+        - https://raw.githubusercontent.com/ktlint/ktlint/2.0.0/ktlint-rule-engine-core/src/main/kotlin/io/github/ktlint/core/rule/engine/core/api/Rule.kt
+        - https://raw.githubusercontent.com/ktlint/ktlint/2.0.0/ktlint-rule-engine/src/main/kotlin/io/github/ktlint/core/rule/engine/api/KtLintRuleEngine.kt
 ---
 
 # Kotlin Rules

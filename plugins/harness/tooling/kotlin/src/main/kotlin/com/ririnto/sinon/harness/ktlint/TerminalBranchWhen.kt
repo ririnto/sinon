@@ -1,12 +1,10 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
 import org.jetbrains.kotlin.psi.KtBinaryExpression
 import org.jetbrains.kotlin.psi.KtDestructuringDeclarationEntry
 import org.jetbrains.kotlin.psi.KtExpression
@@ -22,26 +20,20 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * Flags complete if-else chains that compare one stable function parameter.
  */
 class TerminalBranchWhen :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:terminal-branch-when"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
     ) {
-        (node.psi as? KtIfExpression)?.let { expression -> expression.reportIfNecessary(emit) }
+    override fun beforeVisitChildNodes(node: ASTNode) {
+        (node.psi as? KtIfExpression)?.let { expression -> expression.reportIfNecessary() }
     }
 
-    private fun KtIfExpression.reportIfNecessary(
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
-    ) {
+    private fun KtIfExpression.reportIfNecessary() {
         takeUnless { branch -> branch.isElseIfBranch(parent) }
             ?.completeIfElseChain()
             ?.subjectName()
             ?.takeIf { subjectName -> hasStableFunctionParameter(subjectName) }
-            ?.let { _ -> emit(textOffset, "if/else chain compares one subject; use `when (subject)`", false) }
+            ?.let { _ -> emit(textOffset, "if/else chain compares one subject; use `when (subject)`") }
     }
 
     private fun KtIfExpression.completeIfElseChain(): List<KtIfExpression>? =

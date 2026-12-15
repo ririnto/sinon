@@ -1,11 +1,9 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtEnumEntry
 import org.jetbrains.kotlin.psi.KtObjectDeclaration
@@ -14,15 +12,11 @@ import org.jetbrains.kotlin.psi.KtObjectDeclaration
  * Flags companion objects that are not the first non-enum-entry declaration in their class or object body.
  */
 class CompanionObjectPosition :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:companion-object-position"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         (node.psi as? KtClassOrObject)
             ?.declarations
             ?.filterNot { declaration -> declaration is KtEnumEntry }
@@ -34,8 +28,7 @@ class CompanionObjectPosition :
                     .forEach { declaration ->
                         emit(
                             declaration.textOffset,
-                            "place the companion object before other class members",
-                            false
+                            "place the companion object before other class members"
                         )
                     }
             }

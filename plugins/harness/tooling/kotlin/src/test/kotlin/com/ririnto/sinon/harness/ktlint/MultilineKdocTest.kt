@@ -1,6 +1,6 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.RuleProvider
+import io.github.ktlint.core.rule.engine.core.api.RuleV2Provider
 import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -298,6 +298,6 @@ class MultilineKdocTest :
         }
     }) {
     companion object {
-        private val ruleProvider: RuleProvider = RuleProvider(::MultilineKdoc)
+        private val ruleProvider: RuleV2Provider = RuleV2Provider(::MultilineKdoc)
     }
 }

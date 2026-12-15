@@ -1,13 +1,11 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
-import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
+import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
+import com.intellij.psi.util.PsiTreeUtil
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -44,11 +42,10 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * Java `Path` remains the path type, and Java NIO operations without a Kotlin path equivalent remain valid.
  */
 class NoJavaPathApi :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:no-java-path-api"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
+    ) {
     private companion object {
         val FILE_PATH_HELPERS: Set<String> = setOf("exists", "isDirectory", "listFiles", "mkdirs")
         val FILES_HELPERS: Set<String> =
@@ -107,10 +104,7 @@ class NoJavaPathApi :
 
     private var nameBindings: List<NameBinding> = emptyList()
 
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
-    ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         (node.psi.containingFile as? KtFile)?.let { file ->
             if (file !== currentFile) {
                 currentFile = file
@@ -119,20 +113,19 @@ class NoJavaPathApi :
             when (val psi = node.psi) {
                 is KtDotQualifiedExpression -> {
                     if (psi.isJavaFileHelper()) {
-                        emit(psi.textOffset, "Use kotlin.io.path APIs instead of File path helpers", false)
+                        emit(psi.textOffset, "Use kotlin.io.path APIs instead of File path helpers")
                     }
                 }
 
                 is KtCallExpression -> {
                     if (psi.isJavaPathResolve()) {
-                        emit(psi.textOffset, "Use the kotlin.io.path division operator for Path child paths", false)
+                        emit(psi.textOffset, "Use the kotlin.io.path division operator for Path child paths")
                     } else if (psi.isJavaFilesHelper(file)) {
                         emit(
                             (psi.parent as? KtQualifiedExpression)
                                 ?.takeIf { expression -> expression.selectorExpression === psi }
                                 ?.textOffset ?: psi.textOffset,
-                            "Use kotlin.io.path APIs for this java.nio.file.Files helper",
-                            false
+                            "Use kotlin.io.path APIs for this java.nio.file.Files helper"
                         )
                     }
                 }

@@ -18,13 +18,13 @@ metadata:
       tag: v6.4.1
       url: https://raw.githubusercontent.com/gradle/actions/v6.4.1/setup-gradle/README.md
     ktlint:
-      version: 1.8.0
+      version: 2.0.0
       url:
-        - https://raw.githubusercontent.com/ktlint/ktlint/1.8.0/documentation/release-latest/docs/api/custom-rule-set.md
-        - https://raw.githubusercontent.com/ktlint/ktlint/1.8.0/ktlint-cli-ruleset-core/src/main/kotlin/com/pinterest/ktlint/cli/ruleset/core/api/RuleSetProviderV3.kt
+        - https://raw.githubusercontent.com/ktlint/ktlint/2.0.0/documentation/release-latest/docs/api/custom-rule-set.md
+        - https://raw.githubusercontent.com/ktlint/ktlint/2.0.0/ktlint-cli-ruleset-core/src/main/kotlin/io/github/ktlint/core/cli/ruleset/core/api/RuleSetV2Provider.kt
     ktlint Gradle:
-      version: 14.2.0
-      url: https://raw.githubusercontent.com/JLLeitschuh/ktlint-gradle/v14.2.0/README.md
+      version: 15.0.1
+      url: https://raw.githubusercontent.com/JLLeitschuh/ktlint-gradle/v15.0.1/README.md
     Kotlin Releases:
       url: https://kotlinlang.org/docs/releases.html
     Kotlin Gradle Compatibility:
@@ -154,18 +154,19 @@ Use this profile only when the target has Kotlin sources and a Gradle Kotlin int
 Copy `tooling/kotlin/src/` into the target's `buildSrc/src/`, including the tests.
 Keep the applicable license and notices with the copied rules, tests, and copy instructions.
 The target owns the installed asset and its configuration.
-Merge the provider line into `buildSrc/src/main/resources/META-INF/services/com.pinterest.ktlint.cli.ruleset.core.api.RuleSetProviderV3`.
+Use the `io.github.ktlint.core:ktlint-bom:2.0.0` platform and the `io.github.ktlint.core` group for the ruleset and engine modules.
+When upgrading, remove the Harness entry from the old service descriptor and preserve other providers.
+Merge the provider line into `buildSrc/src/main/resources/META-INF/services/io.github.ktlint.core.cli.ruleset.core.api.RuleSetV2Provider`.
 Preserve existing entries and add `com.ririnto.sinon.harness.ktlint.RuleSetProvider` only if it is absent.
 Keep the descriptor target-owned and preserve its existing content and file mode.
 Merge the module's dependencies, Kotlin and ktlint plugin versions, test configuration, and toolchain into the existing `buildSrc/build.gradle.kts`.
 Merge its `.editorconfig` policy into `buildSrc/.editorconfig` and preserve the target's existing settings.
-The Gradle sample demonstrates this integration and pins Kotlin `2.4.21`, ktlint engine `1.8.0`, ktlint Gradle plugin `14.2.0`, and JVM toolchain `25`.
+The Gradle sample demonstrates this integration and pins Kotlin `2.5.0`, ktlint engine `2.0.0`, ktlint Gradle plugin `15.0.1`, and JVM toolchain `25`.
 Keep the target's wrapper within the fully supported Gradle range for its Kotlin Gradle plugin version.
 
 | Kotlin Gradle plugin | Fully supported Gradle range | Harness catalog |
 | --- | --- | --- |
-| `2.5.0` | `8.14` through `9.8.1` | Kotlin ruleset and new Kotlin integrations |
-| `2.4.21` | `7.6.3` through `9.7.0` | Bundled Gradle sample |
+| `2.5.0` | `8.14` through `9.8.1` | Kotlin ruleset and Gradle sample |
 
 Run Gradle on a Java version supported by the selected wrapper.
 To check the standalone ruleset with Gradle 8.14, run Gradle on Java 21 and supply JDK 25 as the toolchain.
@@ -247,7 +248,7 @@ The GitLab catalog uses the `gradle:9.8.2-jdk25-ubi10` image for its Java runtim
 The target's checked-in wrapper selects the executed Gradle version and downloads that distribution when necessary.
 The image's bundled Gradle version does not select the wrapper's version.
 Gradle has no official LTS line.
-Gradle `9.8.2` falls outside the fully supported range for both Kotlin Gradle plugin versions in the table.
+Gradle `9.8.2` falls outside the fully supported range for Kotlin Gradle plugin `2.5.0`.
 Before adopting that image or the GitHub action versions, check their official releases and the target's Gradle wrapper and Java policy.
 Keep compatible target pins.
 The CI catalog assumes that the target contains a checked-in `./gradlew` wrapper.

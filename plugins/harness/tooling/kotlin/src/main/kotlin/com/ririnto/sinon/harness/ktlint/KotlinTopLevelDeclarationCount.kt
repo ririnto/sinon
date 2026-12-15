@@ -1,11 +1,9 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtClassOrObject
 import org.jetbrains.kotlin.psi.KtDeclaration
@@ -20,15 +18,11 @@ import org.jetbrains.kotlin.psi.KtTypeAlias
  * Files without declarations, private top-level functions, properties, and type aliases, and one top-level `fun main` do not count.
  */
 class KotlinTopLevelDeclarationCount :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:kotlin-top-level-declaration-count"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         (node.psi as? KtFile)
             ?.takeUnless(KtFile::isScript)
             ?.let { ktFile ->
@@ -58,7 +52,7 @@ class KotlinTopLevelDeclarationCount :
                             )
                     )
                 ) {
-                    emit(0, "declare a single top-level type declaration in this file", false)
+                    emit(0, "declare a single top-level type declaration in this file")
                 }
             }
     }
