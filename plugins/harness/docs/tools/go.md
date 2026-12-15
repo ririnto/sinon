@@ -84,9 +84,7 @@ The source profile enables `errcheck` for ignored errors, including blank assign
 The empty exclusion presets also prevent golangci-lint's standard error-handling exclusions from hiding these diagnostics.
 Keep target-owned exclusions when merging.
 
-`godoclint` starts from `default: none` and checks package comments, declaration comment openings, and unused documentation links.
-Read the [Go documentation requirements](../languages/go.md#documentation) when configuring these checks.
-It does not require a separate comment for every trivial declaration.
+`godoclint` starts from `default: none` and checks [existing comments](../languages/go.md#documentation) for formatting and unused documentation links.
 `containedctx` enforces the [Go context placement rule](../languages/go.md#context-and-concurrency).
 These checks enforce Go-specific contracts rather than multiline comment delimiters.
 
@@ -122,7 +120,7 @@ The command generates and serves the module's documentation as HTML and does not
 `-list=false` disables serving required dependency modules.
 Use `go doc -all <package>` to print one package's documentation as text without pkgsite.
 Run `pnpm check:go:lint` to validate documentation comments and fix its findings.
-The documentation server does not report every missing or unclear contract, so review the rendered API for useful descriptions and links.
+Check the rendered API for broken links and inaccurate descriptions.
 
 ## CI Behavior
 

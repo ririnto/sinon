@@ -157,10 +157,11 @@ Do not invent named-group support, add artificial wrappers, or add packages sole
 Preserve optional groups, selected matches, flags, Unicode, offsets, iteration, replacements, negative cases, evaluation order, and cleanup.
 Exclude third-party, vendored, and generated code from this convention's migration scope.
 
-Document public contracts in English using the language's documentation syntax.
+Explanatory comments and declaration documentation are optional, including for public APIs.
+When writing them, use English and the language's documentation syntax.
 Put each documentation comment sentence on its own source line when possible.
 Keep documentation comment rules in the source language's linter.
-Explain behavior and meaningful parameter, return, error, and link details where they help callers.
+In existing documentation, check that constraints, results, and errors match the implementation.
 Do not add comments that merely repeat a trivial declaration's name or type.
 Remove unnecessary blank lines inside functions.
 Preserve formatter-required spacing and whitespace in strings and fixtures.
@@ -171,7 +172,6 @@ Ban comments except declaration documentation and required tool directives, lice
 Do not add a suppression to make a rule pass.
 Never delete comments automatically because directives and legal text can affect behavior or obligations.
 The AST-aware checks diagnose only their proven placement contexts and preserve required directives and licenses.
-Move explanations that must survive to the relevant declaration documentation.
 
 Inline single-use variables and logic when lint and behavior allow.
 Leave variables declared inside each test in that test, even when used once.
@@ -181,7 +181,7 @@ Do not extract or retain helpers for hypothetical future reuse or test convenien
 Do not count test references as production reuse.
 Preserve types, nullability, evaluation count and order, side effects, resource lifetime, and required interfaces.
 Preserve exception timing, mutable snapshots, capture, and overload or receiver resolution.
-Explain a retained binding or helper when removing it would change behavior in a way a reviewer could miss.
+During review, check whether removing a binding or helper would change behavior.
 Do not suppress, weaken, or reconfigure lint to satisfy these preferences.
 
 Change production code only for a real product requirement or an actual defect.

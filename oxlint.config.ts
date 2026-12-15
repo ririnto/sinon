@@ -22,6 +22,14 @@ export default defineConfig({
     }
   ],
   rules: {
+    "jsdoc/require-param-description": "allow",
+    "jsdoc/require-property": "allow",
+    "jsdoc/require-property-description": "allow",
+    "jsdoc/require-returns-description": "allow",
+    "jsdoc/require-throws-description": "allow",
+    "jsdoc/require-yields": "allow",
+    "jsdoc/require-yields-description": "allow",
+    "typescript/ban-ts-comment": ["error", { "ts-expect-error": false }],
     "typescript/no-floating-promises": ["error", { ignoreVoid: false }],
     "oxc/no-accumulating-spread": "deny",
     "react-effects/no-direct-use-effect": "deny",

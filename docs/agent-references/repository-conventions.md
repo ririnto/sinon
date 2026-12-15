@@ -19,7 +19,7 @@ Formatting that `pnpm check` enforces is not repeated here.
 Use the POSIX shell dialect unless a script's shebang declares another dialect.
 Start scripts with `#!/usr/bin/env sh`, `# vim: set fileencoding=utf-8 :`, and `set -e`.
 Do not use `set -u`, `[[ ]]`, standalone bracket short-circuits, output suppression to `/dev/null`, or `|| true`.
-Use uppercase constants, lowercase variables, function docstrings, and visible diagnostics.
+Use uppercase constants, lowercase variables, and visible diagnostics.
 
 ## Source Changes
 
@@ -47,7 +47,7 @@ Do not extract or retain helpers for hypothetical future reuse or test convenien
 Do not count test references as production reuse.
 Preserve types, nullability, evaluation count and order, side effects, resource lifetime, and required interfaces.
 Preserve exception timing, mutable snapshots, capture, and overload or receiver resolution.
-Explain a retained binding or helper when removing it would change behavior in a way a reviewer could miss.
+During review, check whether removing a binding or helper would change behavior.
 Do not suppress, weaken, or reconfigure lint to satisfy these preferences.
 
 Remove unnecessary blank lines inside functions.
@@ -60,7 +60,8 @@ Change production code only for a real product requirement or an actual defect.
 Never change production code to accommodate tests, expose internals, add test hooks, or manufacture test seams.
 Adapt tests to production interfaces and behavior.
 
-Write docstrings and source documentation comments in English.
+Docstrings and source documentation comments are optional.
+Use English when writing them.
 State a contract or reason instead of restating the identifier.
 Use the language's multiline documentation form and put its opening and closing delimiters on separate lines.
 

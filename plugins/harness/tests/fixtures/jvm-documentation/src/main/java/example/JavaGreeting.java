@@ -4,9 +4,8 @@ package example;
  * Formats greetings for a recipient.
  */
 public final class JavaGreeting {
-    /**
-     * Creates a greeting formatter.
-     */
+    public static final String GREETING_PREFIX = "Hello, ";
+
     public JavaGreeting() {}
 
     /**
@@ -20,6 +19,6 @@ public final class JavaGreeting {
         if (name.isBlank()) {
             throw new IllegalArgumentException("name must not be blank");
         }
-        return "Hello, " + name;
+        return GREETING_PREFIX + name;
     }
 }

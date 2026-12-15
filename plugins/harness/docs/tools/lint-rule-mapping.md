@@ -21,8 +21,6 @@ metadata:
         - https://eslint.style/rules/padding-line-between-statements
     Vitest padding:
       url: https://raw.githubusercontent.com/vitest-dev/eslint-plugin-vitest/main/src/utils/padding.ts
-    JSDoc:
-      url: https://raw.githubusercontent.com/gajus/eslint-plugin-jsdoc/main/docs/rules/require-jsdoc.md
     TSDoc:
       url: https://raw.githubusercontent.com/microsoft/tsdoc/main/eslint-plugin/README.md
     Markdownlint:
@@ -45,7 +43,6 @@ metadata:
         - https://detekt.dev/docs/1.23.8/rules/potential-bugs/
         - https://detekt.dev/docs/1.23.8/rules/libraries/
         - https://detekt.dev/docs/1.23.8/rules/naming/
-        - https://raw.githubusercontent.com/detekt/detekt/v1.23.8/detekt-rules-documentation/src/main/kotlin/io/gitlab/arturbosch/detekt/rules/documentation/UndocumentedPublicProperty.kt
         - https://raw.githubusercontent.com/detekt/detekt/v1.23.8/detekt-rules-style/src/main/kotlin/io/gitlab/arturbosch/detekt/rules/style/ForbiddenSuppress.kt
 ---
 
@@ -71,7 +68,7 @@ Review source prose in context and keep punctuation diagnostics in Markdown wher
 | `function-spacing/no-blank-lines-in-functions` | Stylistic empty-line, block-padding, and statement-padding rules | Retain because physical gaps inside function expressions and proven-registration exceptions differ from global or statement-level padding. | `check:ultracite` runs the profile’s Oxlint configuration. |
 | `function-comments/no-inline-comments-in-functions` | Native `eslint/no-inline-comments` and `eslint-plugin-no-comments` | Retain because standalone explanatory comments, declaration attachment, directives, and licenses require different predicates without comment-removal fixes. | `check:ultracite` runs the profile’s Oxlint configuration. |
 | `test-spacing/sibling-test-spacing` | Native Jest padding and Vitest or Jest `padding-around-all` | Retain because exactly one blank line between adjacent proven registrations differs from generic padding around calls. | `check:ultracite` runs the profile’s Oxlint configuration. |
-| `tsdoc/require-export-tsdoc` | JSDoc `require-jsdoc` and `multiline-blocks`, plus TSDoc `syntax` | Retain for exported type and namespace documentation and for delimiter checks on existing blocks, including blocks attached to callable exports or public class members. | `check:ultracite` runs the profile’s Oxlint configuration. |
+| `tsdoc/multiline-export-tsdoc` | TSDoc `syntax` | Validate delimiter placement on existing blocks attached to exports and public members. | `check:ultracite` runs the profile’s Oxlint configuration. |
 | `react-effects/no-direct-use-effect` | React Compiler rules, including `set-state-in-effect` | Author a diagnostic-only rule because upstream accepts legitimate effects and does not prohibit every direct React effect call. | `check:ultracite` runs the profile’s Oxlint configuration. |
 
 The root configuration registers `eslint-plugin-react-hooks` through `jsPlugins` with `name: "react-hooks-js"` and `specifier: "eslint-plugin-react-hooks"`.
@@ -146,7 +143,6 @@ A syntax-only rule cannot distinguish a project’s `Regex` function from the st
 | `harness:no-line-comment` | Detekt `ForbiddenComment` | Token distinctions and KDoc, directive, shebang, and license exemptions exceed text-pattern matching. |
 | `harness:non-null-assertion` | Detekt unsafe-call and unnecessary-not-null rules | The policy diagnoses every non-null assertion token regardless of resolved type. |
 | `harness:null-comparison-identity` | Detekt null-equality rules | The policy targets equality operators against null literals rather than equals calls or referential equality. |
-| `harness:public-declaration-doc-comment` | Detekt undocumented public class rule | The visitor checks effectively public or protected classes, interfaces, and named non-companion objects. |
 | `harness:slf-direct-logging` | Detekt `ForbiddenMethodCall` | Syntax-proven logging receivers and alias exclusions differ from resolved method signatures and callable references. |
 | `harness:terminal-branch-when` | Detekt `UseIfInsteadOfWhen` | The policy recommends the opposite conversion for stable parameter comparison chains. |
 | `harness:unchecked-cast-suppression` | Detekt `ForbiddenSuppress` | Collection arguments and conditional safe annotation removal differ from upstream reporting without fixes. |

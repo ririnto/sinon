@@ -8,5 +8,5 @@ rust:
     - rustup component add clippy rustfmt
   script:
     - cargo fmt --all -- --check
-    - cargo clippy --locked --workspace --all-targets --all-features -- -D clippy::cognitive_complexity -D warnings
+    - cargo clippy --locked --workspace --all-targets --all-features -- -D clippy::cognitive_complexity -D warnings -D unsafe_op_in_unsafe_fn -A clippy::missing_safety_doc
     - cargo test --locked --workspace

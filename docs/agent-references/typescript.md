@@ -29,19 +29,17 @@ Run Ultracite, Markdownlint, TypeScript, and Vitest through the repository's pnp
 
 ## Exports And TSDoc
 
-Document exported functions and other callables with TSDoc when callers need details beyond the signature.
-For non-callable exports, attach TSDoc to the declaration, type, re-export, or default export.
-Write TSDoc in English in the multiline form: an opening `/**` line, meaningful English sentences on lines that begin with an asterisk, and a closing `*/` line.
+TSDoc is optional for all declarations and exports.
+When present, English TSDoc uses an opening `/**` line, sentences on lines beginning with an asterisk, and a closing `*/` line.
 Concise TSDoc states the contract, not a restatement of the name.
 Add `@param` only when it clarifies a constraint, unit, nullability, or other meaning beyond the identifier and type.
 Add `@return` only when it clarifies result meaning, constraints, units, or nullability beyond the signature.
-An unexported helper needs no TSDoc.
 
 ## Function Bodies And Comments
 
 Blank lines between functions and lint-required spacing stay.
 Put no inline comments inside a function body.
-An explanation that must survive becomes a TSDoc comment on the relevant declaration.
+Preserve type annotations, tool directives, and license notices.
 
 ## Bindings And Control Flow
 

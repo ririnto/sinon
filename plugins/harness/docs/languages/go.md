@@ -29,7 +29,7 @@ Error types stay named `XxxError`.
 Pass `context.Context` as the first parameter of request-scoped functions.
 Do not store contexts in structs.
 Pass them explicitly.
-Every goroutine launched inside a function must have a documented shutdown path: a context cancellation, a channel close, or a `WaitGroup` the caller joins.
+Every goroutine launched inside a function must have a shutdown path through context cancellation, a channel close, or a `WaitGroup` the caller joins.
 Never share memory between goroutines without synchronization.
 The race detector gate enforces this.
 
@@ -52,8 +52,7 @@ Use `slices` and `maps` packages over hand-written loops for standard operations
 
 ## Documentation
 
-Document exported contracts when the declaration alone does not explain their behavior.
-Explain constraints, results, errors, and relevant links when callers need them.
+Package and declaration comments are optional.
 Start a declaration's doc comment with its name.
 Package comments state the package's single responsibility.
 Comments stay grammatical English prose with no restatement of the signature.

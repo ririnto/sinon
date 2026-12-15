@@ -83,6 +83,9 @@ The cognitive complexity threshold is 25, and the validation commands explicitly
 This restriction lint is allowed by default, so setting its threshold alone does not activate it.
 The profile also sets `too-many-arguments-threshold` to 5 and `type-complexity-threshold` to 250.
 Clippy warns by default for `clippy::too_many_arguments`, and the workspace command's `-D warnings` denies that diagnostic.
+The profile excludes Clippy's default `missing_safety_doc` rule so public unsafe APIs can omit prose.
+It denies `unsafe_op_in_unsafe_fn` so an unsafe function still needs an explicit unsafe block for unsafe operations.
+[Check unsafe preconditions](../languages/rust.md#unsafe-and-recursion) at each use.
 Keep additional package-specific Clippy lint tables and Cargo-deny rules in target-owned configuration.
 
 ## Formatter Compatibility
@@ -107,7 +110,7 @@ Run inside the workspace root:
 
 ```sh
 cargo fmt --all -- --check
-cargo clippy --locked --workspace --all-targets --all-features -- -D clippy::cognitive_complexity -D warnings
+cargo clippy --locked --workspace --all-targets --all-features -- -D clippy::cognitive_complexity -D warnings -D unsafe_op_in_unsafe_fn -A clippy::missing_safety_doc
 cargo test --locked --workspace
 RUSTDOCFLAGS="${RUSTDOCFLAGS:+$RUSTDOCFLAGS }-D warnings" cargo doc --workspace --no-deps
 ```
@@ -115,9 +118,9 @@ RUSTDOCFLAGS="${RUSTDOCFLAGS:+$RUSTDOCFLAGS }-D warnings" cargo doc --workspace 
 `cargo fmt --all` applies formatting.
 Use the check form while materializing profile settings.
 Apply formatting only for an authorized source change after confirming that the output preserves comments and literals.
-`cargo clippy --fix --workspace --all-targets --all-features --allow-dirty --allow-staged -- -D clippy::cognitive_complexity -D warnings` applies safe machine-applicable fixes.
+`cargo clippy --fix --workspace --all-targets --all-features --allow-dirty --allow-staged -- -D clippy::cognitive_complexity -D warnings -D unsafe_op_in_unsafe_fn -A clippy::missing_safety_doc` applies safe machine-applicable fixes.
 Never use `--broken-code`.
-The `--all-targets --all-features -- -D clippy::cognitive_complexity -D warnings` lint strictness and the `--workspace` test scope are project choices, not universal defaults.
+The `--all-targets --all-features -- -D clippy::cognitive_complexity -D warnings -D unsafe_op_in_unsafe_fn -A clippy::missing_safety_doc` lint strictness and the `--workspace` test scope are project choices, not universal defaults.
 Match the target's own documented gate when it differs.
 When feature combinations are mutually exclusive, use the target's supported feature matrix while retaining its lint strictness.
 `cargo doc` generates workspace API HTML under `target/doc` and denies emitted warnings, including broken intra-doc links.

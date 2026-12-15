@@ -44,20 +44,17 @@ Private helper return annotations remain optional outside special, static, and c
 Ruff also requires argument annotations on private helpers because its argument checks do not distinguish public visibility.
 Prefer `match` statements over long `if/elif` chains when dispatching on one value.
 JS-style braces and Kotlin syntax do not apply to Python.
-Use Python's suite syntax and docstrings.
+Use Python's suite syntax.
 Recursion is bounded by the interpreter stack.
 Convert deep recursion to iteration when depth scales with input size.
 
 ## Documentation
 
-Document meaningful public module, class, and function contracts in imperative prose.
-Include parameter semantics, return behavior, and raised errors when those details help callers.
-Do not add boilerplate to trivial declarations merely to satisfy a missing-docstring rule.
-Use multiline docstrings, including one-sentence docstrings.
+Module, class, and function docstrings are optional.
+When present, docstrings span multiple lines, even for a single sentence.
 Put opening and closing triple quotes on separate lines.
 Put each docstring sentence on its own source line when possible.
 One short paragraph states the contract.
 Add parameters and return descriptions only when they clarify semantics.
 Do not restate the type hints in prose.
 Ruff checks quote placement for multiline docstrings but cannot require single-line docstrings to expand.
-Review that remaining requirement manually.

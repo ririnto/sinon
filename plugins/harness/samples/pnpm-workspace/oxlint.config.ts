@@ -29,11 +29,8 @@ export default defineConfig({
     {
       files: ["**/*.{js,jsx,mjs,cjs}"],
       rules: {
-        "jsdoc/require-param": "deny",
         "jsdoc/require-param-name": "deny",
         "jsdoc/require-param-type": "deny",
-        "jsdoc/require-returns": "deny",
-        "jsdoc/require-returns-description": "allow",
         "jsdoc/require-returns-type": "deny"
       }
     }
@@ -41,6 +38,13 @@ export default defineConfig({
   rules: {
     "function-comments/no-inline-comments-in-functions": "deny",
     "function-spacing/no-blank-lines-in-functions": "deny",
+    "jsdoc/require-param-description": "allow",
+    "jsdoc/require-property": "allow",
+    "jsdoc/require-property-description": "allow",
+    "jsdoc/require-returns-description": "allow",
+    "jsdoc/require-throws-description": "allow",
+    "jsdoc/require-yields": "allow",
+    "jsdoc/require-yields-description": "allow",
     "oxc/no-accumulating-spread": "deny",
     "react-effects/no-direct-use-effect": "deny",
     "react-hooks-js/immutability": "deny",
@@ -49,7 +53,8 @@ export default defineConfig({
     "react-hooks-js/set-state-in-effect": "deny",
     "react-hooks-js/set-state-in-render": "deny",
     "test-spacing/sibling-test-spacing": "deny",
-    "tsdoc/require-export-tsdoc": "deny",
+    "tsdoc/multiline-export-tsdoc": "deny",
+    "typescript/ban-ts-comment": ["error", { "ts-expect-error": false }],
     "typescript/consistent-type-imports": [
       "error",
       { fixStyle: "separate-type-imports", prefer: "type-imports" }

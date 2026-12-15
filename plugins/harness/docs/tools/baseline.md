@@ -35,6 +35,9 @@ Select it only for TypeScript projects.
 An existing native Gradle version catalog remains target-owned.
 Rust formatter, Clippy, toolchain and EditorConfig files also remain target-owned, including hidden formatter/linter names and the legacy toolchain filename.
 For an existing configured root or a polyglot root, use the profile's bounded merges rather than overwriting its manifest or applying competing installers.
+When updating an older Harness installation, remove inherited comment requirements from the copied profiles, rule registrations, and CI commands together.
+Replace the TypeScript plugin and its rule key together and remove the retired Kotlin declaration rule and its tests from the copied ruleset.
+Preserve target-owned settings and verify that undocumented declarations pass while malformed documentation still fails the applicable checks.
 
 | Profile | Native selection | Canonical manifest source |
 | --- | --- | --- |

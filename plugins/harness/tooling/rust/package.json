@@ -4,7 +4,7 @@
     "check:markdownlint-cli2": "markdownlint-cli2",
     "check:rust": "run-p check:rust:*",
     "check:rust:format": "cargo fmt --all -- --check",
-    "check:rust:lint": "cargo clippy --locked --workspace --all-targets --all-features -- -D clippy::cognitive_complexity -D warnings",
+    "check:rust:lint": "cargo clippy --locked --workspace --all-targets --all-features -- -D clippy::cognitive_complexity -D warnings -D unsafe_op_in_unsafe_fn -A clippy::missing_safety_doc",
     "check:test": "cargo test --locked --workspace",
     "fix": "run-p fix:*",
     "fix:markdownlint-cli2": "markdownlint-cli2 --fix",

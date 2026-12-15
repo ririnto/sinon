@@ -83,7 +83,7 @@ class NoLineCommentTest :
             assertSoftly(KtLintRuleTestEngine.execute(ruleProvider, source)) {
                 diagnostics.shouldContainExactlyInAnyOrder(listOf(comment(1, 1), comment(2, 1)))
                 diagnostics.map(KtLintRuleTestEngine.Diagnostic::detail) shouldBe
-                    List(2) { "Keep required notices. Put discretionary rationale in KDoc on the declaration." }
+                    List(2) { "Keep required notices and tool directives. Remove ordinary line and block comments." }
                 formattedCode shouldBe source
             }
         }

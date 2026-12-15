@@ -7,7 +7,6 @@ import com.pinterest.ktlint.rule.engine.core.api.RuleProvider
 import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 
 /**
@@ -88,15 +87,12 @@ class RuleSetProviderTest :
             }
         }
 
-        test("accepts an undocumented public function with all Harness rules enabled") {
+        test("accepts undocumented public declarations with all Harness rules enabled") {
             val diagnostics = mutableListOf<String>()
             KtLintRuleEngine(ruleProviders = RuleSetProvider().getRuleProviders())
                 .lint(
                     Code.fromSnippet(
                         """
-                        /**
-                         * Provides an integer answer.
-                         */
                         class Probe {
                             fun answer(): Int = 42
                         }
@@ -104,12 +100,5 @@ class RuleSetProviderTest :
                     )
                 ) { error -> diagnostics.add(error.detail) }
             diagnostics.shouldBeEmpty()
-        }
-
-        test("reports an undocumented public class without any configuration") {
-            val rules: MutableList<String> = mutableListOf()
-            KtLintRuleEngine(ruleProviders = RuleSetProvider().getRuleProviders())
-                .lint(Code.fromSnippet("class Service\n")) { error -> rules.add(error.ruleId.value) }
-            rules shouldContain "harness:public-declaration-doc-comment"
         }
     })

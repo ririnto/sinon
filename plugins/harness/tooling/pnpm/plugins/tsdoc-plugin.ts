@@ -101,7 +101,7 @@ const variableName = (node: ESTree.VariableDeclaration): string =>
 /**
  * Check TSDoc on exported TypeScript public API declarations.
  */
-const exportTsdocRule = {
+const multilineExportTsdocRule = {
   create(context: Context) {
     const { sourceCode } = context;
     const checkedClasses = new WeakSet<ESTree.Class>();
@@ -124,41 +124,32 @@ const exportTsdocRule = {
         (comment) => comment.type === "Block" && comment.value.startsWith("*")
       );
     /**
-     * Report missing TSDoc or delimiters that share a documentation line.
+     * Report delimiters that share a documentation line.
      *
      * @param node AST node to attach the diagnostic to.
      * @param kind Human-readable declaration kind for the diagnostic message.
      * @param name Human-readable declaration name for the diagnostic message.
-     * @param requirePresence Whether a missing comment is a diagnostic.
      * @returns Nothing.
      */
-    const report = (
-      node: ESTree.Node,
-      kind: string,
-      name: string,
-      requirePresence = true
-    ): void => {
-      const comments = tsdocComments(node);
+    const report = (node: ESTree.Node, kind: string, name: string): void => {
       if (
-        (comments.length === 0 && requirePresence) ||
-        (comments.length > 0 &&
-          !comments.every(
-            (comment) =>
-              /^\*[ \t]*\r?\n[\s\S]*\r?\n[ \t]*$/u.test(comment.value) &&
-              /^[ \t]*$/u.test(
-                sourceCode.text.slice(
-                  sourceCode.text.lastIndexOf("\n", comment.start - 1) + 1,
-                  comment.start
-                )
-              ) &&
-              /^[ \t\r]*$/u.test(
-                sourceCode.text.slice(comment.end).split("\n", 1)[0] ?? ""
+        tsdocComments(node).some(
+          (comment) =>
+            !/^\*[ \t]*\r?\n[\s\S]*\r?\n[ \t]*$/u.test(comment.value) ||
+            !/^[ \t]*$/u.test(
+              sourceCode.text.slice(
+                sourceCode.text.lastIndexOf("\n", comment.start - 1) + 1,
+                comment.start
               )
-          ))
+            ) ||
+            !/^[ \t\r]*$/u.test(
+              sourceCode.text.slice(comment.end).split("\n", 1)[0] ?? ""
+            )
+        )
       ) {
         context.report({
           data: { kind, name },
-          messageId: comments.length === 0 ? "missingTsdoc" : "multilineTsdoc",
+          messageId: "multilineTsdoc",
           node
         });
       }
@@ -179,8 +170,7 @@ const exportTsdocRule = {
               element.type.endsWith("PropertyDefinition")
                 ? "property"
                 : "method",
-              nodeName(element),
-              false
+              nodeName(element)
             );
           }
         }
@@ -210,14 +200,7 @@ const exportTsdocRule = {
             kind,
             node.type === "VariableDeclaration"
               ? variableName(node)
-              : nodeName(node),
-            node.type !== "TSTypeAliasDeclaration" &&
-              node.type !== "FunctionDeclaration" &&
-              node.type !== "TSDeclareFunction" &&
-              (node.type !== "VariableDeclaration" ||
-                node.declarations.some(
-                  ({ init }) => init?.type === "ClassExpression"
-                ))
+              : nodeName(node)
           );
           if (node.type === "VariableDeclaration") {
             for (const declaration of node.declarations) {
@@ -246,16 +229,12 @@ const exportTsdocRule = {
             checkedVariableDeclarators.add(declarator);
             const documentationNode =
               tsdocComments(declaration).length > 0 ? declaration : node;
-            if (!checkedVariableComments.has(documentationNode)) {
-              if (tsdocComments(documentationNode).length > 0) {
-                checkedVariableComments.add(documentationNode);
-              }
-              report(
-                documentationNode,
-                "variable",
-                name,
-                declarator.init?.type === "ClassExpression"
-              );
+            if (
+              !checkedVariableComments.has(documentationNode) &&
+              tsdocComments(documentationNode).length > 0
+            ) {
+              checkedVariableComments.add(documentationNode);
+              report(documentationNode, "variable", name);
             }
           }
           if (declarator.init?.type === "ClassExpression") {
@@ -320,11 +299,9 @@ const exportTsdocRule = {
   },
   meta: {
     docs: {
-      description: "Check TSDoc on exported TypeScript public API declarations."
+      description: "Check TSDoc delimiter lines on exported TypeScript APIs."
     },
     messages: {
-      missingTsdoc:
-        'Missing TSDoc for exported public API {{kind}} "{{name}}".',
       multilineTsdoc:
         'Use multiline TSDoc with opening and closing delimiters on separate lines for exported public API {{kind}} "{{name}}".'
     },
@@ -338,7 +315,7 @@ const exportTsdocRule = {
 const plugin = {
   meta: { name: "tsdoc" },
   rules: {
-    "require-export-tsdoc": exportTsdocRule
+    "multiline-export-tsdoc": multilineExportTsdocRule
   }
 } satisfies Plugin;
 

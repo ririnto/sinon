@@ -85,6 +85,8 @@ linters:
         - diagnostic
         - style
         - performance
+      disabled-checks:
+        - whyNoLint
     gomoddirectives:
       replace-local: true
     godoclint:
@@ -92,18 +94,15 @@ linters:
       enable:
         - pkg-doc
         - single-pkg-doc
-        - require-pkg-doc
         - start-with-name
         - no-unused-link
     govet:
       enable-all: true
     nolintlint:
-      require-explanation: true
       require-specific: true
     revive:
       severity: warning
       rules:
-        - name: blank-imports
         - name: context-as-argument
         - name: context-keys-type
         - name: dot-imports
@@ -114,7 +113,6 @@ linters:
         - name: increment-decrement
         - name: var-naming
         - name: var-declaration
-        - name: package-comments
         - name: range
         - name: receiver-naming
         - name: time-naming
@@ -129,6 +127,7 @@ linters:
     staticcheck:
       checks:
         - all
+        - -ST1000
   exclusions:
     generated: lax
     presets: []

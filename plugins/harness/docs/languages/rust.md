@@ -40,7 +40,7 @@ Use `Cow<'_, str>` only for a demonstrated allocation or ownership benefit.
 ## Option, Result, And Panics
 
 Return `Result` for recoverable failures and `Option` for absent values.
-Reserve `panic!`, `unwrap`, and `expect` for initialization and invariant violations with a written justification.
+Reserve `panic!`, `unwrap`, and `expect` for initialization and invariant violations.
 Prefer an explanatory `expect` message when an invariant justifies a panic.
 Use pattern matching instead of checking a value and then unwrapping it.
 Propagate recoverable errors with `?` and preserve meaningful error types and context at module boundaries.
@@ -75,12 +75,8 @@ Keep slices, owned collections, and direct loops when they make application code
 
 ## Documentation
 
-Document meaningful effectively public contracts with `///` prose stating behavior, relevant parameters, errors, and panics.
-Use links where they help callers navigate related API items.
-Do not add boilerplate to trivial items merely to satisfy a missing-docs lint.
-Account for enclosing-module visibility before treating an item as public API.
-Use doc-comment examples for non-trivial APIs.
-Verify them through the target's documentation-test gate.
+Module and item documentation is optional.
+Verify existing examples through the documentation-test gate.
 Keep module-level `//!` prose to one short paragraph.
 Rustdoc syntax owns the format.
 Put each doc comment sentence on its own source line when possible.
@@ -89,7 +85,8 @@ Do not import Javadoc conventions.
 ## Unsafe And Recursion
 
 Prefer a safe API and isolate necessary unsafe operations behind a sound interface.
-Every `unsafe` block requires a `// SAFETY:` comment explaining why its invariants hold at that use.
-Document caller obligations in a `# Safety` section on public unsafe functions and traits.
+Check each unsafe operation against its preconditions, including validity, alignment, lifetimes, and aliasing.
+Verify caller obligations at the call sites using the implementation, tests, and existing API contracts.
+Reject unsound uses even when a safety comment is present.
 Recursion on untrusted input must be bounded.
 The compiler does not guarantee tail-call optimization, so convert deep recursion into iteration with an explicit stack.

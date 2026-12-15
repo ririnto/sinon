@@ -87,9 +87,8 @@ The profile adds `PTH` for pathlib replacements and explicit annotation and docs
 Read the [Python annotation requirements](../languages/python.md#syntax-and-style) when configuring the annotation checks.
 The selected checks are `ANN001` through `ANN003`, `ANN201`, `ANN204`, `ANN205`, and `ANN206`.
 `ANN202` is not selected.
-Read the [Python docstring requirements](../languages/python.md#documentation) when configuring documentation checks.
+See [Python docstring formatting](../languages/python.md#documentation) for existing docstrings.
 The selected docstring checks are `D209` and `D213`.
-Review public contracts for useful docstrings without requiring boilerplate for trivial declarations.
 The profile enables no preview rules and avoids formatter-conflicting rules such as `D203`, `D206`, and `D212`.
 Its 120-column line length matches the Python EditorConfig section.
 
@@ -149,7 +148,7 @@ Add that stage to the target's pipeline stages when it does not exist.
 
 ## Known Limitations
 
-- Follow the [Python documentation review requirements](../languages/python.md#documentation) for docstring layout beyond Ruff's checks.
+- Check [docstring layout](../languages/python.md#documentation) when docstrings are present.
 - A local run needs the uv executable.
   When it is missing, report the gap and run nothing in its place.
 - `uv.lock` is generated output.

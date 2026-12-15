@@ -15,12 +15,10 @@ The [pnpm tool reference](../tools/pnpm.md) owns commands and configuration.
 
 ## Documentation
 
-Document exported classes and other public non-callable declarations with JSDoc when they have a public contract.
-Document exported functions and public methods when callers need details beyond the declaration.
-Use `@param` and `@returns` tags when they clarify the accepted inputs or returned value.
+JSDoc is optional for all exports and members.
 Do not add a type tag when the JavaScript syntax already expresses the type through a stable public contract.
 Keep JSDoc type annotations that tools use to check JavaScript.
-Use multiline JSDoc in maintained source and code samples.
+When present, JSDoc spans multiple lines in maintained source and code samples.
 Put the opening `/**` and closing `*/` delimiters on separate lines.
 Put each JSDoc sentence on its own source line when possible.
 

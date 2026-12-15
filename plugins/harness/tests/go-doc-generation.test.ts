@@ -1,6 +1,12 @@
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { cp, mkdtempDisposable, readFile, writeFile } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtempDisposable,
+  readFile,
+  writeFile
+} from "node:fs/promises";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -104,7 +110,7 @@ test.skipIf(
   process.env.HARNESS_GO_DOCS_TEST === undefined ||
     process.env.HARNESS_GO_DOCS_TEST === ""
 )(
-  "Go documentation lint reports an unused link without requiring trivial comments",
+  "Go lint accepts undocumented declarations and reports unused documentation links",
   async () => {
     await using temporary = await mkdtempDisposable(
       path.join(tmpdir(), "sinon-go-doc-lint-")
@@ -130,6 +136,11 @@ test.skipIf(
       });
     const setup = run("go:tools");
     expect(setup.status, setup.stderr).toBe(0);
+    await mkdir(path.join(directory, "fallback"));
+    await writeFile(
+      path.join(directory, "fallback/label.go"),
+      'package fallback\n\nimport _ "image/png"\n\nfunc Label() string {\n\treturn "Unknown"\n}\n'
+    );
     const source = path.join(directory, "lookup.go");
     const correct = await readFile(source, "utf-8");
     const passing = run("check:go:lint");

@@ -15,13 +15,9 @@ The [pnpm tool reference](../tools/pnpm.md) owns TypeScript project detection, O
 
 ## Exports And TSDoc
 
-Document meaningful public contracts with TSDoc at the declaration.
-The configured check requires comments on exported classes, variables initialized with class expressions, interfaces, enums, namespaces, and import aliases.
-Comments on exported functions, type aliases, other variables, and selected public class members must use the multiline format when present.
-For a locally declared identifier exported through a list, default export, or export assignment, the configured check accepts documentation on either the declaration or the export.
-External re-exports inherit documentation from their originating declarations.
-The check does not inspect non-identifier default or assignment expressions, so review their public contracts manually.
-Write TSDoc in English using the multiline form.
+TSDoc is optional for all declarations, exports, and members.
+The lint check validates delimiter placement on existing blocks.
+When present, TSDoc uses English and the multiline form.
 Put the opening `/**` and closing `*/` delimiters on separate lines.
 Put each TSDoc sentence on its own source line beginning with `*` when possible.
 
@@ -36,9 +32,6 @@ export type PressureSignal = (() => boolean) | null
 Concise TSDoc states the contract, not a restatement of the name.
 Add `@param` only when it clarifies a constraint, unit, nullability, or other meaning beyond the identifier and type.
 Add `@return` only when it clarifies result meaning, constraints, units, or nullability beyond the signature.
-Explain error behavior and link related public declarations when those details help callers.
-The lint check enforces the presence requirements above and checks delimiter placement on existing TSDoc.
-An unexported helper needs no TSDoc.
 
 ## Function Bodies And Comments
 

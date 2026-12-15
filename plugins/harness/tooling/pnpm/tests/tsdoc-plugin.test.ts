@@ -17,7 +17,7 @@ const writeConfig = async (directory: string): Promise<void> => {
       jsPlugins: [
         fileURLToPath(new URL("../plugins/tsdoc-plugin.ts", import.meta.url))
       ],
-      rules: { "tsdoc/require-export-tsdoc": "error" }
+      rules: { "tsdoc/multiline-export-tsdoc": "error" }
     })
   );
 };
@@ -38,7 +38,7 @@ test.for([false, true])(
     await writeConfig(directory);
     await writeFile(
       path.join(directory, filename),
-      `${doc}export const Service = class {\n${memberDoc}  read() {\n    return this;\n  }\n};\n`
+      `${documented ? doc : ""}export const Service = class {\n${memberDoc}  read() {\n    return this;\n  }\n};\n`
     );
     if (documented) {
       const formatted = await runUltracite(fixture, filename, signal, "fix");
@@ -106,17 +106,12 @@ test.concurrent("Ultracite checks TSDoc delimiter lines on exports and methods",
             diagnostic.message.includes("Use multiline TSDoc")
           )
         ).toHaveLength(8);
-        expect(
-          diagnostics.filter((diagnostic: { message: string }) =>
-            diagnostic.message.includes("Missing TSDoc")
-          )
-        ).toHaveLength(0);
       }
     })
   );
 }, 30_000);
 
-test.concurrent("Ultracite checks declarations and members without requiring export wrapper comments", async ({
+test.concurrent("Ultracite accepts undocumented declarations, methods, and export wrappers", async ({
   expect,
   signal
 }) => {
@@ -143,7 +138,7 @@ test.concurrent("Ultracite checks declarations and members without requiring exp
     `${validStatements.join("\n")}\nconst local = 1;\n`
   );
   await writeFile(
-    path.join(directory, "invalid.ts"),
+    path.join(directory, "undocumented.ts"),
     [
       "export function parse() { return 1; }",
       "export interface Shape { size: number; }",
@@ -155,7 +150,7 @@ test.concurrent("Ultracite checks declarations and members without requiring exp
       "export * from './other.js';",
       "export { a } from './other.js';",
       "const local = 1;\nexport { local };",
-      `${doc}export abstract class Base {\n  abstract run(): void;\n  handler = () => 1;\n  static build = function build() { return 1; };\n}`
+      "export abstract class Base {\n  abstract run(): void;\n  handler = () => 1;\n  static build = function build() { return 1; };\n}"
     ].join("\n")
   );
   await writeFile(
@@ -168,33 +163,20 @@ test.concurrent("Ultracite checks declarations and members without requiring exp
   );
   await writeFile(
     path.join(directory, "default-class.ts"),
-    `${doc}export default class {\n  read() {\n    return 1;\n  }\n}\n`
+    "export default class {\n  read() {\n    return 1;\n  }\n}\n"
   );
-  const formatted = await runUltracite(fixture, "valid.ts", signal, "fix");
+  const filenames = [
+    "valid.ts",
+    "undocumented.ts",
+    "assignment.ts",
+    "default-function.ts",
+    "default-class.ts"
+  ];
+  const formatted = await runUltracite(fixture, filenames, signal, "fix");
   expect(formatted.status).toBe(0);
-  const valid = await runUltracite(fixture, "valid.ts", signal);
+  const valid = await runUltracite(fixture, filenames, signal);
   expect(valid.diagnostics).toEqual([]);
   expect(valid.status).toBe(0);
-  const invalid = await runUltracite(fixture, "invalid.ts", signal);
-  expect(invalid.status).toBe(1);
-  expect(invalid.diagnostics.map(({ message }) => message)).toEqual([
-    'Missing TSDoc for exported public API interface "Shape".',
-    'Missing TSDoc for exported public API enum "Mode".',
-    'Missing TSDoc for exported public API namespace "Space".'
-  ]);
-  const assignment = await runUltracite(fixture, "assignment.ts", signal);
-  expect(assignment.diagnostics.map(({ message }) => message)).toEqual([]);
-  await waitForFixtureTasks(
-    ["default-function.ts", "default-class.ts"].map(async (filename) => {
-      const { diagnostics, status } = await runUltracite(
-        fixture,
-        filename,
-        signal
-      );
-      expect(diagnostics, filename).toEqual([]);
-      expect(status, filename).toBe(0);
-    })
-  );
 }, 30_000);
 
 test.concurrent("Ultracite checks each indirectly exported variable in a shared declaration", async ({
@@ -210,18 +192,19 @@ test.concurrent("Ultracite checks each indirectly exported variable in a shared 
       "/**\n * Expose the label.\n */\nexport { label };\n" +
       "export { compute };\nexport { compute as calculate, Service };\n"
   );
-  const result = await runUltracite(fixture, "source.ts", signal);
-  expect(result.status).toBe(1);
-  expect(result.diagnostics.map(({ message }) => message)).toEqual([
-    'Missing TSDoc for exported public API variable "Service".'
-  ]);
   await writeFile(
     path.join(directory, "documented.ts"),
     "/**\n * Expose the value and calculation.\n */\n" +
       "const label = 1, compute = () => 42;\nexport { label };\nexport { compute };\n"
   );
-  const documented = await runUltracite(fixture, "documented.ts", signal);
-  expect(documented.diagnostics).toEqual([]);
+  const formatted = await runUltracite(
+    fixture,
+    ["source.ts", "documented.ts"],
+    signal,
+    "fix"
+  );
+  expect(formatted.status).toBe(0);
+  expect(formatted.diagnostics).toEqual([]);
 }, 30_000);
 
 test.concurrent.for(
@@ -265,7 +248,7 @@ test.concurrent.for(
     );
     const directFilename = `direct.${extension}`;
     const indirectFilename = `indirect.${extension}`;
-    const indirectValuesFilename = `indirect-values.${extension}`;
+    const malformedFilename = `malformed.${extension}`;
     await writeFile(
       path.join(directory, directFilename),
       "export class Service { run() {} }\n"
@@ -275,8 +258,8 @@ test.concurrent.for(
       `class Service {}\nexport { Service };\nexport default Service;\n`
     );
     await writeFile(
-      path.join(directory, indirectValuesFilename),
-      "function lookup() {}\ntype Key = string;\nconst value = 1;\nconst load = () => 1;\nexport { lookup, Key, value, load };\nexport { lookup as find };\n"
+      path.join(directory, malformedFilename),
+      `${declaration} {\n/** Improper delimiters. */\nrun() { return this; }\n};\nexport { Service };\nexport default Service;\n`
     );
     const fix = await runUltracite(fixture, documentedFilenames, signal, "fix");
     expect(fix.status).toBe(0);
@@ -291,36 +274,17 @@ test.concurrent.for(
       ...undocumentedFixtures.map(({ filename }) => filename),
       directFilename,
       indirectFilename,
-      indirectValuesFilename
+      malformedFilename
     ];
     const otherResult = await runUltracite(fixture, otherFilenames, signal);
     expect(otherResult.status).toBe(1);
-    expect(
-      otherResult.diagnostics.filter(
-        ({ filename }) => !otherFilenames.includes(filename ?? "")
-      )
-    ).toEqual([]);
-    for (const { filename } of undocumentedFixtures) {
-      expect(
-        otherResult.diagnostics
-          .filter((diagnostic) => diagnostic.filename === filename)
-          .map(({ message }) => message)
-      ).toEqual([]);
-    }
-    expect(
-      otherResult.diagnostics.filter(
-        (diagnostic) => diagnostic.filename === directFilename
-      )
-    ).toHaveLength(1);
-    expect(
-      otherResult.diagnostics
-        .filter((diagnostic) => diagnostic.filename === indirectFilename)
-        .map(({ message }) => message)
-    ).toEqual(['Missing TSDoc for exported public API class "Service".']);
-    expect(
-      otherResult.diagnostics
-        .filter((diagnostic) => diagnostic.filename === indirectValuesFilename)
-        .map(({ message }) => message)
-    ).toEqual([]);
+    expect(otherResult.diagnostics).toMatchObject([
+      {
+        code: "tsdoc(multiline-export-tsdoc)",
+        filename: malformedFilename,
+        message:
+          'Use multiline TSDoc with opening and closing delimiters on separate lines for exported public API method "run".'
+      }
+    ]);
   }
 );
