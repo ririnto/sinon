@@ -223,6 +223,74 @@ describe("pnpm profile configuration", () => {
     ).toEqual(["plugins/harness/tooling/pnpm/violation.ts"]);
   }, 60_000);
 
+  test("Ultracite uses the repository formatter inside pnpm sources", async () => {
+    await using temporary = await mkdtempDisposable(
+      path.join(tmpdir(), "sinon-pnpm-format-")
+    );
+    const { path: directory } = temporary;
+    await preparePackageRoot(directory);
+    await copyFile(
+      path.resolve(profileDirectory, "../../../../oxfmt.config.ts"),
+      path.join(directory, "base.ts")
+    );
+    await writeFile(
+      path.join(directory, "oxfmt.config.ts"),
+      'import base from "./base.ts";\nexport default { ...base, singleQuote: true };\n'
+    );
+    await copyFile(
+      path.resolve(profileDirectory, "../../../../oxlint.config.ts"),
+      path.join(directory, "oxlint.config.ts")
+    );
+    const sources = [
+      "plugins/harness/tooling/pnpm",
+      "plugins/harness/samples/pnpm-workspace"
+    ];
+    await waitForFixtureTasks(
+      sources.map(async (source) => {
+        const target = path.join(directory, source);
+        await cp(
+          path.resolve(profileDirectory, "../../../..", source),
+          target,
+          {
+            filter: (file) => path.basename(file) !== "node_modules",
+            recursive: true
+          }
+        );
+        await writeFile(
+          path.join(target, "probe.ts"),
+          'export const value = "ok";\n'
+        );
+        await writeFile(path.join(target, "probe.md"), "#   Heading\n");
+      })
+    );
+    const files = sources.flatMap((source) => [
+      `${source}/probe.ts`,
+      `${source}/probe.md`
+    ]);
+    const invalid = runPackageScript(directory, "check:ultracite", ...files);
+    expect(invalid.status).toBe(1);
+    expect(invalid.stdout.toString() + invalid.stderr.toString()).toContain(
+      "Format issues"
+    );
+    const fixed = runPackageScript(directory, "fix:ultracite", ...files);
+    expect(
+      fixed.status,
+      fixed.stdout.toString() + fixed.stderr.toString()
+    ).toBe(0);
+    await waitForFixtureTasks(
+      files.map(async (file) => {
+        expect(await readFile(path.join(directory, file), "utf-8")).toBe(
+          file.endsWith(".md")
+            ? "#   Heading\n"
+            : "export const value = 'ok';\n"
+        );
+      })
+    );
+    expect(
+      runPackageScript(directory, "check:ultracite", ...files).status
+    ).toBe(0);
+  }, 30_000);
+
   test("Harness frontmatter parses without overriding body titles", async () => {
     const harnessRoot = path.resolve(profileDirectory, "../..");
     const files = trackedMarkdownFiles(harnessRoot, [
