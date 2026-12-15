@@ -6,10 +6,6 @@ metadata:
       url: https://raw.githubusercontent.com/palantir/palantir-java-format/2.103.0/README.md
     Checkstyle LineLength:
       url: https://checkstyle.org/checks/sizes/linelength.html
-    Checkstyle Javadoc:
-      url:
-        - https://checkstyle.org/checks/javadoc/missingjavadoctype.html
-        - https://checkstyle.org/checks/javadoc/missingjavadocmethod.html
     Java language:
       version: JDK 25
       url:
@@ -24,10 +20,7 @@ The [Gradle tool reference](../tools/gradle.md) and the [Maven tool reference](.
 
 ## Public declarations
 
-Document public contracts and non-obvious behavior using the target project's documentation conventions.
-Document fields when their meaning or constraints are not evident from the declaration.
-Describe parameters, results, errors, and links when they clarify the contract.
-Follow the target's documentation language and state the contract, constraints, or reason.
+Javadoc is optional for all declarations, including public types, annotation elements, and fields.
 Keep documentation at declaration level instead of placing explanatory comments inside method bodies.
 Put each Javadoc sentence on its own source line when possible.
 
@@ -69,7 +62,7 @@ The Java profile maps rules to Java syntax and uses Checkstyle with Spotless.
 `tooling/java/.editorconfig` preserves UTF-8, LF endings, four-space indentation, a final newline, and trimmed trailing whitespace.
 Spotless supplies Palantir Java Format and removes unused imports.
 Its Java layout is not a byte-for-byte port of ktlint's Kotlin style.
-Checkstyle enforces braces, method and constructor separation, public and protected type and annotation element Javadoc presence, naming, line length, and array or enum comma rules.
+Checkstyle enforces braces, method and constructor separation, naming, line length, and array or enum comma rules.
 The mappings below record where Java has a safe language or tool equivalent.
 
 | Kotlin rule | Java profile behavior |
@@ -87,8 +80,7 @@ The mappings below record where Java has a safe language or tool equivalent.
 | | - Palantir formats Java branches according to its Java style rather than ktlint's Kotlin-specific layout. |
 | `explicit-function-return-type`, `explicit-property-type` | Java requires declared return types and field types in these positions. |
 | | - Local `var` remains valid. |
-| `public-declaration-doc-comment`, `multiline-kdoc` | Checkstyle requires Javadoc on public and protected types and on annotation elements in those types. |
-| | - Checkstyle does not enforce multiline delimiters or English contract quality. |
+| `multiline-kdoc` | Checkstyle does not enforce multiline Javadoc delimiters. |
 | `leading-underscore` | Checkstyle name checks enforce lower camel case for Java bindings, upper camel case for types and type parameters, and standard camel or upper-snake case for constants. |
 | | - `_` remains allowed for unnamed lambda, local, catch, pattern, or parameter bindings. |
 | | - Overridden method names and parameters are exempt. |

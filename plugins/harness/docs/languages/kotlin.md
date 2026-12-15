@@ -66,20 +66,14 @@ The [Gradle tool reference](../tools/gradle.md) owns commands and configuration.
 Treat a declaration as public when it is visible outside its module.
 Account for enclosing scopes.
 An `internal` or `private` scope limits declarations inside it.
-Document effectively public or protected types with KDoc.
-Document callable contracts when callers need details beyond the signature.
-Document properties when their meaning or constraints are not evident from the declaration.
-Describe parameters, results, errors, and links when they clarify the contract.
-Write KDoc in English with multiple lines.
+KDoc is optional at every visibility level.
+When present, KDoc uses English and spans multiple lines.
 Put the opening `/**` and closing `*/` delimiters on separate lines, including for one-sentence KDoc.
 Write meaningful English sentences on lines beginning with `*`.
 Put each KDoc sentence on its own source line when possible.
 Use ASCII tree markers in KDoc instead of Unicode box-drawing characters.
 The `harness:multiline-kdoc` rule reports the first box-drawing character on each KDoc line without an automatic fix.
 Concise KDoc states the contract, not a restatement of the name.
-A purely private helper needs no KDoc.
-The `harness:public-declaration-doc-comment` rule is on by default and reports effectively public or protected classes, interfaces, and named non-companion objects without KDoc.
-It does not require a separate comment on properties or primary-constructor properties.
 
 ## Function Bodies And Comments
 
@@ -117,7 +111,7 @@ The `harness:function-body-blank-lines` rule removes decorative blank lines insi
 It keeps the separation around local functions, local classes, annotations, and comments.
 It leaves Kotest registration scopes to `harness:kotest-sibling-spacing`.
 The `harness:no-line-comment` rule reports ordinary `//` and `/* */` comment tokens at every source placement.
-KDoc remains outside its token set and is checked by ktlint's standard `kdoc` rule and Harness declaration-documentation rules.
+The standard ktlint rules and `harness:multiline-kdoc` check KDoc when present.
 Shebangs also remain outside this rule's token set.
 The rule accepts recognized formatter and lint-suppression directives and license headers.
 An opening block comment may put a modification notice before its copyright notice when the same block contains a dated `Copyright` line and the Apache 2.0 boilerplate license declaration.
@@ -128,7 +122,6 @@ It reports other standalone unmarked notices for review, even next to a license 
 The rule makes no automatic edits.
 Verify the upstream notice and its license before editing a reported notice.
 Keep required notices in the file.
-Put discretionary rationale in KDoc on its declaration.
 The `harness:unstructured-logging` rule reports `print`, `println`, `System.out` and `System.err` print calls, and `printStackTrace`.
 It skips console functions and stream roots shadowed by lexical declarations or conflicting imports.
 The `harness:slf-direct-logging` rule reports `trace`, `debug`, `info`, `warn`, and `error` calls only on receivers that resolve lexically to an SLF4J logger.

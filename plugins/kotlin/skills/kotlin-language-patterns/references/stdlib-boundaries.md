@@ -66,7 +66,7 @@ Use when: the example is multiplatform in principle, but callers should not assu
 
 Recently stabilized API with explicit status:
 
-State an API's current stability in prose before imports or on a declaration KDoc, not as a detached KDoc before an import.
+When describing API stability, keep KDoc attached to its declaration and place standalone prose outside the code example.
 `kotlin.uuid` graduated to stable in Kotlin 2.4.
 `Uuid.random()` needs no opt-in there, while `Uuid.generateV4()` and `Uuid.generateV7()` remain experimental.
 

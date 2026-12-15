@@ -149,7 +149,7 @@ If the repository compiler project also includes unrelated tooling, pass `--tsco
 For a monorepo, choose the package entry points or TypeDoc's packages strategy according to the target's exports.
 Run `pnpm api:docs` after installing dependencies and inspecting the selected entry points.
 Fix invalid links and other emitted warnings in the source or target configuration.
-Do not enable blanket missing-comment diagnostics that require text on every trivial symbol.
+Leave missing-comment diagnostics disabled.
 The generated site reflects only the selected public entry points.
 Review the output for missing public modules.
 
@@ -198,13 +198,11 @@ Global names, namespace calls, unknown factories, shadowed bindings, ordinary ca
 Required directives between registrations stay intact because moving them can change their target.
 The built-in test-padding rule supplies padding around test calls but does not express this exact sibling lifecycle and proven-binding contract, so the AST-aware diagnostic handles it without an automatic fix.
 The inline-comment rule exempts recognized type-checking and tool directive comments, including lint, formatting, and coverage controls.
-The TSDoc plugin checks the [TypeScript declaration documentation requirements](../languages/typescript.md#exports-and-tsdoc).
-Read those requirements when configuring TypeScript documentation checks.
-Protected, private, and `#private` members and constructors are exempt.
-It reports missing documentation separately from invalid delimiter placement.
-For local identifiers exported indirectly, a declaration or export comment satisfies the check.
-External re-exports and non-identifier default or assignment expressions are not checked.
-The JavaScript override retains the JSDoc parameter and return checks while allowing return descriptions.
+The TSDoc plugin checks [multiline delimiters](../languages/typescript.md#exports-and-tsdoc) on existing blocks.
+It does not require a comment on any declaration.
+JavaScript checks validate names and types on supplied JSDoc tags without requiring prose.
+TypeScript checks reject unused `@ts-expect-error` directives and prohibit `@ts-ignore` and `@ts-nocheck`.
+Descriptions on `@ts-expect-error` directives are optional.
 The custom plugin API is alpha and must be checked against the target Oxlint version before updates.
 Markdownlint support is a common shared capability installed at the target project root.
 Merge the canonical `.markdownlint-cli2.jsonc` from this profile into an existing target configuration, or create it when none exists.

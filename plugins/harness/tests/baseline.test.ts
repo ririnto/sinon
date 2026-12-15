@@ -492,7 +492,7 @@ describe("fresh-root baseline", () => {
       }
       await writeFile(
         path.join(directory, "good.ts"),
-        "export const isReady = (): boolean => true;\n"
+        "export interface Status {\n  ready: boolean;\n}\n\nexport class StatusProvider {\n  readonly status: Status = { ready: true };\n}\n"
       );
       check(git("add", ".").status).toBe(0);
       check(git("ls-files", "--", ".husky/_").stdout.toString()).toBe("");
@@ -526,7 +526,7 @@ describe("fresh-root baseline", () => {
       for (const failure of rejected) {
         const output = failure.stderr.toString() + failure.stdout.toString();
         check(failure.status, output).toBe(1);
-        check(output).toContain("tsdoc(require-export-tsdoc)");
+        check(output).toContain("tsdoc(multiline-export-tsdoc)");
         check(output).toContain("Use multiline TSDoc");
       }
       check(git("log", "-1", "--format=%s").stdout.toString().trim()).toBe(

@@ -70,8 +70,7 @@ const noInlineCommentsRule = {
         "Allow declaration documentation and required directive or license comments."
     },
     messages: {
-      noInlineComments:
-        "Use declaration documentation instead of explanatory comments."
+      noInlineComments: "Omit explanatory source comments."
     },
     type: "problem"
   }

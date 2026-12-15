@@ -1,8 +1,5 @@
 package example
 
-/**
- * Formats greetings for a recipient.
- */
 class KotlinGreeting {
     /**
      * Formats a greeting for the supplied recipient.

@@ -79,9 +79,3 @@ with tempfile.TemporaryDirectory(prefix="sinon-jvm-documentation-") as temporary
     if not any("KotlinGreeting" in file.read_text() for file in (project / "target/dokka").rglob("*.html")):
         raise SystemExit("Kotlin API is missing from Maven-generated documentation")
     print("Java and Kotlin API documentation generated without warnings.")
-    source.write_text(valid.replace("public final class JavaGreeting {", "public final class JavaGreeting {\n    public int count;"))
-    output = run([gradle, "--no-daemon", "javadoc"], True)
-    if "warning: no comment" not in output:
-        print(output)
-        raise SystemExit("Expected a nonfatal warning for the undocumented field")
-    print("DocLint reports an undocumented public field without failing generation.")

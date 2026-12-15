@@ -26,13 +26,6 @@
       <property name="message" value="Use a structured logger instead of System.out/System.err printing" />
       <property name="ignoreComments" value="true" />
     </module>
-    <module name="MissingJavadocType">
-      <property name="scope" value="protected" />
-    </module>
-    <module name="MissingJavadocMethod">
-      <property name="scope" value="protected" />
-      <property name="tokens" value="ANNOTATION_FIELD_DEF" />
-    </module>
     <module name="TypeName">
       <property name="format" value="^(?!_)[A-Z][a-zA-Z0-9]*$" />
     </module>

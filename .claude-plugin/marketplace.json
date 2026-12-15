@@ -155,7 +155,7 @@
       "license": "Apache-2.0",
       "name": "harness",
       "source": "./plugins/harness",
-      "version": "2026.12.15-10",
+      "version": "2026.12.15-11",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/harness",
       "keywords": [
         "harness",
@@ -176,7 +176,7 @@
       "license": "MIT",
       "name": "java",
       "source": "./plugins/java",
-      "version": "2026.12.15-1",
+      "version": "2026.12.15-2",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/java",
       "keywords": [
         "java",
@@ -213,7 +213,7 @@
       "license": "MIT",
       "name": "kotlin",
       "source": "./plugins/kotlin",
-      "version": "2026.10.30-1",
+      "version": "2026.12.15-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/kotlin",
       "keywords": [
         "kotlin",

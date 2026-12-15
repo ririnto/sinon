@@ -64,7 +64,11 @@ const nativeProfiles = [
         "-D",
         "clippy::cognitive_complexity",
         "-D",
-        "warnings"
+        "warnings",
+        "-D",
+        "unsafe_op_in_unsafe_fn",
+        "-A",
+        "clippy::missing_safety_doc"
       ]
     ],
     profile: "rust",

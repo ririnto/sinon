@@ -45,7 +45,9 @@ pnpm api:docs --tsconfig tsconfig.docs.json
 cd "$test_root/python"
 pnpm install --ignore-scripts
 uv sync --group docs
+printf 'def default_label() -> str:\n    return "Unknown"\n' >src/sample_api/defaults.py
 pnpm check
+pnpm check:uv:lint --config "$harness_root/samples/uv-workspace/ruff.toml"
 LC_ALL=C PYTHONCOERCECLOCALE=0 PYTHONUTF8=0 uv run --group docs python docs/conf.py
 uv run --group docs sphinx-apidoc -o docs/api src/sample_api
 pnpm uv:doc
@@ -64,6 +66,8 @@ uv run --group docs sphinx-build -n -W -E -b html docs build/api-docs
 
 cd "$test_root/rust"
 pnpm install --ignore-scripts
+cargo generate-lockfile
+pnpm check:rust:lint
 pnpm rust:doc
 grep -Fq "label for a key" target/doc/sample_api/fn.find_label.html
 RUSTDOCFLAGS="--document-private-items" pnpm rust:doc

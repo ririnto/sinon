@@ -29,7 +29,6 @@ class RuleSetProvider : RuleSetProviderV3(RuleSetId("harness")) {
             RuleProvider(::NoLineComment),
             RuleProvider(::NonNullAssertion),
             RuleProvider(::NullComparisonIdentity),
-            RuleProvider(::PublicDeclarationDocComment),
             RuleProvider(::SlfDirectLogging),
             RuleProvider(::TerminalBranchWhen),
             RuleProvider(::UncheckedCastSuppression),

@@ -38,7 +38,7 @@ class NoLineComment :
         ) {
             emit(
                 node.psi.textOffset,
-                "Keep required notices. Put discretionary rationale in KDoc on the declaration.",
+                "Keep required notices and tool directives. Remove ordinary line and block comments.",
                 false
             )
         }

@@ -218,7 +218,7 @@ describe("pnpm profile configuration", () => {
     ).toEqual(expect.arrayContaining(files));
     expect(
       diagnostics
-        .filter(({ code }) => code === "tsdoc(require-export-tsdoc)")
+        .filter(({ code }) => code === "tsdoc(multiline-export-tsdoc)")
         .map(({ filename }) => filename)
     ).toEqual(["plugins/harness/tooling/pnpm/violation.ts"]);
   }, 60_000);
@@ -303,7 +303,7 @@ describe("pnpm profile configuration", () => {
     await preparePackageRoot(directory);
     await writeFile(
       path.join(directory, "sample.ts"),
-      `${packageStyleFixture}\nexport interface Undocumented { value: string; }\n`
+      `${packageStyleFixture}\n/** Invalid delimiters. */\nexport interface Sample { value: string; }\n`
     );
     const { diagnostics, status } = await runUltracite(
       fixture,
@@ -314,7 +314,7 @@ describe("pnpm profile configuration", () => {
     );
     expect(status).toBe(1);
     expect(diagnostics.map(({ code }) => code)).toContain(
-      "tsdoc(require-export-tsdoc)"
+      "tsdoc(multiline-export-tsdoc)"
     );
     for (const code of [
       "function-spacing(no-blank-lines-in-functions)",
@@ -349,6 +349,140 @@ describe("pnpm profile configuration", () => {
     expect(await readFile(id, "utf-8")).toBe(source);
   }, 30_000);
 
+  test("Ultracite accepts undocumented APIs and validates supplied comments", async ({
+    signal
+  }) => {
+    await using fixture = await createCommandFixture(
+      "sinon-optional-api-comments-"
+    );
+    const { directory } = fixture;
+    await preparePackageRoot(directory);
+    expect(
+      await configureBaseline(directory, "node", "eligible")
+    ).toMatchObject({
+      created: [],
+      status: "configured"
+    });
+    const javascript = [
+      "export const increment = (value) => Number(value) + 1;",
+      "",
+      "/**",
+      " * Return the normalized input.",
+      " */",
+      "export const normalize = (value) => String(value).trim();",
+      "",
+      "/**",
+      " * @param {number} value",
+      " * @returns {number}",
+      " */",
+      "export const double = (value) => value * 2;",
+      "",
+      "/**",
+      " * Produce a single value.",
+      " */",
+      "export const values = function* values() {",
+      "  yield 1;",
+      "};",
+      "",
+      "/**",
+      " * @typedef {object} Options",
+      " */",
+      "export const defaults = { value: 1 };",
+      "",
+      "/**",
+      " * @typedef {object} Input",
+      " * @property {string} value",
+      " */",
+      'export const input = { value: "sample" };',
+      ""
+    ].join("\n");
+    const typescript = [
+      "// @ts-expect-error",
+      "export const mismatch: string = 1;",
+      "",
+      "export interface Sample {",
+      "  value: number;",
+      "}",
+      "",
+      "export class Store {",
+      "  readonly value: Sample = { value: 1 };",
+      "}",
+      ""
+    ].join("\n");
+    await writeFile(path.join(directory, "valid.mjs"), javascript);
+    await writeFile(path.join(directory, "valid.ts"), typescript);
+    for (const script of ["check:ultracite", "fix:ultracite"]) {
+      const result = runPackageScript(
+        directory,
+        script,
+        "valid.mjs",
+        "valid.ts"
+      );
+      expect(
+        result.status,
+        result.stdout.toString() + result.stderr.toString()
+      ).toBe(0);
+    }
+    expect(await readFile(path.join(directory, "valid.mjs"), "utf-8")).toBe(
+      javascript
+    );
+    expect(await readFile(path.join(directory, "valid.ts"), "utf-8")).toBe(
+      typescript
+    );
+    await writeFile(
+      path.join(directory, "invalid.mjs"),
+      "/**\n * @unsupportedTag Invalid tag.\n */\nexport const value = 1;\n"
+    );
+    await writeFile(
+      path.join(directory, "invalid.ts"),
+      "/** Invalid delimiters. */\nexport interface Invalid {\n  value: number;\n}\n\n// @ts-expect-error\nexport const unused = 1;\n"
+    );
+    const { diagnostics, status } = readUltraciteResult(
+      runPackageScript(
+        directory,
+        "check:ultracite",
+        "--format",
+        "json",
+        "invalid.mjs",
+        "invalid.ts"
+      )
+    );
+    expect(status).toBe(1);
+    expect(diagnostics).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: "jsdoc(check-tag-names)",
+          filename: "invalid.mjs"
+        }),
+        expect.objectContaining({
+          code: "typescript(TS2578)",
+          filename: "invalid.ts"
+        }),
+        expect.objectContaining({
+          code: "tsdoc(multiline-export-tsdoc)",
+          filename: "invalid.ts"
+        })
+      ])
+    );
+    const rootConfig = path.resolve(
+      profileDirectory,
+      "../../../..",
+      "oxlint.config.ts"
+    );
+    await writeFile(path.join(directory, ".oxlintrc.json"), "{}\n");
+    expect(
+      await runUltracite(fixture, "valid.mjs", signal, "check", rootConfig)
+    ).toMatchObject({ diagnostics: [], status: 0 });
+    expect(
+      await runUltracite(fixture, "invalid.mjs", signal, "check", rootConfig)
+    ).toMatchObject({
+      diagnostics: [
+        { code: "jsdoc(check-tag-names)", filename: "invalid.mjs" }
+      ],
+      status: 1
+    });
+  }, 30_000);
+
   test("Ultracite composes the base with a framework preset and target rules", async ({
     signal
   }) => {
@@ -379,7 +513,7 @@ describe("pnpm profile configuration", () => {
     expect(status).toBe(1);
     expect(diagnostics.map(({ code }) => code)).toEqual(
       expect.arrayContaining([
-        "tsdoc(require-export-tsdoc)",
+        "tsdoc(multiline-export-tsdoc)",
         "jsx-a11y(alt-text)",
         "eslint(no-console)"
       ])
