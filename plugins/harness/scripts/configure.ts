@@ -550,7 +550,7 @@ export const configureBaseline = async (
     );
     await addDirectory(sources, "pnpm/scripts", "scripts");
     sources.set("oxlint.config.ts", await readSource("pnpm/oxlint.profile.ts"));
-    sources.set("oxfmt.config.ts", await readSource("pnpm/oxfmt.config.ts"));
+    sources.set("oxfmt.config.ts", await readSource("pnpm/oxfmt.profile.ts"));
     await addDirectory(sources, "pnpm/plugins", "plugins");
   } else {
     await addDirectory(sources, "native/.husky", ".husky");
