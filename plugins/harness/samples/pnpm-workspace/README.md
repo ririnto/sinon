@@ -4,6 +4,9 @@ This sample uses pnpm workspaces and a shared dependency catalog.
 The invoice package validates line items and imports the money package through a workspace dependency.
 Node.js runs the TypeScript tests directly, and esbuild bundles the invoice CLI as JavaScript.
 
+The Harness sample materializer copies the Oxlint and Oxfmt configurations under their active names.
+If you copy the sample manually, rename `oxlint.config.sample.ts` to `oxlint.config.ts` and `oxfmt.config.sample.ts` to `oxfmt.config.ts` in the copied sample root before running the checks.
+
 Use the Node.js range and pnpm pin in `package.json`.
 Use the [pnpm installation guide](https://pnpm.io/installation#installing-a-specific-version) to install the version declared in `package.json` under `packageManager`.
 Start in the copied sample root.

@@ -57,6 +57,13 @@ test.concurrent.for(samples)(
     await materializeSample(name, directory);
     const copied = await stat(path.join(directory, manifest));
     check(copied.isFile()).toBe(true);
+    if (name === "pnpm-workspace") {
+      const files = await readdir(directory);
+      check(files).toContain("oxfmt.config.ts");
+      check(files).toContain("oxlint.config.ts");
+      check(files).not.toContain("oxfmt.config.sample.ts");
+      check(files).not.toContain("oxlint.config.sample.ts");
+    }
     if (name === "gradle-multi-module") {
       const ruleset = path.join(
         directory,

@@ -93,6 +93,7 @@ Inspect each package root in a monorepo and install the profile at each selected
 ## Managed Sources
 
 The profile provides one root `oxlint.config.ts`, one root `oxfmt.config.ts`, `plugins/`, `rules/`, and `.markdownlint-cli2.jsonc` as native lint and format sources.
+The installer copies `tooling/pnpm/oxlint.profile.ts` and `tooling/pnpm/oxfmt.profile.ts` to those root filenames.
 The Oxlint configuration owns core, TSDoc, React, and custom style rules in one pass.
 Merge its settings into an existing root Oxlint configuration without replacing the target's presets or rules.
 Keep relative JavaScript plugin registrations at the top level because Oxlint rejects relative plugin specifiers inside extended configurations.
@@ -345,7 +346,9 @@ Sinon runs `ultracite check` once from the repository root across scripts, tests
 The standalone workspace sample and Storybook fixtures use their own installed consumer dependencies through `check:network:consumers`, rather than the publishing repository's Node-only types.
 Oxlint applies type checking from the project root only, so the nested Harness configuration inherits that mode while adding its rules.
 Both configurations register the same React effect module from the Harness profile.
-The root `.eslintignore` keeps independently checked consumer configurations out of root discovery.
+The root `.eslintignore` excludes independently checked consumer sources from the default lint pass.
+The repository formatter applies to both pnpm tooling and sample sources.
+The sample materializer activates `oxlint.config.sample.ts` and `oxfmt.config.sample.ts` only in the copied workspace.
 Each consumer runs the same bare command from its own directory.
 Verify both positive and negative target fixtures before claiming consumer adoption.
 

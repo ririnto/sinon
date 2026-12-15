@@ -35,6 +35,11 @@ const generated = new Set([
   "target"
 ]);
 
+const pnpmConfigNames = new Map([
+  ["oxfmt.config.sample.ts", "oxfmt.config.ts"],
+  ["oxlint.config.sample.ts", "oxlint.config.ts"]
+]);
+
 const ignored = (relative: string): boolean =>
   relative.split(path.sep).some((part) => generated.has(part)) ||
   relative === path.join(".husky", "_") ||
@@ -106,13 +111,18 @@ export const materializeSample = async (
     )
   );
   const children = await readdir(source);
+  const configNames = name === "pnpm-workspace" ? pnpmConfigNames : undefined;
   const copies = children.map(async (child) => {
-    await cp(path.join(source, child), path.join(root, child), {
-      errorOnExist: true,
-      filter: includeEntry.bind(null, source),
-      force: false,
-      recursive: true
-    });
+    await cp(
+      path.join(source, child),
+      path.join(root, configNames?.get(child) ?? child),
+      {
+        errorOnExist: true,
+        filter: includeEntry.bind(null, source),
+        force: false,
+        recursive: true
+      }
+    );
   });
   try {
     await Promise.all(copies);

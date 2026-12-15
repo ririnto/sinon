@@ -10,7 +10,7 @@
 | `<target-root>/scripts/` | `<plugin-root>/tooling/pnpm/scripts/` for pnpm, frontend, and React targets |
 | `<target-git-root>/.husky/` | [Hook sources for the selected manifest](../../../docs/tools/pnpm.md#git-hook-integration) |
 | `<target-root>/oxlint.config.ts` | `<plugin-root>/tooling/pnpm/oxlint.profile.ts` for pnpm, frontend, and React targets |
-| `<target-root>/oxfmt.config.ts` | `<plugin-root>/tooling/pnpm/oxfmt.config.ts` when pnpm is selected |
+| `<target-root>/oxfmt.config.ts` | `<plugin-root>/tooling/pnpm/oxfmt.profile.ts` when pnpm is selected |
 | `<target-root>/plugins/<name>.ts` | `<plugin-root>/tooling/pnpm/plugins/<name>.ts`, excluding `*.test.ts`, when pnpm is selected |
 | `<target-root>/.storybook/check.ts` | `<plugin-root>/tooling/frontend/check-storybook.ts` when adding `check:storybook` for frontend or React targets |
 | `<target-root>/typedoc.json` | `<plugin-root>/tooling/pnpm/typedoc.json` for a Node API profile |
