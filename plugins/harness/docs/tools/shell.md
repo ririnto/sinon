@@ -83,19 +83,16 @@ Read the [shell path-handling rules](../languages/shell.md#files-and-paths) when
 
 The checker parses scripts without running them.
 It reports literal `/dev/null` destinations on output redirections, including appends, stderr and combined streams.
-It also checks direct `curl` calls, including executable paths, for `-o`, `--output`, `-D`, `--dump-header`, `--stderr` and `--out-null`.
-It recognizes quoted literal fragments, attached short values, grouped flags and long options with `=`.
-The option handling follows [curl 8.16](https://github.com/curl/curl/blob/curl-8_16_0/src/tool_getparam.c), including the end of options after `--`.
-Input redirects, descriptor merges, quoted examples and arguments to data options remain valid.
-
-Review computed destinations, indirect commands, curl config files and options outside the supported set separately.
-No shell commands or variable expansions run to resolve those cases.
+It checks shell syntax only.
+A curl option such as `--output /dev/null` or `--out-null` controls the response body and is allowed.
+An additional `2>/dev/null` on the same command redirects shell stderr and fails the check.
+Input redirects, descriptor merges and quoted examples remain valid.
+Review computed destinations separately because the checker does not run expansions to determine their values.
 
 ## Dialect Selection
 
-The checker uses the shebang and defaults to Bash when it cannot identify the interpreter.
-shfmt also reads EditorConfig dialect overrides.
-Keep overrides consistent with the script's interpreter.
+The checker reads the shebang and defaults to Bash when it cannot identify the interpreter.
+Project EditorConfig settings for `language_dialect` or `shell_variant` take precedence.
 A `#!/usr/bin/env sh` shebang checks as POSIX `sh`.
 A `bash` shebang checks as Bash and permits Bash-only syntax.
 When a script's shebang and its syntax disagree, fix the shebang or the syntax at the root cause instead of adding per-file exemptions.

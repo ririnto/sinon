@@ -53,21 +53,17 @@ Prefer the portable form when both exist.
 ## Command Output
 
 Keep useful output and failure diagnostics visible or capture them in a private log.
-Do not send stdout or stderr to `/dev/null`, including through curl output options.
+Do not redirect shell stdout or stderr to `/dev/null`.
+To omit a response body, curl accepts `-o /dev/null`, `-o/dev/null`, `--output /dev/null`, `--output=/dev/null` or `--out-null` on versions that support them.
+Keep failure diagnostics visible and propagate curl's exit status.
 Use a status-only mode when the result is the exit status and the tool still reports errors.
 Reading from `/dev/null` supplies empty input.
 Merging descriptors with `2>&1` preserves both streams when stdout remains available.
 
-For a size check, save the response in a private directory and report its byte count.
-A failed transfer exits with curl's status before the size check runs.
-The exit trap removes the temporary data on either path.
+For an HTTP status check, print the response code and let curl report transfer and HTTP errors.
 
 ```sh
 #!/usr/bin/env sh
 set -e
-umask 077
-work=$(mktemp -d)
-trap 'rm -f "$work/body"; rmdir "$work"' 0
-curl -fsS --output "$work/body" -- "$1"
-wc -c <"$work/body"
+curl -fsS -o /dev/null --write-out '%{http_code}\n' -- "$1"
 ```

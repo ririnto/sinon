@@ -108,19 +108,18 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       "#!/usr/bin/env bash",
       "items=(one two)",
       "cat </dev/null",
+      "cat <>/dev/null",
       "run 2>&1",
       "run >task.log 2>&1",
       "echo 'curl -o /dev/null > /dev/null'",
-      "other -o /dev/null",
-      'curl --output "$file" --stderr errors.log "$url"',
-      'curl -D headers.log -o response.bin --data /dev/null "$url"',
-      'curl --json "--output=/dev/null" -d "-o/dev/null" "$url"',
-      'curl -se "--out-null" "$url"',
-      'curl --request-target --out-null -x --out-null "$url"',
+      'curl -o /dev/null "$url"',
+      'curl -fsSo/dev/null "$url"',
+      'curl --output "/dev/null" "$url"',
+      'curl --output=/dev/null "$url"',
+      'curl --out-null "$url"',
       'curl --output-dir "--out-null" -o body.txt "$url"',
-      "curl -- -o /dev/null",
       "cat <<'TEXT'",
-      "curl -o /dev/null",
+      "run >/dev/null",
       "TEXT"
     ];
     const discarded = [
@@ -128,17 +127,14 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       'run 2>>"/dev"/null',
       "run &>/dev/null",
       "run >/dev/null 2>&1",
-      'curl -o /dev/null "$url"',
-      'curl -fsSo"/dev"/null "$url"',
-      'curl "$url" --output "/dev/null"',
-      'curl --output=/dev/null "$url"',
-      'curl --stderr /dev/null "$url"',
-      'curl -Zso /dev/null "$url"',
-      '/usr/bin/curl -D/dev/null "$url"',
-      'curl --out-null "$url"',
-      'curl --output-dir "--out-null" --out-null "$url"'
+      "run 1<>/dev/null",
+      "run 2<>/dev/null",
+      'curl -fsSo/dev/null "$url" 2>/dev/null'
     ];
     const script = path.join(cwd, "bash.sh");
+    await writeFile(script, [...allowed, ""].join("\n"));
+    const controls = run("pnpm", ["check:shfmt"]);
+    expect(controls.status, controls.output).toBe(0);
     const source = [...allowed, ...discarded, ""].join("\n");
     await writeFile(script, source);
     for (const gate of gates) {
@@ -213,6 +209,14 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       )
     ).toEqual(wrappers.map(() => wrapper));
     const editorConfig = path.join(cwd, ".editorconfig");
+    await writeFile(
+      editorConfig,
+      `${await readFile(editorConfig, "utf-8")}\n[library.sh]\nlanguage_dialect = mksh\n`
+    );
+    await writeFile(path.join(cwd, "library.sh"), "coprocess |&\n");
+    expect(run("git", ["add", "library.sh"]).status).toBe(0);
+    const configured = run("pnpm", ["check:shfmt"]);
+    expect(configured.status, configured.output).toBe(0);
     const targetSettings = "root = true\n\n[*.sh]\nindent_style = tab\n";
     await writeFile(editorConfig, targetSettings);
     const taskfile = path.join(cwd, "Taskfile.yaml");
