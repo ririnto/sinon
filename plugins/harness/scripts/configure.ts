@@ -541,6 +541,12 @@ export const configureBaseline = async (
   if (profile === "go") {
     sources.set("Taskfile.yaml", await readSource("go/Taskfile.yaml"));
   }
+  if (profile === "shell") {
+    sources.set(
+      ".config/harness/check-shell-output.go",
+      await readSource("shell/check-output.go")
+    );
+  }
   if (javascript) {
     await addDirectory(sources, "pnpm/.husky", ".husky");
     await Promise.all(

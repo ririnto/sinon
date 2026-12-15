@@ -153,6 +153,15 @@ Keep existing Kotlin consumer implementations until their owner verifies a behav
 Each Kotlin row is enforced only when a target attaches the custom ruleset JAR and runs `ktlintCheck`.
 Selecting the Kotlin profile does not attach this JAR automatically.
 
+## Shell Output
+
+shfmt checks shell syntax and layout.
+It accepts valid redirections even when they discard output.
+The [shell profile](shell.md#validation-commands) uses the same [Go syntax package](https://pkg.go.dev/mvdan.cc/sh/v3@v3.15.0/syntax) to inspect output redirects and direct curl calls.
+The installed `check:shfmt` task runs this diagnostic before the format check.
+The formatter alone does not enforce it.
+Choosing where to keep a response or diagnostic requires knowledge of the caller, so the check offers no automatic fix.
+
 ## Cargo Toolchain Policies
 
 The surveyed Cargo configurations vary in editions, MSRV declarations, toolchain pins, and lint policy.

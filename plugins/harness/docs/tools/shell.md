@@ -17,8 +17,11 @@ Native configuration and manifest sources live under `tooling/shell/`.
 ## Scope And Detection
 
 Select the `shell` profile for a repository root that tracks `*.sh` files.
-Git supplies the file list for both tasks.
-The profile introduces no shell test harness.
+The check and fix tasks use Git's tracked file list.
+They exclude `vendor`, `third_party` and `generated` directories at any depth and files with the `linguist-generated` or `linguist-vendored` Git attribute set.
+Mark other generated or third-party scripts in the target's `.gitattributes` before enabling the tasks.
+Extensionless wrappers, untracked files and inline workflow steps fall outside this selection.
+Review authored workflow steps against the [command output rules](../languages/shell.md#command-output).
 
 ## Toolchain
 
@@ -38,7 +41,9 @@ pnpm shell:tools
 The command adds both tools to the root module with `go get -tool`.
 If the module already selects a compatible shfmt version, use that version in the `go get -tool` arguments.
 Review the changes and commit `go.mod`, `go.sum`, and `Taskfile.yaml` together.
-For an existing profile installation, update the shell package scripts, Taskfile, and selected CI job together.
+The output checker imports the parser from shfmt's Go module.
+It needs no global installation.
+For an existing installation, copy the checker, merge the Taskfile changes and verify the package scripts, hooks and selected CI job together.
 
 ## Native Configuration Sources
 
@@ -46,8 +51,11 @@ For an existing profile installation, update the shell package scripts, Taskfile
 | --- | --- | --- |
 | `tooling/shell/.editorconfig` | `.editorconfig` | create when absent, otherwise merge only missing sections and keys during native integration |
 | `tooling/shell/Taskfile.yaml` | `Taskfile.yaml` | create when absent, otherwise merge the shell tasks into the target's Taskfile during native integration |
+| `tooling/shell/check-output.go` | `.config/harness/check-shell-output.go` | install with the shell tasks |
 
-The fresh-root configurator creates missing files and keeps existing files verbatim.
+The configurator preserves existing Taskfiles and EditorConfig settings.
+It rejects a conflicting checker file before writing.
+Commit the checker with the Taskfile so CI can run it from a fresh checkout.
 If the target owns a Taskfile, add the check and fix tasks before activating its hooks or CI job.
 The shell section selects two-space indentation through EditorConfig.
 Without parser or printer flags, shfmt reads these settings instead of using its default tab indentation.
@@ -64,13 +72,30 @@ pnpm check:shfmt
 pnpm fix:shfmt
 ```
 
-Both scripts run Task and shfmt from the root module with Go workspace mode disabled.
-The fix rewrites tracked shell files in place.
+Both scripts run Task from the root module with Go workspace mode disabled.
+The check runs the output diagnostic and then checks formatting.
+Run `GOWORK=off go tool task check:shell-output` to isolate the diagnostic.
+The fix only formats selected scripts.
+It leaves output destinations for the author to choose.
 Read the [shell path-handling rules](../languages/shell.md#files-and-paths) when adapting these pipelines.
+
+## Output Diagnostics
+
+The checker parses scripts without running them.
+It reports literal `/dev/null` destinations on output redirections, including appends, stderr and combined streams.
+It also checks direct `curl` calls, including executable paths, for `-o`, `--output`, `-D`, `--dump-header`, `--stderr` and `--out-null`.
+It recognizes quoted literal fragments, attached short values, grouped flags and long options with `=`.
+The option handling follows [curl 8.16](https://github.com/curl/curl/blob/curl-8_16_0/src/tool_getparam.c), including the end of options after `--`.
+Input redirects, descriptor merges, quoted examples and arguments to data options remain valid.
+
+Review computed destinations, indirect commands, curl config files and options outside the supported set separately.
+No shell commands or variable expansions run to resolve those cases.
 
 ## Dialect Selection
 
-shfmt infers the dialect from the shebang line.
+The checker uses the shebang and defaults to Bash when it cannot identify the interpreter.
+shfmt also reads EditorConfig dialect overrides.
+Keep overrides consistent with the script's interpreter.
 A `#!/usr/bin/env sh` shebang checks as POSIX `sh`.
 A `bash` shebang checks as Bash and permits Bash-only syntax.
 When a script's shebang and its syntax disagree, fix the shebang or the syntax at the root cause instead of adding per-file exemptions.

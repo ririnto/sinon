@@ -116,7 +116,12 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       'curl -D headers.log -o response.bin --data /dev/null "$url"',
       'curl --json "--output=/dev/null" -d "-o/dev/null" "$url"',
       'curl -se "--out-null" "$url"',
-      "curl -- -o /dev/null"
+      'curl --request-target --out-null -x --out-null "$url"',
+      'curl --output-dir "--out-null" -o body.txt "$url"',
+      "curl -- -o /dev/null",
+      "cat <<'TEXT'",
+      "curl -o /dev/null",
+      "TEXT"
     ];
     const discarded = [
       "run >/dev/null",
@@ -130,7 +135,8 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       'curl --stderr /dev/null "$url"',
       'curl -Zso /dev/null "$url"',
       '/usr/bin/curl -D/dev/null "$url"',
-      'curl --out-null "$url"'
+      'curl --out-null "$url"',
+      'curl --output-dir "--out-null" --out-null "$url"'
     ];
     const script = path.join(cwd, "bash.sh");
     const source = [...allowed, ...discarded, ""].join("\n");
@@ -155,11 +161,20 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       expect(result.status).toBeGreaterThan(0);
       expect(result.output).toContain("must end with `fi`");
     }
-    const wrappers = ["vendor/generated.sh", "generated/wrapper.sh"];
+    const wrappers = [
+      "deps/vendor/helper.sh",
+      "generated/wrapper.sh",
+      "external/copy.sh",
+      "external/output.sh"
+    ];
+    await writeFile(
+      path.join(cwd, ".gitattributes"),
+      "external/copy.sh linguist-vendored\nexternal/output.sh linguist-generated=true\n"
+    );
     const wrapper = "#!/bin/sh\nrun  > /dev/null\n";
     await Promise.all(
       wrappers.map(async (name) => {
-        await mkdir(path.join(cwd, path.dirname(name)));
+        await mkdir(path.join(cwd, path.dirname(name)), { recursive: true });
         await writeFile(path.join(cwd, name), wrapper);
       })
     );
