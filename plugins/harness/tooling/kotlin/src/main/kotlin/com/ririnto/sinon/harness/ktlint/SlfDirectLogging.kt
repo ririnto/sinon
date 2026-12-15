@@ -1,12 +1,10 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtAnonymousInitializer
 import org.jetbrains.kotlin.psi.KtBlockExpression
@@ -39,19 +37,15 @@ import org.jetbrains.kotlin.psi.KtUserType
  * Prefer the fluent SLF4J logging API.
  */
 class SlfDirectLogging :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:slf-direct-logging"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
+    ) {
     private companion object {
         val LOG_LEVELS: Set<String> = setOf("trace", "debug", "info", "warn", "error")
     }
 
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
-    ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         (node.psi as? KtFile)
             ?.let { ktFile ->
                 val imports =
@@ -62,21 +56,15 @@ class SlfDirectLogging :
                 ktFile.accept(
                     DirectLoggingVisitor(
                         loggerImported = "org.slf4j.Logger" in imports || "org.slf4j.*" in imports,
-                        loggerFactoryImported = "org.slf4j.LoggerFactory" in imports || "org.slf4j.*" in imports,
-                        emit = emit
+                        loggerFactoryImported = "org.slf4j.LoggerFactory" in imports || "org.slf4j.*" in imports
                     )
                 )
             }
     }
 
-    private class DirectLoggingVisitor(
+    private inner class DirectLoggingVisitor(
         private val loggerImported: Boolean,
-        private val loggerFactoryImported: Boolean,
-        private val emit: (
-            offset: Int,
-            errorMessage: String,
-            canBeAutoCorrected: Boolean
-        ) -> AutocorrectDecision
+        private val loggerFactoryImported: Boolean
     ) : KtTreeVisitorVoid() {
         override fun visitCallExpression(expression: KtCallExpression) {
             super.visitCallExpression(expression)
@@ -92,8 +80,7 @@ class SlfDirectLogging :
                             emit(
                                 expression.textOffset,
                                 "direct SLF4J logging `$logLevel`; use " +
-                                    "`${receiverExpression.text}.at${logLevel.replaceFirstChar(Char::uppercase)}()` fluent logging",
-                                false
+                                    "`${receiverExpression.text}.at${logLevel.replaceFirstChar(Char::uppercase)}()` fluent logging"
                             )
                         }
                 }

@@ -1,11 +1,9 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
 import org.jetbrains.kotlin.psi.KtClass
 import org.jetbrains.kotlin.psi.KtClassOrObject
 
@@ -15,15 +13,11 @@ import org.jetbrains.kotlin.psi.KtClassOrObject
  * Keep value models together after behavior so the reader sees operations first.
  */
 class NestedDataClassLast :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:nested-data-class-last"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         val owner = node.psi as? KtClassOrObject ?: return
         if (owner !is KtClass || !owner.isEnum()) {
             val members = owner.declarations
@@ -32,8 +26,7 @@ class NestedDataClassLast :
                 if (index < lastOtherMember && member is KtClass && member.isData()) {
                     emit(
                         member.textOffset,
-                        "move the nested data class `${member.name ?: "data class"}` to the bottom of its enclosing class",
-                        false
+                        "move the nested data class `${member.name ?: "data class"}` to the bottom of its enclosing class"
                     )
                 }
             }

@@ -1,15 +1,12 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.ElementType
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import com.pinterest.ktlint.rule.engine.core.api.ifAutocorrectAllowed
-import com.pinterest.ktlint.rule.engine.core.api.replaceWith
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
+import io.github.ktlint.core.rule.engine.core.api.ElementType
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
+import io.github.ktlint.core.rule.engine.core.api.replaceWith
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtConstantExpression
 import org.jetbrains.kotlin.psi.KtDeclaration
@@ -31,15 +28,11 @@ import org.jetbrains.kotlin.psi.KtUserType
  * `Unit` return types are intentionally omitted.
  */
 class ExplicitFunctionReturnType :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:explicit-function-return-type"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         if (node.elementType == ElementType.FUN) {
             (node.psi as? KtNamedFunction)?.let { function ->
                 function.name?.let { functionName ->
@@ -68,12 +61,9 @@ class ExplicitFunctionReturnType :
                                                 with(LiteralTypeInference) { body.inferLiteralType() }
                                             }
                                         }
-                                    emit(
-                                        function.nameIdentifier?.textOffset ?: function.textOffset,
-                                        "declare an explicit return type on named function `$functionName`",
-                                        typeName !== null
-                                    ).ifAutocorrectAllowed {
-                                        typeName?.let { type ->
+                                    val message = "declare an explicit return type on named function `$functionName`"
+                                    if (typeName !== null) {
+                                        emit(function.nameIdentifier?.textOffset ?: function.textOffset, message) {
                                             val eqNode = function.node.findChildByType(KtTokens.EQ)
                                             if (eqNode !== null) {
                                                 function.text.run {
@@ -85,12 +75,14 @@ class ExplicitFunctionReturnType :
                                                                 "${substring(
                                                                     0,
                                                                     findInsertionPosition(eqIndex)
-                                                                )}: $type ${substring(eqIndex)}"
+                                                                )}: $typeName ${substring(eqIndex)}"
                                                             ).node
                                                     )
                                                 }
                                             }
                                         }
+                                    } else {
+                                        emit(function.nameIdentifier?.textOffset ?: function.textOffset, message)
                                     }
                                 }
                             }
@@ -102,9 +94,8 @@ class ExplicitFunctionReturnType :
                             ) {
                                 emit(
                                     typeReference.textOffset,
-                                    "omit the redundant `Unit` return type on named function `$functionName`",
-                                    true
-                                ).ifAutocorrectAllowed {
+                                    "omit the redundant `Unit` return type on named function `$functionName`"
+                                ) {
                                     val functionNode = function.node
                                     val nodesToRemove = typeReference.node.collectNodesThroughColon()
                                     val whitespaceNodes = nodesToRemove.lastOrNull()?.treePrev.collectWhitespaceNodes()

@@ -1,11 +1,9 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtExpression
@@ -20,21 +18,15 @@ import org.jetbrains.kotlin.psi.KtWhenExpression
  * Flags explicit `Unit` results in when entries and if/else branches.
  */
 class ExplicitUnitBranch :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:explicit-unit-branch"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
     ) {
-        (node.psi as? KtFile)?.accept(ExplicitUnitBranchVisitor(emit))
+    override fun beforeVisitChildNodes(node: ASTNode) {
+        (node.psi as? KtFile)?.accept(ExplicitUnitBranchVisitor())
     }
 
-    private class ExplicitUnitBranchVisitor(
-        private val emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
-    ) : KtTreeVisitorVoid() {
+    private inner class ExplicitUnitBranchVisitor : KtTreeVisitorVoid() {
         override fun visitWhenExpression(expression: KtWhenExpression) {
             super.visitWhenExpression(expression)
             expression.entries.forEach { entry ->
@@ -52,7 +44,7 @@ class ExplicitUnitBranch :
 
         private fun KtExpression.reportIfExplicitUnit() {
             if (isExplicitUnitBranch()) {
-                emit(textOffset, "explicit Unit branch result is forbidden", false)
+                emit(textOffset, "explicit Unit branch result is forbidden")
             }
         }
 

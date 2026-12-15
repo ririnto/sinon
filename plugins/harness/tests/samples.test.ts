@@ -67,7 +67,7 @@ test.concurrent.for(samples)(
     if (name === "gradle-multi-module") {
       const ruleset = path.join(
         directory,
-        "buildSrc/src/main/resources/META-INF/services/com.pinterest.ktlint.cli.ruleset.core.api.RuleSetProviderV3"
+        "buildSrc/src/main/resources/META-INF/services/io.github.ktlint.core.cli.ruleset.core.api.RuleSetV2Provider"
       );
       check(await readFile(ruleset, "utf-8")).toContain(
         "com.ririnto.sinon.harness.ktlint.RuleSetProvider"

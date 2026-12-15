@@ -1,9 +1,9 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.isPartOfComment20
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
-import org.jetbrains.kotlin.com.intellij.psi.PsiErrorElement
+import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiErrorElement
+import io.github.ktlint.core.rule.engine.core.api.isPartOfComment
 import org.jetbrains.kotlin.psi.KtAnonymousInitializer
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -44,8 +44,8 @@ internal object KotestRegistrations {
             val next = node.treeNext?.psi as? KtExpression
             previous !== null &&
                 next !== null &&
-                node.treePrev?.isPartOfComment20 != true &&
-                node.treeNext?.isPartOfComment20 != true &&
+                node.treePrev?.isPartOfComment != true &&
+                node.treeNext?.isPartOfComment != true &&
                 areAdjacentStatements(block, previous, next) &&
                 !hasParserError(previous) &&
                 !hasParserError(next) &&

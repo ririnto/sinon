@@ -1,14 +1,11 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import com.pinterest.ktlint.rule.engine.core.api.ifAutocorrectAllowed
-import com.pinterest.ktlint.rule.engine.core.api.replaceTextWith
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.util.PsiTreeUtil
+import com.intellij.lang.ASTNode
+import com.intellij.psi.util.PsiTreeUtil
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
+import io.github.ktlint.core.rule.engine.core.api.replaceTextWith
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtClass
@@ -25,21 +22,15 @@ import org.jetbrains.kotlin.psi.KtTreeVisitorVoid
  * Flags leading underscores in Kotlin declarations, including parameters.
  */
 class LeadingUnderscore :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:leading-underscore"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
     ) {
-        (node.psi as? KtFile)?.accept(LeadingUnderscoreVisitor(emit))
+    override fun beforeVisitChildNodes(node: ASTNode) {
+        (node.psi as? KtFile)?.accept(LeadingUnderscoreVisitor())
     }
 
-    private class LeadingUnderscoreVisitor(
-        private val emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
-    ) : KtTreeVisitorVoid() {
+    private inner class LeadingUnderscoreVisitor : KtTreeVisitorVoid() {
         override fun visitNamedDeclaration(declaration: KtNamedDeclaration) {
             super.visitNamedDeclaration(declaration)
             declaration.name?.let { name ->
@@ -59,14 +50,13 @@ class LeadingUnderscore :
                                     }
                             }
                         } ?: false
-                    emit(
-                        declaration.textOffset,
-                        "remove the leading underscore from declaration `$name`",
-                        canBeAutoCorrected
-                    ).ifAutocorrectAllowed {
-                        if (canBeAutoCorrected) {
+                    val message = "remove the leading underscore from declaration `$name`"
+                    if (canBeAutoCorrected) {
+                        emit(declaration.textOffset, message) {
                             declaration.nameIdentifier?.node?.replaceTextWith("_")
                         }
+                    } else {
+                        emit(declaration.textOffset, message)
                     }
                 }
             }

@@ -1,12 +1,10 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import com.pinterest.ktlint.rule.engine.core.api.replaceWith
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
+import io.github.ktlint.core.rule.engine.core.api.replaceWith
 import org.jetbrains.kotlin.lexer.KtTokens
 import org.jetbrains.kotlin.psi.KtBlockExpression
 import org.jetbrains.kotlin.psi.KtDoWhileExpression
@@ -26,21 +24,15 @@ import org.jetbrains.kotlin.psi.psiUtil.collectDescendantsOfType
  * The rule avoids changing multiline raw-string expressions because their indentation and trailing newline are value-bearing.
  */
 class ControlFlowBraces :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:control-flow-braces"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
     ) {
-        (node.psi as? KtFile)?.accept(ControlFlowBracesVisitor(emit))
+    override fun beforeVisitChildNodes(node: ASTNode) {
+        (node.psi as? KtFile)?.accept(ControlFlowBracesVisitor())
     }
 
-    private class ControlFlowBracesVisitor(
-        private val emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
-    ) : KtTreeVisitorVoid() {
+    private inner class ControlFlowBracesVisitor : KtTreeVisitorVoid() {
         override fun visitIfExpression(expression: KtIfExpression) {
             expression.`else`
                 ?.takeIf { branch -> branch !is KtBlockExpression }
@@ -83,15 +75,13 @@ class ControlFlowBraces :
                     "if", "else" -> "branch"
                     else -> "body"
                 }
-            if (
-                emit(
-                    expression.textOffset,
-                    "wrap the `$keyword` $kind in `{ ... }`",
-                    canAutocorrect
-                ) == AutocorrectDecision.ALLOW_AUTOCORRECT &&
-                canAutocorrect
-            ) {
-                expression.node.replaceWith(blockNode(expression))
+            val message = "wrap the `$keyword` $kind in `{ ... }`"
+            if (!canAutocorrect) {
+                emit(expression.textOffset, message)
+            } else {
+                emit(expression.textOffset, message) {
+                    expression.node.replaceWith(blockNode(expression))
+                }
             }
         }
 

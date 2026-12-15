@@ -1,6 +1,6 @@
 plugins {
-    kotlin("jvm") version "2.4.21"
-    id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
+    kotlin("jvm") version "2.5.0"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
 }
 
 repositories {
@@ -8,13 +8,13 @@ repositories {
 }
 
 dependencies {
-    compileOnly(platform("com.pinterest.ktlint:ktlint-bom:1.8.0"))
-    compileOnly("com.pinterest.ktlint:ktlint-cli-ruleset-core")
-    compileOnly("com.pinterest.ktlint:ktlint-rule-engine-core")
-    testImplementation(platform("com.pinterest.ktlint:ktlint-bom:1.8.0"))
-    testImplementation("com.pinterest.ktlint:ktlint-cli-ruleset-core")
-    testImplementation("com.pinterest.ktlint:ktlint-rule-engine")
-    testImplementation("com.pinterest.ktlint:ktlint-rule-engine-core")
+    compileOnly(platform("io.github.ktlint.core:ktlint-bom:2.0.0"))
+    compileOnly("io.github.ktlint.core:ktlint-cli-ruleset-core")
+    compileOnly("io.github.ktlint.core:ktlint-rule-engine-core")
+    testImplementation(platform("io.github.ktlint.core:ktlint-bom:2.0.0"))
+    testImplementation("io.github.ktlint.core:ktlint-cli-ruleset-core")
+    testImplementation("io.github.ktlint.core:ktlint-rule-engine")
+    testImplementation("io.github.ktlint.core:ktlint-rule-engine-core")
     testImplementation(platform("io.kotest:kotest-bom:6.2.7"))
     testImplementation("io.kotest:kotest-runner-junit5-jvm")
     testImplementation("io.kotest:kotest-assertions-core-jvm")
@@ -26,7 +26,7 @@ kotlin {
 }
 
 ktlint {
-    version.set("1.8.0")
+    version.set("2.0.0")
     android.set(false)
     ignoreFailures.set(false)
     enableExperimentalRules.set(true)

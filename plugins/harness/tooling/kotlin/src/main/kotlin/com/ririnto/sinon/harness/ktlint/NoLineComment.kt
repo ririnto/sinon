@@ -1,14 +1,12 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import com.pinterest.ktlint.rule.engine.core.api.isWhiteSpace20
-import com.pinterest.ktlint.rule.engine.core.api.nextLeaf
-import com.pinterest.ktlint.rule.engine.core.api.prevLeaf
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
+import com.intellij.lang.ASTNode
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
+import io.github.ktlint.core.rule.engine.core.api.isWhiteSpace
+import io.github.ktlint.core.rule.engine.core.api.nextLeaf
+import io.github.ktlint.core.rule.engine.core.api.prevLeaf
 import org.jetbrains.kotlin.lexer.KtTokens
 
 /**
@@ -18,28 +16,23 @@ import org.jetbrains.kotlin.lexer.KtTokens
  * Required formatter directives, suppressions, and notices remain allowed.
  */
 class NoLineComment :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:no-line-comment"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
+    ) {
     private companion object {
         const val FORMATTER_DIRECTIVE_PREFIX: String = "@formatter:"
         const val STANDALONE_CHANGE_NOTICE: String = "This file was modified, changes are documented."
         val APACHE_COPYRIGHT_LINE: Regex = """Copyright(?: \(c\))? +[0-9]{4}(?:[,-] *[0-9]{4})* +\S.*""".toRegex(RegexOption.IGNORE_CASE)
     }
 
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
-    ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         if ((node.elementType == KtTokens.EOL_COMMENT || node.elementType == KtTokens.BLOCK_COMMENT) &&
             !node.isRequiredComment()
         ) {
             emit(
                 node.psi.textOffset,
-                "Keep required notices and tool directives. Remove ordinary line and block comments.",
-                false
+                "Keep required notices and tool directives. Remove ordinary line and block comments."
             )
         }
     }
@@ -69,12 +62,12 @@ class NoLineComment :
         val isStandaloneNotice =
             notice.trim().equals(STANDALONE_CHANGE_NOTICE, ignoreCase = true) && '\n' !in text && '\r' !in text
         if ((!isStandaloneNotice && !isBlock) ||
-            prevLeaf { leaf -> 0 < leaf.textLength && !leaf.isWhiteSpace20 && leaf.elementType != KtTokens.SHEBANG_COMMENT } !== null
+            prevLeaf { leaf -> 0 < leaf.textLength && !leaf.isWhiteSpace && leaf.elementType != KtTokens.SHEBANG_COMMENT } !== null
         ) {
             return false
         }
         return if (isStandaloneNotice) {
-            nextLeaf { leaf -> 0 < leaf.textLength && !leaf.isWhiteSpace20 }
+            nextLeaf { leaf -> 0 < leaf.textLength && !leaf.isWhiteSpace }
                 ?.takeIf { leaf -> leaf.elementType == KtTokens.BLOCK_COMMENT }
                 ?.text
                 ?.removePrefix("/*")

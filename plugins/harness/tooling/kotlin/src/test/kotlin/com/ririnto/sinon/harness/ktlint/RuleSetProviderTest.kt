@@ -1,19 +1,55 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.api.Code
-import com.pinterest.ktlint.rule.engine.api.KtLintRuleEngine
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.RuleProvider
+import io.github.ktlint.core.cli.ruleset.core.api.RuleSetV2Provider
+import io.github.ktlint.core.rule.engine.api.Code
+import io.github.ktlint.core.rule.engine.api.KtLintRuleEngine
+import io.github.ktlint.core.rule.engine.core.api.AutocorrectDecision
+import io.github.ktlint.core.rule.engine.core.api.RuleV2Provider
 import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import java.util.ServiceLoader
 
 /**
  * Verifies default activation and lint behavior with the registered rules.
  */
 class RuleSetProviderTest :
     FunSpec({
+        test("discovers every Harness rule exactly once") {
+            ServiceLoader
+                .load(RuleSetV2Provider::class.java)
+                .single { provider -> provider.id.value == "harness" }
+                .getRuleProviders()
+                .map { provider -> provider.ruleId.value }
+                .sorted() shouldBe
+                listOf(
+                    "harness:companion-object-position",
+                    "harness:comparison-direction",
+                    "harness:control-flow-braces",
+                    "harness:explicit-function-return-type",
+                    "harness:explicit-property-type",
+                    "harness:explicit-unit-branch",
+                    "harness:function-body-blank-lines",
+                    "harness:import-over-fqn",
+                    "harness:kotest-sibling-spacing",
+                    "harness:kotest-test-assertions",
+                    "harness:kotlin-top-level-declaration-count",
+                    "harness:leading-underscore",
+                    "harness:multiline-kdoc",
+                    "harness:nested-data-class-last",
+                    "harness:no-import-alias",
+                    "harness:no-java-path-api",
+                    "harness:no-line-comment",
+                    "harness:non-null-assertion",
+                    "harness:null-comparison-identity",
+                    "harness:slf-direct-logging",
+                    "harness:terminal-branch-when",
+                    "harness:unchecked-cast-suppression",
+                    "harness:unstructured-logging"
+                )
+        }
+
         test("preserves a receiver property named it in a parameterless lambda") {
             val source =
                 """
@@ -45,7 +81,7 @@ class RuleSetProviderTest :
         test("Kotest registration spacing and executable body cleanup converge") {
             val engine =
                 KtLintRuleEngine(
-                    ruleProviders = setOf(RuleProvider(::FunctionBodyBlankLines), RuleProvider(::KotestSiblingSpacing))
+                    ruleProviders = setOf(RuleV2Provider(::FunctionBodyBlankLines), RuleV2Provider(::KotestSiblingSpacing))
                 )
             val formatted =
                 engine.format(

@@ -31,10 +31,10 @@ metadata:
     Relative links:
       url: https://raw.githubusercontent.com/theoludwig/markdownlint-rule-relative-links/main/README.md
     KtLint:
-      version: 1.8.0
+      version: 2.0.0
       url:
-        - https://raw.githubusercontent.com/ktlint/ktlint/1.8.0/documentation/release-latest/docs/rules/standard.md
-        - https://raw.githubusercontent.com/ktlint/ktlint/1.8.0/documentation/release-latest/docs/rules/experimental.md
+        - https://raw.githubusercontent.com/ktlint/ktlint/2.0.0/documentation/release-latest/docs/rules/standard.md
+        - https://raw.githubusercontent.com/ktlint/ktlint/2.0.0/documentation/release-latest/docs/rules/experimental.md
     Detekt:
       version: 1.23.8
       url:

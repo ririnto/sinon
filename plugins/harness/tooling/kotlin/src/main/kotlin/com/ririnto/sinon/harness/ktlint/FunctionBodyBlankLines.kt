@@ -1,16 +1,13 @@
 package com.ririnto.sinon.harness.ktlint
 
-import com.pinterest.ktlint.rule.engine.core.api.AutocorrectDecision
-import com.pinterest.ktlint.rule.engine.core.api.ElementType
-import com.pinterest.ktlint.rule.engine.core.api.Rule
-import com.pinterest.ktlint.rule.engine.core.api.Rule.About
-import com.pinterest.ktlint.rule.engine.core.api.RuleAutocorrectApproveHandler
-import com.pinterest.ktlint.rule.engine.core.api.RuleId
-import com.pinterest.ktlint.rule.engine.core.api.ifAutocorrectAllowed
-import com.pinterest.ktlint.rule.engine.core.api.isPartOfComment20
-import com.pinterest.ktlint.rule.engine.core.api.replaceTextWith
-import org.jetbrains.kotlin.com.intellij.lang.ASTNode
-import org.jetbrains.kotlin.com.intellij.psi.PsiElement
+import com.intellij.lang.ASTNode
+import com.intellij.psi.PsiElement
+import io.github.ktlint.core.rule.engine.core.api.ElementType
+import io.github.ktlint.core.rule.engine.core.api.RuleId
+import io.github.ktlint.core.rule.engine.core.api.RuleV2
+import io.github.ktlint.core.rule.engine.core.api.RuleV2.About
+import io.github.ktlint.core.rule.engine.core.api.isPartOfComment
+import io.github.ktlint.core.rule.engine.core.api.replaceTextWith
 import org.jetbrains.kotlin.psi.KtAnnotationEntry
 import org.jetbrains.kotlin.psi.KtAnonymousInitializer
 import org.jetbrains.kotlin.psi.KtBlockExpression
@@ -28,15 +25,11 @@ import org.jetbrains.kotlin.psi.KtSecondaryConstructor
  * Kotest registration scopes keep their blank lines because the sibling spacing rule owns them.
  */
 class FunctionBodyBlankLines :
-    Rule(
+    RuleV2(
         ruleId = RuleId("harness:function-body-blank-lines"),
         about = About()
-    ),
-    RuleAutocorrectApproveHandler {
-    override fun beforeVisitChildNodes(
-        node: ASTNode,
-        emit: (offset: Int, errorMessage: String, canBeAutoCorrected: Boolean) -> AutocorrectDecision
     ) {
+    override fun beforeVisitChildNodes(node: ASTNode) {
         if (with(ElementType) { node.elementType == WHITE_SPACE } &&
             1 < node.text.count { character -> character == '\n' } &&
             node.psi.parent is KtBlockExpression &&
@@ -47,9 +40,8 @@ class FunctionBodyBlankLines :
         ) {
             emit(
                 node.psi.textOffset,
-                "remove the decorative blank line from the function body",
-                true
-            ).ifAutocorrectAllowed {
+                "remove the decorative blank line from the function body"
+            ) {
                 node.replaceTextWith("\n${node.text.substringAfterLast('\n')}")
             }
         }
@@ -57,7 +49,7 @@ class FunctionBodyBlankLines :
 
     private fun ASTNode?.keepsSeparation(): Boolean =
         this !== null &&
-            (psi is KtNamedFunction || psi is KtClassOrObject || psi is KtAnnotationEntry || isPartOfComment20)
+            (psi is KtNamedFunction || psi is KtClassOrObject || psi is KtAnnotationEntry || isPartOfComment)
 
     private fun PsiElement.isInsideFunctionBody(): Boolean =
         generateSequence(parent, PsiElement::getParent).any { scope ->
