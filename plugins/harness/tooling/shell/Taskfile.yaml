@@ -3,21 +3,36 @@ version: "3"
 tasks:
   check:shfmt:
     cmds:
-      - task: shfmt
+      - task: check:shell-output
+      - task: shell-files
         vars:
-          mode: -d
+          command: go tool shfmt -d --
+
+  check:shell-output:
+    cmds:
+      - task: shell-files
+        vars:
+          command: go run .config/harness/check-shell-output.go
 
   fix:shfmt:
     cmds:
-      - task: shfmt
+      - task: shell-files
         vars:
-          mode: -w
+          command: go tool shfmt -w --
 
-  shfmt:
+  shell-files:
     internal: true
     env:
       GOWORK: "off"
     cmds:
       - |-
         set -o pipefail
-        git ls-files -z -- '*.sh' | xargs -0 -r go tool shfmt {{.mode}} --
+        git ls-files -z -- '*.sh' \
+          ':(exclude,glob)**/vendor/**' \
+          ':(exclude,glob)**/third_party/**' \
+          ':(exclude,glob)**/generated/**' \
+          ':(exclude,attr:linguist-generated)' \
+          ':(exclude,attr:linguist-generated=true)' \
+          ':(exclude,attr:linguist-vendored)' \
+          ':(exclude,attr:linguist-vendored=true)' |
+          xargs -0 -r {{.command}}

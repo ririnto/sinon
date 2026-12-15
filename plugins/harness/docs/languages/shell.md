@@ -14,7 +14,8 @@ The [shell tool reference](../tools/shell.md) owns commands and configuration.
 
 ## Dialect And Portability
 
-Default to POSIX `sh` and a `#!/usr/bin/env sh` shebang.
+Default to POSIX `sh` in scripts and workflow steps.
+Use a `#!/usr/bin/env sh` shebang for portable scripts.
 Use Bash features (`[[ ]]`, arrays, `local -n`, parameter expansion extras) only in scripts whose shebang declares `bash`, and only where POSIX cannot express the need.
 Keep the dialect consistent inside one script.
 Do not mix shebangs and syntax.
@@ -46,7 +47,23 @@ Never parse `ls` output.
 
 Treat every command that writes, removes, publishes, or reaches the network as a boundary crossing.
 State its effect and target before running it.
-Do not suppress diagnostics to `/dev/null`.
-Print a visible message on failure instead.
 Environment differences between macOS and Linux count as behavior changes.
 Prefer the portable form when both exist.
+
+## Command Output
+
+Keep useful output and failure diagnostics visible or capture them in a private log.
+Do not redirect shell stdout or stderr to `/dev/null`.
+To omit a response body, curl accepts `-o /dev/null`, `-o/dev/null`, `--output /dev/null`, `--output=/dev/null` or `--out-null` on versions that support them.
+Keep failure diagnostics visible and propagate curl's exit status.
+Use a status-only mode when the result is the exit status and the tool still reports errors.
+Reading from `/dev/null` supplies empty input.
+Merging descriptors with `2>&1` preserves both streams when stdout remains available.
+
+For an HTTP status check, print the response code and let curl report transfer and HTTP errors.
+
+```sh
+#!/usr/bin/env sh
+set -e
+curl -fsS -o /dev/null --write-out '%{http_code}\n' -- "$1"
+```

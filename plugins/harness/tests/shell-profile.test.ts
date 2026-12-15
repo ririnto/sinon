@@ -1,5 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempDisposable, readFile, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtempDisposable,
+  readFile,
+  writeFile
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -99,6 +104,54 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       const result = gate();
       expect(result.status, result.output).toBe(0);
     }
+    const allowed = [
+      "#!/usr/bin/env bash",
+      "items=(one two)",
+      "cat </dev/null",
+      "cat <>/dev/null",
+      "run 0>/dev/null",
+      "exec 3>/dev/null",
+      "run 2>&1",
+      "run >task.log 2>&1",
+      "echo 'curl -o /dev/null > /dev/null'",
+      'curl -o /dev/null "$url"',
+      'curl -fsSo/dev/null "$url"',
+      'curl --output "/dev/null" "$url"',
+      'curl --output=/dev/null "$url"',
+      'curl --out-null "$url"',
+      'curl --output-dir "--out-null" -o body.txt "$url"',
+      "cat <<'TEXT'",
+      "run >/dev/null",
+      "TEXT"
+    ];
+    const discarded = [
+      "run >/dev/null",
+      'run 2>>"/dev"/null',
+      "run &>/dev/null",
+      "run >/dev/null 2>&1",
+      "run 1<>/dev/null",
+      "run 2<>/dev/null",
+      "run 01<>/dev/null",
+      "run 02<>/dev/null",
+      'curl -fsSo/dev/null "$url" 2>/dev/null'
+    ];
+    const script = path.join(cwd, "bash.sh");
+    await writeFile(script, [...allowed, ""].join("\n"));
+    const controls = run("pnpm", ["check:shfmt"]);
+    expect(controls.status, controls.output).toBe(0);
+    const source = [...allowed, ...discarded, ""].join("\n");
+    await writeFile(script, source);
+    for (const gate of gates) {
+      const result = gate();
+      expect(result.status, result.output).toBeGreaterThan(0);
+      for (const index of discarded.keys()) {
+        expect(result.output).toContain(
+          `bash.sh:${allowed.length + index + 1}:`
+        );
+      }
+    }
+    expect(await readFile(script, "utf-8")).toBe(source);
+    await writeFile(script, [...allowed, ""].join("\n"));
     await writeFile(
       path.join(cwd, "-leading.sh"),
       valid.replace("\nfi\n", "\n")
@@ -108,6 +161,24 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       expect(result.status).toBeGreaterThan(0);
       expect(result.output).toContain("must end with `fi`");
     }
+    const wrappers = [
+      "deps/vendor/helper.sh",
+      "generated/wrapper.sh",
+      "external/copy.sh",
+      "external/output.sh"
+    ];
+    await writeFile(
+      path.join(cwd, ".gitattributes"),
+      "external/copy.sh linguist-vendored\nexternal/output.sh linguist-generated=true\n"
+    );
+    const wrapper = "#!/bin/sh\nrun  > /dev/null\n";
+    await Promise.all(
+      wrappers.map(async (name) => {
+        await mkdir(path.join(cwd, path.dirname(name)), { recursive: true });
+        await writeFile(path.join(cwd, name), wrapper);
+      })
+    );
+    expect(run("git", ["add", "--", ...wrappers]).status).toBe(0);
     await Promise.all(
       tracked.map(async (name) => {
         await writeFile(
@@ -134,7 +205,22 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       const result = gate();
       expect(result.status, result.output).toBe(0);
     }
+    expect(
+      await Promise.all(
+        wrappers.map(
+          async (name) => await readFile(path.join(cwd, name), "utf-8")
+        )
+      )
+    ).toEqual(wrappers.map(() => wrapper));
     const editorConfig = path.join(cwd, ".editorconfig");
+    await writeFile(
+      editorConfig,
+      `${await readFile(editorConfig, "utf-8")}\n[library.sh]\nlanguage_dialect = mksh\n`
+    );
+    await writeFile(path.join(cwd, "library.sh"), "coprocess |&\n");
+    expect(run("git", ["add", "library.sh"]).status).toBe(0);
+    const configured = run("pnpm", ["check:shfmt"]);
+    expect(configured.status, configured.output).toBe(0);
     const targetSettings = "root = true\n\n[*.sh]\nindent_style = tab\n";
     await writeFile(editorConfig, targetSettings);
     const taskfile = path.join(cwd, "Taskfile.yaml");

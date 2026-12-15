@@ -127,6 +127,11 @@ Source profile updates do not automatically update existing target projects.
 
 ## Rule Rollout
 
+Trace the diagnostic from its owning rule through the profile, installer and executable examples to the commands a consumer actually runs.
+Check the tests and shipped samples against that installed behavior.
+Verify a failing case and an allowed case in one representative project before applying the same change elsewhere.
+If an urgent consumer fix comes first, record the upstream owner, affected assets and reproduction for follow-up.
+
 Prefer built-in rules and supported configuration before custom checks.
 Each custom rule must run with every other custom rule disabled.
 A rule may use shared parsing helpers, but must not import another rule, consume its findings, or depend on its registration order or fixes.
