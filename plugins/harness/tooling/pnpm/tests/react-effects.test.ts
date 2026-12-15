@@ -204,43 +204,103 @@ test("root and materialized configs report adopted policies as errors", async ({
     [
       "direct.tsx",
       'import { useEffect } from "react"; useEffect(() => {});',
-      "react-effects(no-direct-use-effect)",
+      ["react-effects(no-direct-use-effect)"],
       'import { useMount } from "framework"; useMount(() => {});'
     ],
     [
       "render.tsx",
       'import { useState } from "react"; export function Counter() { const [count, setCount] = useState(0); setCount(count + 1); return <div>{count}</div>; }',
-      "react-hooks-js(set-state-in-render)",
+      ["react-hooks-js(set-state-in-render)"],
       'import { useState } from "react"; export function Counter() { const [count, setCount] = useState(0); return <button onClick={() => setCount(count + 1)}>{count}</button>; }'
     ],
     [
       "effect.tsx",
       'import { useEffect, useState } from "react"; export function Counter() { const [count, setCount] = useState(0); useEffect(() => { setCount(1); }, []); return <div>{count}</div>; }',
-      "react-hooks-js(set-state-in-effect)",
+      ["react-hooks-js(set-state-in-effect)", "react(set-state-in-effect)"],
       'import { useEffect, useState } from "react"; export function Counter() { const [count, setCount] = useState(0); useEffect(() => { const id = setInterval(() => setCount(c => c + 1), 1000); return () => clearInterval(id); }, []); return <div>{count}</div>; }'
+    ],
+    [
+      "missing.ts",
+      'import { useEffect } from "react"; export function useTitle(title: string) { useEffect(() => { document.title = title; }, []); }',
+      ["react(exhaustive-effect-dependencies)", "react-hooks(exhaustive-deps)"],
+      'import { useEffect } from "react"; export function useTitle(title: string) { useEffect(() => { document.title = title; }, [title]); }'
+    ],
+    [
+      "extra.jsx",
+      'import { useEffect } from "react"; export function useTitle(title, extra) { useEffect(() => { document.title = title; }, [title, extra]); }',
+      ["react(exhaustive-effect-dependencies)"],
+      'import { useEffect } from "react"; export function useTitle(title, extra) { useEffect(() => { document.title = title; }, [title]); }'
+    ],
+    [
+      "memo.js",
+      'import { useMemo } from "react"; export function useLabel(title) { return useMemo(() => title.trim(), []); }',
+      ["react-hooks(exhaustive-deps)"],
+      'import { useMemo } from "react"; export function useLabel(title) { return useMemo(() => title.trim(), [title]); }'
+    ],
+    [
+      "statement.ts",
+      "void document.title;",
+      ["eslint(no-void)"],
+      "export const title = document.title;"
+    ],
+    [
+      "expression.js",
+      "export const title = void document.title;",
+      ["eslint(no-void)"],
+      "export const title = document.title;"
     ],
     [
       "mutation.tsx",
       "export function Counter({ value }: { value: { count: number } }) { value.count += 1; return <div>{value.count}</div>; }",
-      "react-hooks-js(immutability)",
+      ["react-hooks-js(immutability)"],
       "export function Counter({ value }: { value: { count: number } }) { const local = { ...value }; local.count += 1; return <div>{local.count}</div>; }"
     ],
     [
       "random.tsx",
       "export function Counter() { return <div>{Math.random()}</div>; }",
-      "react-hooks-js(purity)",
+      ["react-hooks-js(purity)"],
       "export function Counter() { return <div>{42}</div>; }"
     ],
     [
       "hooks.tsx",
       'import { useState } from "react"; export function Counter({ ready }: { ready: boolean }) { if (ready) { const [count] = useState(0); return <div>{count}</div>; } return null; }',
-      "react-hooks-js(rules-of-hooks)",
+      ["react-hooks-js(rules-of-hooks)"],
       'import { useState } from "react"; export function Counter() { const [count] = useState(0); return <div>{count}</div>; }'
+    ],
+    [
+      "require.ts",
+      'export const load = require("node:path");',
+      ["typescript(no-require-imports)"],
+      'export * as load from "node:path";'
+    ],
+    [
+      "dynamic.cjs",
+      "module.exports = (name) => require(name);",
+      ["import(no-dynamic-require)"],
+      'module.exports = require("node:path");'
+    ],
+    [
+      "assignment.ts",
+      "export function read() { let value = 1; value = 2; return value; }",
+      ["eslint(no-useless-assignment)"],
+      "export function read() { let value = 1; value += 2; return value; }"
+    ],
+    [
+      "finally.ts",
+      "export const task = Promise.resolve().finally(() => { return 1; });",
+      ["promise(no-return-in-finally)"],
+      "export const task = Promise.resolve().finally(() => { document.title = 'done'; });"
+    ],
+    [
+      "iterator.ts",
+      "export const keys = [...new Map().keys().toArray()];",
+      ["unicorn(no-useless-iterator-to-array)"],
+      "export const keys = [...new Map().keys()];"
     ],
     [
       "spread.ts",
       "const items = [1, 2]; items.reduce((acc: number[], item) => [...acc, item], []);",
-      "oxc(no-accumulating-spread)",
+      ["oxc(no-accumulating-spread)"],
       "const items = [1, 2]; const copy = [...items]; copy.reduce((acc: number[], item) => { acc.push(item); return acc; }, []);"
     ]
   ] as const;
@@ -273,31 +333,40 @@ test("root and materialized configs report adopted policies as errors", async ({
       expect(result.status).toBe(1);
       expect(
         result.diagnostics.filter(
-          ({ code }) => code?.startsWith("react(") === true
+          ({ code, filename }) =>
+            (code?.startsWith("react(") === true ||
+              code?.startsWith("react-hooks(") === true) &&
+            !policyCases.some(
+              ([file, , codes]) =>
+                filename === file && codes.some((expected) => expected === code)
+            )
         )
       ).toEqual([]);
-      for (const [filename, , code] of policyCases) {
-        expect(
-          result.diagnostics.filter(
-            (diagnostic) =>
-              diagnostic.filename === filename && diagnostic.code === code
-          ),
-          `${filename}: ${code}`
-        ).toMatchObject([{ code, severity: "error" }]);
-        expect(
-          result.diagnostics.filter(
-            (diagnostic) =>
-              diagnostic.filename === `valid-${filename}` &&
-              diagnostic.code === code
-          ),
-          `valid-${filename}: ${code}`
-        ).toEqual([]);
+      for (const [filename, , codes] of policyCases) {
+        for (const code of codes) {
+          expect(
+            result.diagnostics.filter(
+              (diagnostic) =>
+                diagnostic.filename === filename && diagnostic.code === code
+            ),
+            `${filename}: ${code}`
+          ).toMatchObject([{ code, severity: "error" }]);
+          expect(
+            result.diagnostics.filter(
+              (diagnostic) =>
+                diagnostic.filename === `valid-${filename}` &&
+                diagnostic.code === code
+            ),
+            `valid-${filename}: ${code}`
+          ).toEqual([]);
+        }
       }
       expect(
         result.diagnostics.filter(
           ({ filename, code }) =>
             filename === "valid.tsx" &&
             (code?.startsWith("react(") === true ||
+              code?.startsWith("react-hooks(") === true ||
               code?.startsWith("react-hooks-js(") === true ||
               code?.startsWith("react-effects(") === true ||
               code === "oxc(no-accumulating-spread)")

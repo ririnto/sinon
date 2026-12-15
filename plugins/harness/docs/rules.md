@@ -193,11 +193,11 @@ Change production code only for a real product requirement or an actual defect.
 Never change production code to accommodate tests, expose internals, add test hooks, or manufacture test seams.
 Adapt tests to production interfaces and behavior.
 
-Prefer `await` over `void` for asynchronous work when the caller should wait for completion.
-The TypeScript profile uses the built-in type-aware unhandled-promise diagnostic with `ignoreVoid: false` through Ultracite.
-A promise handled by `catch` or an equivalent rejection handler remains valid without adding `await`.
-No rule requires replacing every `void` with `await`, and no automatic rewrite performs that conversion.
-Awaiting can change timing, callback signatures, cleanup, cancellation, background execution, and error propagation, so that conversion remains policy text and requires semantic review.
+Await work that must finish before the caller continues.
+Return the Promise when the caller owns completion and error handling.
+For background work, handle rejection where the work starts and preserve cancellation and cleanup.
+Check callback signatures and scheduling before changing when the caller waits.
+The [pnpm profile](tools/pnpm.md#type-aware-promise-checks) checks discarded values and unhandled Promises separately.
 
 Replace an intermediate guard return with an inverted condition that encloses the trailing work when the two forms behave identically.
 Prefer condition inversion over mid-function `return`, `continue`, and `break`, and use a plain `if`/`else if`/`else` chain for repeated guards.
