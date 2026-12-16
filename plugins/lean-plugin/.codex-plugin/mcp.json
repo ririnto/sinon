@@ -4,6 +4,13 @@
       "type": "stdio",
       "command": "npx",
       "args": ["--yes", "--ignore-scripts", "@lean-plugin/mcp@lean-4.38.0"],
+      "startup_timeout_sec": 60,
+      "tool_timeout_sec": 420,
+      "env_vars": [
+        "LEAN_PLUGIN_PROJECT",
+        "LEAN_PLUGIN_ALLOW_PROJECT_SELECTION",
+        "LEAN_SYSROOT"
+      ],
       "env": {
         "NODE_USE_SYSTEM_CA": "1"
       }

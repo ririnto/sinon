@@ -8,6 +8,8 @@
         "--ignore-scripts",
         "@tlaplus-plugin/mcp@tlaplus-1.8.0"
       ],
+      "startup_timeout_sec": 60,
+      "tool_timeout_sec": 420,
       "env": {
         "NODE_USE_SYSTEM_CA": "1"
       }
