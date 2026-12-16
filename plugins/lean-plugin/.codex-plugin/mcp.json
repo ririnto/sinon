@@ -3,7 +3,7 @@
     "lean": {
       "type": "stdio",
       "command": "npx",
-      "args": ["--yes", "--ignore-scripts", "@lean-plugin/mcp@latest"],
+      "args": ["--yes", "--ignore-scripts", "@lean-plugin/mcp"],
       "startup_timeout_sec": 60,
       "tool_timeout_sec": 420,
       "env_vars": [
