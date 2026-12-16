@@ -1,7 +1,6 @@
 # Copy the box-drawing rule
 
-Copy [no-box-drawing.ts](../rules/no-box-drawing.ts), its [test](../rules/no-box-drawing.test.ts), and its [MIT license](../rules/no-box-drawing.LICENSE) to `rules/`.
-Register `rules/no-box-drawing.ts` in `customRules` and set `docs/no-box-drawing` to `true` in `config`.
+Copy and configure the rule using the [character rule instructions](copy-markdown-rules.md#character-rules).
 The rule reports the first U+2500 through U+257F character on each line, including in code.
 It reports the UTF-16 source column and leaves the file unchanged with `--fix`.
 Use ASCII tree markers such as `+--` and `|`.
