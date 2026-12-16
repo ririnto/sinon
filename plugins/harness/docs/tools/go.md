@@ -43,7 +43,7 @@ Run the following from the root to add the profile's recommended tool versions:
 pnpm go:tools
 ```
 
-The script disables workspace mode for both the NilAway version lookup and tool installation.
+`scripts/go-tools.sh` disables workspace mode for both the NilAway version lookup and tool installation.
 If `go list` fails, the script stops before `go get -tool` can update the root `go.mod` and `go.sum`.
 If the project already selects a compatible version of a tool, use that version in the `go get -tool` arguments.
 Review the module diff before staging it.
@@ -75,6 +75,7 @@ Check its compatibility with the target's Go directive before changing the profi
 | | | merge `linters` and `formatters` entries when a config already exists |
 | `tooling/go/.editorconfig` | merge into existing `.editorconfig` | merge only missing sections and keys |
 | `tooling/go/Taskfile.yaml` | `Taskfile.yaml` | create |
+| `tooling/go/scripts/go-tools.sh` | `scripts/go-tools.sh` | create |
 
 The configuration is a real curated v2 config, not a starter.
 When the target already runs golangci-lint, keep its existing `version`, linter set, and thresholds, and merge only missing Harness invariants.
