@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "lean": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--yes", "--ignore-scripts", "@lean-plugin/mcp"],
+      "timeout": 420000,
+      "env": {
+        "LEAN_PLUGIN_PROJECT": "${CLAUDE_PROJECT_DIR}",
+        "NODE_USE_SYSTEM_CA": "1"
+      }
+    }
+  }
+}

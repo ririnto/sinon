@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "tlaplus": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--yes", "--ignore-scripts", "@tlaplus-plugin/mcp"],
+      "startup_timeout_sec": 60,
+      "tool_timeout_sec": 420,
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
+    }
+  }
+}

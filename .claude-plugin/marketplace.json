@@ -229,6 +229,17 @@
         "name": "ririnto"
       },
       "category": "development",
+      "description": "Run Lean diagnostics and proof checks through MCP.",
+      "license": "MIT",
+      "name": "lean-plugin",
+      "source": "./plugins/lean-plugin",
+      "version": "2026.12.16-1"
+    },
+    {
+      "author": {
+        "name": "ririnto"
+      },
+      "category": "development",
       "description": "Netty and Reactor Netty plugin with practical skills for high-performance network applications, bootstrap and pipeline design, ByteBuf and codec handling, and reactive HTTP/TCP/UDP workflows with Reactor Netty.",
       "license": "MIT",
       "name": "netty",
@@ -361,12 +372,11 @@
         "name": "ririnto"
       },
       "category": "development",
-      "description": "Parse TLA+ specifications, check models with TLC, and read TLA+ modeling guidance.",
+      "description": "Parse TLA+ specifications and check models with TLC through MCP.",
+      "license": "MIT",
       "name": "tlaplus-plugin",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/tlaplus-plugin.git"
-      }
+      "source": "./plugins/tlaplus-plugin",
+      "version": "2026.12.16-2"
     },
     {
       "author": {
