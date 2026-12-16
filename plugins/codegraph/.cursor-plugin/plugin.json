@@ -1,0 +1,37 @@
+{
+  "name": "codegraph",
+  "displayName": "CodeGraph",
+  "version": "2026.12.16-1",
+  "description": "Find symbols and trace calls with automatic Git checkout indexing.",
+  "author": {
+    "name": "ririnto"
+  },
+  "license": "MIT",
+  "hooks": {
+    "version": 1,
+    "hooks": {
+      "sessionStart": [
+        {
+          "command": "sh \"${CURSOR_PLUGIN_ROOT}/hooks/exclude.sh\" \"$CURSOR_PROJECT_DIR\""
+        },
+        {
+          "command": "sh \"${CURSOR_PLUGIN_ROOT}/hooks/init.sh\" \"$CURSOR_PROJECT_DIR\"",
+          "timeout": 3600
+        }
+      ]
+    }
+  },
+  "mcpServers": {
+    "codegraph": {
+      "type": "stdio",
+      "command": "bun",
+      "args": [
+        "--config=${CURSOR_PLUGIN_ROOT}/bunfig.toml",
+        "${CURSOR_PLUGIN_ROOT}/mcp.ts"
+      ],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
+    }
+  }
+}

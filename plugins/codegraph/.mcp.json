@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "codegraph": {
+      "command": "bun",
+      "args": [
+        "--config=${CLAUDE_PLUGIN_ROOT}/bunfig.toml",
+        "${CLAUDE_PLUGIN_ROOT}/mcp.ts"
+      ],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      },
+      "type": "stdio",
+      "alwaysLoad": true
+    }
+  }
+}

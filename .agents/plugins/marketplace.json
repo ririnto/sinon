@@ -6,27 +6,29 @@
   "plugins": [
     {
       "category": "Development",
-      "name": "agent-browser-plugin",
+      "name": "agent-browser",
       "policy": {
         "authentication": "ON_INSTALL",
         "installation": "AVAILABLE"
       },
       "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/agent-browser-plugin.git"
-      }
+        "path": "./plugins/agent-browser",
+        "source": "local"
+      },
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
-      "name": "agent-desktop-plugin",
+      "name": "agent-desktop",
       "policy": {
         "authentication": "ON_INSTALL",
         "installation": "AVAILABLE"
       },
       "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/agent-desktop-plugin.git"
-      }
+        "path": "./plugins/agent-desktop",
+        "source": "local"
+      },
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -42,27 +44,29 @@
     },
     {
       "category": "Development",
-      "name": "codegraph-plugin",
+      "name": "codegraph",
       "policy": {
         "authentication": "ON_INSTALL",
         "installation": "AVAILABLE"
       },
       "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/codegraph-plugin.git"
-      }
+        "path": "./plugins/codegraph",
+        "source": "local"
+      },
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
-      "name": "ddgs-plugin",
+      "name": "ddgs",
       "policy": {
         "authentication": "ON_INSTALL",
         "installation": "AVAILABLE"
       },
       "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/ddgs-plugin.git"
-      }
+        "path": "./plugins/ddgs",
+        "source": "local"
+      },
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",

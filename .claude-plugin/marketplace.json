@@ -15,14 +15,12 @@
       "category": "development",
       "description": "Browser automation MCP tools powered by agent-browser.",
       "license": "MIT",
-      "name": "agent-browser-plugin",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/agent-browser-plugin.git"
-      },
-      "homepage": "https://github.com/ririnto/agent-browser-plugin",
+      "name": "agent-browser",
+      "source": "./plugins/agent-browser",
+      "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/agent-browser",
       "keywords": ["agent-browser", "browser-automation", "mcp"],
-      "repository": "https://github.com/ririnto/agent-browser-plugin"
+      "repository": "https://github.com/ririnto/sinon",
+      "version": "2026.12.16-1"
     },
     {
       "author": {
@@ -31,12 +29,9 @@
       "category": "development",
       "description": "Desktop observation and automation MCP tools driven by native accessibility trees.",
       "license": "MIT",
-      "name": "agent-desktop-plugin",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/agent-desktop-plugin.git"
-      },
-      "homepage": "https://github.com/ririnto/agent-desktop-plugin",
+      "name": "agent-desktop",
+      "source": "./plugins/agent-desktop",
+      "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/agent-desktop",
       "keywords": [
         "agent-desktop",
         "computer-use",
@@ -44,7 +39,8 @@
         "mcp",
         "accessibility"
       ],
-      "repository": "https://github.com/ririnto/agent-desktop-plugin"
+      "repository": "https://github.com/ririnto/sinon",
+      "version": "2026.12.16-1"
     },
     {
       "author": {
@@ -68,14 +64,12 @@
       "category": "development",
       "description": "CodeGraph CLI and MCP tools with automatic project initialization, indexing, and local Git exclusion.",
       "license": "MIT",
-      "name": "codegraph-plugin",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/codegraph-plugin.git"
-      },
-      "homepage": "https://github.com/ririnto/codegraph-plugin",
+      "name": "codegraph",
+      "source": "./plugins/codegraph",
+      "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/codegraph",
       "keywords": ["codegraph", "code-index", "mcp", "repository-search"],
-      "repository": "https://github.com/ririnto/codegraph-plugin"
+      "repository": "https://github.com/ririnto/sinon",
+      "version": "2026.12.16-1"
     },
     {
       "author": {
@@ -100,14 +94,12 @@
       "category": "development",
       "description": "DDGS web search and content extraction MCP tools.",
       "license": "MIT",
-      "name": "ddgs-plugin",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/ddgs-plugin.git"
-      },
-      "homepage": "https://github.com/ririnto/ddgs-plugin",
+      "name": "ddgs",
+      "source": "./plugins/ddgs",
+      "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/ddgs",
       "keywords": ["ddgs", "web-search", "mcp", "content-extraction"],
-      "repository": "https://github.com/ririnto/ddgs-plugin"
+      "repository": "https://github.com/ririnto/sinon",
+      "version": "2026.12.16-1"
     },
     {
       "author": {

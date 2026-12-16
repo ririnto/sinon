@@ -1,0 +1,24 @@
+{
+  "name": "sinon",
+  "owner": {
+    "name": "ririnto"
+  },
+  "plugins": [
+    {
+      "name": "agent-browser",
+      "source": "./plugins/agent-browser"
+    },
+    {
+      "name": "agent-desktop",
+      "source": "./plugins/agent-desktop"
+    },
+    {
+      "name": "codegraph",
+      "source": "./plugins/codegraph"
+    },
+    {
+      "name": "ddgs",
+      "source": "./plugins/ddgs"
+    }
+  ]
+}

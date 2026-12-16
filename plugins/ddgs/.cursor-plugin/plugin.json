@@ -1,0 +1,11 @@
+{
+  "name": "ddgs",
+  "displayName": "DDGS MCP",
+  "version": "2026.12.16-1",
+  "description": "DDGS web search and content extraction MCP tools.",
+  "author": {
+    "name": "ririnto"
+  },
+  "license": "MIT",
+  "mcpServers": "./.mcp.json"
+}

@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "agent-desktop": {
+      "type": "stdio",
+      "command": "bun",
+      "args": [
+        "--no-env-file",
+        "repl",
+        "-e",
+        "const installed = Bun.which('agent-desktop');\nconst command = installed ? [installed, 'mcp'] : [Bun.which('bun') ?? process.execPath, 'x', 'agent-desktop', 'mcp'];\nif (process.platform !== 'win32' && typeof process.execve === 'function') {\n  process.execve(command[0], command);\n}\nprocess.exit(await Bun.spawn(command, { stdio: ['inherit', 'inherit', 'inherit'] }).exited);"
+      ],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
+    }
+  }
+}
