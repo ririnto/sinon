@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin.json",
+  "name": "codegraph",
+  "version": "2026.12.16-1",
+  "description": "CodeGraph CLI and MCP tools with automatic project initialization, indexing, and local Git exclusion.",
+  "author": {
+    "name": "ririnto"
+  },
+  "license": "MIT"
+}

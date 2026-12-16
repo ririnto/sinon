@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "agent-desktop": {
+      "type": "stdio",
+      "command": "bun",
+      "args": [
+        "--no-env-file",
+        "--config=${CLAUDE_PLUGIN_ROOT}/mcp.bunfig.toml",
+        "${CLAUDE_PLUGIN_ROOT}/mcp.ts"
+      ],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
+    }
+  }
+}

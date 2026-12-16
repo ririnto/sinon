@@ -112,6 +112,10 @@ The chart shows how the two asset downloads return on success or request cancell
 The following local plugins are listed in both marketplace catalogs, except where a package README names a single host.
 For full descriptions, runtime surfaces, and scope notes, see each plugin's own `README.md`.
 
+- [agent-browser](./plugins/agent-browser/README.md)
+- [agent-desktop](./plugins/agent-desktop/README.md)
+- [codegraph](./plugins/codegraph/README.md)
+- [ddgs](./plugins/ddgs/README.md)
 - [document-creator](./plugins/document-creator/README.md)
 - [harness](./plugins/harness/README.md)
 - [java](./plugins/java/README.md)
@@ -127,24 +131,12 @@ For full descriptions, runtime surfaces, and scope notes, see each plugin's own 
 
 Sinon selects external plugins through its marketplace catalog.
 
-- [agent-browser](https://github.com/ririnto/agent-browser-plugin): the Sinon catalog follows the upstream default branch.
-  The upstream repository owns the browser automation MCP tools and their version.
-  Install it as `agent-browser-plugin@sinon` in either host.
-- [agent-desktop](https://github.com/ririnto/agent-desktop-plugin): the Sinon catalog follows the upstream default branch.
-  The upstream repository owns the desktop automation MCP tools and their version.
-  Install it with `claude plugin install agent-desktop-plugin@sinon`.
 - [clear-writing](https://github.com/ririnto/clear-writing): the Sinon catalog follows the upstream default branch.
   The upstream repository owns the writing skill and version.
   Install it as `clear-writing@sinon` in either host.
-- [codegraph](https://github.com/ririnto/codegraph-plugin): the Sinon catalog follows the upstream default branch.
-  The upstream repository owns the CodeGraph integration, hooks, tests, and version.
-  Install it with `claude plugin install codegraph-plugin@sinon`.
 - [codex-app-server](https://github.com/ririnto/codex-app-server) is available only in the Claude Code catalog.
   The upstream repository owns the MCP runtime, thread-control skill, monitor, checks, and release version.
   Install it with `claude plugin install codex-app-server@sinon`.
-- [ddgs](https://github.com/ririnto/ddgs-plugin): the Sinon catalog follows the upstream default branch.
-  The upstream repository owns the DDGS web search and content extraction MCP tools and their version.
-  Install it with `claude plugin install ddgs-plugin@sinon`.
 - [stop-slop](https://github.com/hardikpandya/stop-slop): the Sinon catalog follows the upstream default branch.
   The upstream repository owns the prose skill, its MIT license, and its version.
   Install it as `stop-slop@sinon` in either host.
@@ -278,10 +270,21 @@ Its local source paths are relative to the repository root.
 External Workgraph follows its upstream default branch.
 
 Install plugins through the Codex plugin browser when using the desktop app.
-Start a new session after installation and trust hooks when the host requests it.
-CodeGraph provides separate Codex startup hooks and Claude startup and `EnterWorktree` hooks.
-DDGS and CodeGraph prepare their upstream tools on demand with native package caches.
+Review any requested hooks before starting a new session.
 See each package README for runtime requirements and host-specific capabilities.
+
+## Migrate an Existing Tool Installation
+
+The Sinon IDs for Agent Browser, Agent Desktop, CodeGraph, and DDGS dropped the `-plugin` suffix.
+Updating the old ID does not rename it.
+Refresh the [marketplace](#update-installed-plugins), then remove or disable the old installation in its original scope before installing the replacement.
+For example, use the command for your host to retire the old DDGS registration.
+
+- Codex uses `codex plugin remove ddgs-plugin@sinon`.
+- Claude Code uses `claude plugin disable ddgs-plugin@sinon`.
+
+Follow the [package instructions](#current-plugins) for the new ID.
+Start a new session and check that only one copy of the server is active.
 
 ## Update Installed Plugins
 

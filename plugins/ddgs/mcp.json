@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "ddgs": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "set -- \"$(unset -f ddgs; command -v ddgs)\"; if [ -f \"$1\" ] && [ -x \"$1\" ]; then exec \"$1\" mcp; else exec uvx --from 'ddgs[mcp]' --with pip-system-certs ddgs mcp; fi"
+      ],
+      "type": "stdio",
+      "env": {
+        "UV_SYSTEM_CERTS": "true"
+      }
+    }
+  }
+}

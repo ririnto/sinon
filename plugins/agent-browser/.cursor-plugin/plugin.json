@@ -1,0 +1,11 @@
+{
+  "name": "agent-browser",
+  "displayName": "Agent Browser MCP",
+  "version": "2026.12.16-1",
+  "description": "Browser automation MCP tools powered by agent-browser.",
+  "author": {
+    "name": "ririnto"
+  },
+  "license": "MIT",
+  "mcpServers": "./.mcp.json"
+}

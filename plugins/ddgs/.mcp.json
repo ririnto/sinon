@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "ddgs": {
+      "command": "python3",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/mcp.py"],
+      "type": "stdio",
+      "env": {
+        "UV_SYSTEM_CERTS": "true"
+      }
+    }
+  }
+}

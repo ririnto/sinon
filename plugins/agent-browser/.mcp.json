@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "agent-browser": {
+      "type": "stdio",
+      "command": "bun",
+      "args": ["--no-env-file", "${CLAUDE_PLUGIN_ROOT}/mcp.ts"],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
+    }
+  }
+}

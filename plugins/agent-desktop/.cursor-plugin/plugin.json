@@ -1,0 +1,11 @@
+{
+  "name": "agent-desktop",
+  "displayName": "Agent Desktop MCP",
+  "version": "2026.12.16-1",
+  "description": "Desktop observation and automation MCP tools driven by native accessibility trees.",
+  "author": {
+    "name": "ririnto"
+  },
+  "license": "MIT",
+  "mcpServers": "./.mcp.json"
+}

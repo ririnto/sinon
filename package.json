@@ -52,6 +52,7 @@
     "@google/design.md": "catalog:",
     "@oxlint/plugins": "catalog:",
     "@tsconfig/node-lts": "catalog:",
+    "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
     "husky": "catalog:",
