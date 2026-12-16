@@ -37,6 +37,6 @@ See the [upstream setup guide](https://github.com/ririnto/lean-plugin#readme) fo
 ## Troubleshoot startup
 
 If `lean` fails to start, check that the host can find Node.js 24.6 or later and `npx` and reach the npm registry for the first download.
-Check the package tag and timeouts in the [Codex launch configuration](.codex-plugin/mcp.json) or [Claude Code manifest](.claude-plugin/plugin.json).
+Check the package tag and timeouts in the [Codex launch configuration](mcp.json) or [Claude Code launch configuration](.mcp.json).
 If the download exceeds Claude Code's startup limit, try `MCP_TIMEOUT=60000 claude`.
 This [startup setting](https://code.claude.com/docs/en/mcp) affects all MCP servers in that session.

@@ -55,12 +55,12 @@ Claude Code uses a local `.claude-plugin/plugin.json` manifest when a package pr
 Each host reads its own plugin metadata:
 
 - `.codex-plugin/plugin.json`: native Codex plugin manifest.
-- `.claude-plugin/plugin.json`: native Claude plugin manifest with inline MCP servers.
+- `.claude-plugin/plugin.json`: native Claude Code plugin manifest.
 - `.claude-plugin/marketplace.json`: Claude plugin entries and metadata.
 
-Codex discovers shared skills from `skills/` and loads MCP files declared by its manifest.
+Codex discovers shared skills from `skills/` and reads the MCP file selected by its manifest.
+For host-specific MCP settings, follow the [Codex manifest](plugins/lean-plugin/.codex-plugin/plugin.json) and [Claude Code configuration](plugins/lean-plugin/.mcp.json) in the Lean package.
 Root `plugin.json` files are excluded because recognized Agent Plugin manifests shadow native manifests and skip hooks in the Codex main branch as of 2026-10-31.
-Claude Code reads inline MCP servers declared by `.claude-plugin/plugin.json`.
 Claude Code discovers shared skills, agents, LSP configuration, and hooks from their default package paths.
 Claude-specific agents and LSP configuration retain their host contracts.
 

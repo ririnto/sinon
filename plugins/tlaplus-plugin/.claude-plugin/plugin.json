@@ -6,16 +6,5 @@
   "author": {
     "name": "ririnto"
   },
-  "license": "MIT",
-  "mcpServers": {
-    "tlaplus": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["--yes", "--ignore-scripts", "@tlaplus-plugin/mcp"],
-      "timeout": 420000,
-      "env": {
-        "NODE_USE_SYSTEM_CA": "1"
-      }
-    }
-  }
+  "license": "MIT"
 }
