@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin.json",
+  "name": "lean-plugin",
+  "version": "2026.12.16-1",
+  "description": "Run Lean diagnostics and proof checks through MCP.",
+  "author": {
+    "name": "ririnto"
+  },
+  "license": "MIT",
+  "mcpServers": {
+    "lean": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--yes", "--ignore-scripts", "@lean-plugin/mcp@lean-4.38.0"],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
+    }
+  }
+}

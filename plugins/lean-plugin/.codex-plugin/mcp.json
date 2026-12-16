@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "lean": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--yes", "--ignore-scripts", "@lean-plugin/mcp@lean-4.38.0"],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
+    }
+  }
+}

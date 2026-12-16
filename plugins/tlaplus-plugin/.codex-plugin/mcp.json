@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "tlaplus": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "--yes",
+        "--ignore-scripts",
+        "@tlaplus-plugin/mcp@tlaplus-1.8.0"
+      ],
+      "env": {
+        "NODE_USE_SYSTEM_CA": "1"
+      }
+    }
+  }
+}

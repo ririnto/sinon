@@ -143,6 +143,19 @@
     },
     {
       "category": "Development",
+      "name": "lean-plugin",
+      "policy": {
+        "authentication": "ON_INSTALL",
+        "installation": "AVAILABLE"
+      },
+      "source": {
+        "path": "./plugins/lean-plugin",
+        "source": "local"
+      },
+      "version": "2026.12.16-1"
+    },
+    {
+      "category": "Development",
       "name": "netty",
       "policy": {
         "authentication": "ON_INSTALL",
@@ -227,9 +240,10 @@
         "installation": "AVAILABLE"
       },
       "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/tlaplus-plugin.git"
-      }
+        "path": "./plugins/tlaplus-plugin",
+        "source": "local"
+      },
+      "version": "2026.12.16-2"
     },
     {
       "category": "Development",

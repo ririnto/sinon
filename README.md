@@ -117,11 +117,13 @@ For full descriptions, runtime surfaces, and scope notes, see each plugin's own 
 - [java](./plugins/java/README.md)
 - [jvm](./plugins/jvm/README.md)
 - [kotlin](./plugins/kotlin/README.md)
+- [lean-plugin](./plugins/lean-plugin/README.md)
 - [netty](./plugins/netty/README.md)
 - [observability-assets](./plugins/observability-assets/README.md)
 - [reactor](./plugins/reactor/README.md)
 - [spec-driven-development](./plugins/spec-driven-development/README.md)
 - [spring](./plugins/spring/README.md)
+- [tlaplus-plugin](./plugins/tlaplus-plugin/README.md)
 
 ## External Plugins
 
@@ -148,9 +150,6 @@ Sinon selects external plugins through its marketplace catalog.
 - [stop-slop](https://github.com/hardikpandya/stop-slop): the Sinon catalog follows the upstream default branch.
   The upstream repository owns the prose skill, its MIT license, and its version.
   Install it as `stop-slop@sinon` in either host.
-- [tlaplus-plugin](https://github.com/ririnto/tlaplus-plugin): the Sinon catalog follows the upstream default branch.
-  Install it as `tlaplus-plugin@sinon` in either host to use the upstream TLA+ MCP server.
-  To use the modeling skills, follow the [upstream checkout instructions](https://github.com/ririnto/tlaplus-plugin#install-the-editor-plugin-from-a-checkout).
 - [workgraph](https://github.com/ririnto/workgraph): the Sinon catalog follows the upstream default branch.
   The upstream repository owns the runtime, Skills, and version.
 
