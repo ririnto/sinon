@@ -49,29 +49,8 @@ Spring-specific coroutine endpoints, reactive controllers, and `WebClient` usage
 
 ## Runtime Model
 
-Claude Code loads this package through the Sinon marketplace entry and its default component paths.
-Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/` directory.
-Claude Code also provides the Kotlin LSP integration described below.
-The `.lsp.json` language-server integration remains a Claude Code surface.
-Local language-server support files live at the package root.
-
-## Plugin Layout
-
-```text
-plugins/kotlin/
-+-- .codex-plugin/plugin.json
-+-- .lsp.json
-+-- README.md
-+-- skills/
-    +-- kotlin-coroutines-flows/
-    +-- kotlin-language-patterns/
-    +-- kotest/
-```
-
-## Shipped Surfaces
-
-- The plugin ships three reusable Kotlin skills under `skills/`.
-- `.lsp.json` and the Kotlin language-server integration expose editor intelligence for `.kt` and `.kts` files.
+Both hosts load the skills in [skills/](skills/).
+Claude Code also loads the [Kotlin LSP configuration](.lsp.json).
 
 ## Kotlin LSP Setup
 
@@ -90,6 +69,12 @@ Install from Sinon:
 
 ```sh
 claude plugin install kotlin@sinon
+```
+
+For Codex:
+
+```sh
+codex plugin add kotlin@sinon
 ```
 
 For local development:

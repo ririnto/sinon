@@ -69,25 +69,8 @@ WebFlux server configuration, handler setup, and transport wiring belong outside
 
 ## Runtime Model
 
-Claude Code loads this package through the Sinon marketplace entry and its default component paths.
-Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/` directory.
-Claude Code also loads the plugin-root `reactor-architect` agent.
-The listed plugin-root agent remains a Claude Code surface.
-
-## Plugin Layout
-
-```text
-plugins/reactor/
-+-- .codex-plugin/plugin.json
-+-- README.md
-+-- agents/
-|   +-- reactor-architect.md
-+-- skills/
-    +-- reactor-core/
-    +-- reactor-scheduling/
-    +-- reactor-sinks/
-    +-- reactor-testing/
-```
+Both hosts load the skills in [skills/](skills/).
+Claude Code also loads the [reactor-architect agent](agents/reactor-architect.md).
 
 ## Installation
 
@@ -95,6 +78,12 @@ Install from Sinon:
 
 ```sh
 claude plugin install reactor@sinon
+```
+
+For Codex:
+
+```sh
+codex plugin add reactor@sinon
 ```
 
 For local development:

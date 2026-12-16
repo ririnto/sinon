@@ -73,29 +73,8 @@ These topics fall outside Observability Assets' scope:
 
 ## Runtime Model
 
-Claude Code loads this package through the Sinon marketplace entry and its default component paths.
-Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/` directory.
-Claude Code also loads the plugin-root `observability-architect` agent.
-The listed plugin-root agent remains a Claude Code surface.
-
-## Plugin Layout
-
-```text
-plugins/observability-assets/
-+-- .codex-plugin/plugin.json
-+-- README.md
-+-- agents/
-|   +-- observability-architect.md
-+-- skills/
-|   +-- alert-rule-testing/
-|   +-- alertmanager/
-|   +-- dashboard-provisioning/
-|   +-- grafana-dashboards/
-|   +-- prometheus-alert-rules/
-|   +-- promql/
-+-- tests/
-    +-- promtool/
-```
+Both hosts load the skills in [skills/](skills/).
+Claude Code also loads the [observability-architect agent](agents/observability-architect.md).
 
 ## Installation
 
@@ -103,6 +82,12 @@ Install from Sinon:
 
 ```sh
 claude plugin install observability-assets@sinon
+```
+
+For Codex:
+
+```sh
+codex plugin add observability-assets@sinon
 ```
 
 For local development:
