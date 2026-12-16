@@ -11,7 +11,7 @@
     "lean": {
       "type": "stdio",
       "command": "npx",
-      "args": ["--yes", "--ignore-scripts", "@lean-plugin/mcp@lean-4.38.0"],
+      "args": ["--yes", "--ignore-scripts", "@lean-plugin/mcp@latest"],
       "timeout": 420000,
       "env": {
         "LEAN_PLUGIN_PROJECT": "${CLAUDE_PROJECT_DIR}",
