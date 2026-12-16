@@ -38,51 +38,11 @@ Standalone `SPEC.md` creation or review is outside this trigger.
 
 ## Runtime Model
 
-Claude Code loads this package through the Sinon marketplace entry and its default component paths.
-Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/` directory.
-Claude Code also loads the agent under `agents/`.
-The listed agent remains a Claude Code surface.
+Both hosts load the skills in [skills/](skills/).
+Claude Code also loads the [spec-driven-development agent](agents/spec-driven-development.md).
 
-## Plugin Layout
-
-```text
-plugins/spec-driven-development/
-+-- .codex-plugin/plugin.json
-+-- README.md
-+-- tests/                  # Component validation suites
-+-- package.json            # Standalone Node.js runtime dependencies
-+-- pnpm-workspace.yaml     # Runtime dependency catalog
-+-- pnpm-lock.yaml          # Standalone installation lockfile
-+-- agents/
-|   +-- spec-driven-development.md
-+-- skills/
-    +-- spec-driven-development/
-        +-- SKILL.md
-        +-- references/
-        |   +-- workflow.md
-        |   +-- authoring-guide.md
-        |   +-- research-authoring-guide.md
-        |   +-- linking-guide.md
-        |   +-- review-checklist.md
-        |   +-- examples/
-        +-- scripts/
-        |   +-- sdd.ts          # Thin Node.js CLI entrypoint
-        |   +-- sdd/            # Modular runtime source and command modules
-        +-- assets/
-        |   +-- templates/
-        |   +-- schemas/
-        +-- .gitignore
-```
-
-## Shipped Surfaces
-
-- The plugin ships one reusable skill under `skills/`.
-- `agents/` contains the Claude-facing agent trigger surface.
-- `skills/spec-driven-development/scripts/sdd.ts` is the single CLI entrypoint for all SDD subcommands (`validate`, `list-frontmatter`, `get-frontmatter`, `generate-diagram`, `list-tags`).
-- The entrypoint delegates runtime work to modular source under `skills/spec-driven-development/scripts/sdd/`, including command modules.
-- `assets/templates/` contains scaffolds for `SPEC.md`, `RESEARCH.md`, `CONTRACT.md`, `CHANGELOG.md`, and openapi.yaml.
-- `assets/schemas/` contains JSON Schema author references.
-- The runtime validator enforces only the documented, selected subset of fields and does not parse these files.
+The skill includes [templates](skills/spec-driven-development/assets/templates/) and [schemas](skills/spec-driven-development/assets/schemas/).
+The runtime validator enforces only the documented subset of fields and does not parse these files.
 
 ## Offline-Capable Runtime
 
@@ -100,6 +60,7 @@ After installation, commands work offline.
 
 ## Validation
 
+Use the [SDD CLI](skills/spec-driven-development/scripts/sdd.ts) for `validate`, `list-frontmatter`, `get-frontmatter`, `generate-diagram`, and `list-tags`.
 Run `pnpm check:test plugins/spec-driven-development/tests` from the repository root to test the plugin's CLI, frontmatter handling, and document validation.
 
 Run the CLI from the consuming repository:
@@ -120,10 +81,16 @@ The entrypoint remains the sole CLI surface.
 
 ## Installation
 
-When this plugin is published in the Sinon marketplace, install it with:
+Install from Sinon:
 
 ```sh
 claude plugin install spec-driven-development@sinon
+```
+
+For Codex:
+
+```sh
+codex plugin add spec-driven-development@sinon
 ```
 
 For current local development:

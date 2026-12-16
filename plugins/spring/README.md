@@ -94,47 +94,8 @@ General coroutine and Flow design outside Spring framework behavior belongs in r
 
 ## Runtime Model
 
-Claude Code loads this package through the Sinon marketplace entry and its default component paths.
-Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/` directory.
-Claude Code also loads the plugin-root `spring-architect` agent.
-The listed plugin-root agent remains a Claude Code surface.
-
-## Plugin Layout
-
-```text
-plugins/spring/
-+-- .codex-plugin/plugin.json
-+-- README.md
-+-- agents/
-|   +-- spring-architect.md
-+-- skills/
-    +-- spring-ai/
-    +-- spring-amqp/
-    +-- spring-authorization-server/
-    +-- spring-batch/
-    +-- spring-boot/
-    +-- spring-cloud/
-    +-- spring-cloud-data-flow/
-    +-- spring-data/
-    +-- spring-framework/
-    +-- spring-graphql/
-    +-- spring-grpc/
-    +-- spring-hateoas/
-    +-- spring-integration/
-    +-- spring-kafka/
-    +-- spring-ldap/
-    +-- spring-modulith/
-    +-- spring-pulsar/
-    +-- spring-rest-docs/
-    +-- spring-security/
-    +-- spring-session/
-    +-- spring-shell/
-    +-- spring-statemachine/
-    +-- spring-vault/
-    +-- spring-web/
-    +-- spring-web-flow/
-    +-- spring-web-services/
-```
+Both hosts load the skills in [skills/](skills/).
+Claude Code also loads the [spring-architect agent](agents/spring-architect.md).
 
 ## Installation
 
@@ -142,6 +103,12 @@ Install from Sinon:
 
 ```sh
 claude plugin install spring@sinon
+```
+
+For Codex:
+
+```sh
+codex plugin add spring@sinon
 ```
 
 For local development:

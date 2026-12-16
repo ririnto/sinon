@@ -47,17 +47,9 @@ Copy the files for each rule you adopt into your repository's `rules/` directory
 | `docs/no-box-drawing` | [Rule](../rules/no-box-drawing.ts), [test](../rules/no-box-drawing.test.ts), and [license](../rules/no-box-drawing.LICENSE) |
 | `docs/no-em-dash` | [Rule](../rules/no-em-dash.ts), [prose helper](../rules/markdown-prose.ts), [test](../rules/no-em-dash.test.ts), and [license](../rules/no-em-dash.LICENSE) |
 
-Merge these entries into `.markdownlint-cli2.jsonc` for both rules.
-
-```json
-{
-  "config": {
-    "docs/no-box-drawing": true,
-    "docs/no-em-dash": true
-  },
-  "customRules": ["rules/no-box-drawing.ts", "rules/no-em-dash.ts"]
-}
-```
+For each rule you copy, add its TypeScript path to `customRules` and enable its ID in `config`.
+Use the [working configuration](../.markdownlint-cli2.jsonc) as a reference and keep your existing rules.
+Register only the rule files, leaving the helper and tests out of `customRules`.
 
 For U+2500 through U+257F diagnostics and fixtures, see the [box-drawing guide](no-box-drawing.md).
 `docs/no-em-dash` reports U+2014 in paragraphs, list items, and GitHub alerts.
@@ -72,7 +64,6 @@ pnpm exec vitest run rules/no-box-drawing.test.ts rules/no-em-dash.test.ts
 
 ## Other Markdown checks
 
-Keep `markdownlint-rule-relative-links` for path and heading resolution.
+Use a path and heading resolution check such as `markdownlint-rule-relative-links` in the target repository.
 Keep skill link and frontmatter rules tied to the repository's package layout.
 The [Harness pnpm profile](../plugins/harness/docs/tools/pnpm.md) describes its authored-prose and table rules.
-Workgraph checks em dashes in headings, tables, and quotations, and checks table delimiters in generated files.

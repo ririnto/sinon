@@ -79,7 +79,7 @@
         "path": "./plugins/document-creator",
         "source": "local"
       },
-      "version": "2026.10.30-1"
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -117,7 +117,7 @@
         "path": "./plugins/java",
         "source": "local"
       },
-      "version": "2026.12.15-2"
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -130,7 +130,7 @@
         "path": "./plugins/jvm",
         "source": "local"
       },
-      "version": "2026.10.30-1"
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -143,7 +143,20 @@
         "path": "./plugins/kotlin",
         "source": "local"
       },
-      "version": "2026.12.15-1"
+      "version": "2026.12.16-1"
+    },
+    {
+      "category": "Development",
+      "name": "lean-plugin",
+      "policy": {
+        "authentication": "ON_INSTALL",
+        "installation": "AVAILABLE"
+      },
+      "source": {
+        "path": "./plugins/lean-plugin",
+        "source": "local"
+      },
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -156,7 +169,7 @@
         "path": "./plugins/netty",
         "source": "local"
       },
-      "version": "2026.10.15-1"
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -169,7 +182,7 @@
         "path": "./plugins/observability-assets",
         "source": "local"
       },
-      "version": "2026.12.14-1"
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -182,7 +195,7 @@
         "path": "./plugins/reactor",
         "source": "local"
       },
-      "version": "2026.10.30-1"
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -195,7 +208,7 @@
         "path": "./plugins/spec-driven-development",
         "source": "local"
       },
-      "version": "2026.12.15-1"
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -208,7 +221,7 @@
         "path": "./plugins/spring",
         "source": "local"
       },
-      "version": "2026.12.15-1"
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -231,9 +244,10 @@
         "installation": "AVAILABLE"
       },
       "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/tlaplus-plugin.git"
-      }
+        "path": "./plugins/tlaplus-plugin",
+        "source": "local"
+      },
+      "version": "2026.12.16-2"
     },
     {
       "category": "Development",

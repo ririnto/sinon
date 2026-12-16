@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin.json",
+  "name": "lean-plugin",
+  "version": "2026.12.16-1",
+  "description": "Run Lean diagnostics and proof checks through MCP.",
+  "author": {
+    "name": "ririnto"
+  },
+  "license": "MIT"
+}

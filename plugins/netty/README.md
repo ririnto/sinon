@@ -42,19 +42,7 @@ Project Reactor patterns without Netty or Reactor Netty context are outside this
 
 ## Runtime Model
 
-Claude Code loads this package through the Sinon marketplace entry and its default component paths.
-Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/` directory.
-
-## Plugin Layout
-
-```text
-plugins/netty/
-+-- .codex-plugin/plugin.json
-+-- README.md
-+-- skills/
-    +-- netty/
-    +-- reactor-netty/
-```
+Both hosts load the skills in [skills/](skills/).
 
 ## Installation
 
@@ -62,6 +50,12 @@ Install from Sinon:
 
 ```sh
 claude plugin install netty@sinon
+```
+
+For Codex:
+
+```sh
+codex plugin add netty@sinon
 ```
 
 For local development:

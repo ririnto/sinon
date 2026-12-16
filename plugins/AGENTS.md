@@ -8,7 +8,7 @@ Use [catalog maintenance](../README.md#maintaining-the-catalogs) for changes to 
 Keep release pins for external plugins with their upstream maintainers.
 
 Use native manifest fields for nondefault runtime locations and keep default locations undeclared.
-Declare Claude MCP servers inline and Codex MCP servers in `.codex-plugin/mcp.json` or use its native `mcpServers` field for a custom location.
+For MCP plugins, put Claude Code servers in `.mcp.json` at the plugin root and point the Codex manifest's `mcpServers` field to `./mcp.json`.
 Declare each MCP transport explicitly using the matching host schema.
 Keep check commands with the package that owns their inputs and dependencies.
 Use the [consumer checks](../docs/verification.md#exercise-the-consumer) after changing packaged content.

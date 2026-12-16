@@ -55,12 +55,12 @@ Claude Code uses a local `.claude-plugin/plugin.json` manifest when a package pr
 Each host reads its own plugin metadata:
 
 - `.codex-plugin/plugin.json`: native Codex plugin manifest.
-- `.claude-plugin/plugin.json`: native Claude plugin manifest with inline MCP servers.
+- `.claude-plugin/plugin.json`: native Claude Code plugin manifest.
 - `.claude-plugin/marketplace.json`: Claude plugin entries and metadata.
 
-Codex discovers shared skills from `skills/` and loads MCP files declared by its manifest.
+Codex discovers shared skills from `skills/` and reads the MCP file selected by its manifest.
+For host-specific MCP settings, follow the [Codex manifest](plugins/lean-plugin/.codex-plugin/plugin.json) and [Claude Code configuration](plugins/lean-plugin/.mcp.json) in the Lean package.
 Root `plugin.json` files are excluded because recognized Agent Plugin manifests shadow native manifests and skip hooks in the Codex main branch as of 2026-10-31.
-Claude Code reads inline MCP servers declared by `.claude-plugin/plugin.json`.
 Claude Code discovers shared skills, agents, LSP configuration, and hooks from their default package paths.
 Claude-specific agents and LSP configuration retain their host contracts.
 
@@ -121,11 +121,13 @@ For full descriptions, runtime surfaces, and scope notes, see each plugin's own 
 - [java](./plugins/java/README.md)
 - [jvm](./plugins/jvm/README.md)
 - [kotlin](./plugins/kotlin/README.md)
+- [lean-plugin](./plugins/lean-plugin/README.md)
 - [netty](./plugins/netty/README.md)
 - [observability-assets](./plugins/observability-assets/README.md)
 - [reactor](./plugins/reactor/README.md)
 - [spec-driven-development](./plugins/spec-driven-development/README.md)
 - [spring](./plugins/spring/README.md)
+- [tlaplus-plugin](./plugins/tlaplus-plugin/README.md)
 
 ## External Plugins
 
@@ -137,82 +139,44 @@ Sinon selects external plugins through its marketplace catalog.
 - [codex-app-server](https://github.com/ririnto/codex-app-server) is available only in the Claude Code catalog.
   The upstream repository owns the MCP runtime, thread-control skill, monitor, checks, and release version.
   Install it with `claude plugin install codex-app-server@sinon`.
+- Both hosts install [Herdr](https://github.com/herdrdev/herdr) from its upstream repository.
 - [stop-slop](https://github.com/hardikpandya/stop-slop): the Sinon catalog follows the upstream default branch.
   The upstream repository owns the prose skill, its MIT license, and its version.
   Install it as `stop-slop@sinon` in either host.
-- [tlaplus-plugin](https://github.com/ririnto/tlaplus-plugin): the Sinon catalog follows the upstream default branch.
-  Install it as `tlaplus-plugin@sinon` in either host to use the upstream TLA+ MCP server.
-  To use the modeling skills, follow the [upstream checkout instructions](https://github.com/ririnto/tlaplus-plugin#install-the-editor-plugin-from-a-checkout).
 - [workgraph](https://github.com/ririnto/workgraph): the Sinon catalog follows the upstream default branch.
   The upstream repository owns the runtime, Skills, and version.
 
 ## Registering This Marketplace in Claude Code
 
-Claude Code supports registering marketplaces from GitHub repositories, generic git URLs, direct URLs to `marketplace.json`, and local paths.
-
-For this repository, use a Git URL or local path.
-Sinon uses relative sources such as `./plugins/java` inside `.claude-plugin/marketplace.json`, which require the plugin files from a checkout.
-A direct HTTP URL fetches only the catalog and cannot resolve these relative plugin sources.
-
-The Claude marketplace catalog for this repository is:
-
-- `.claude-plugin/marketplace.json`
+Register the Git repository or a local checkout so Claude Code can resolve relative paths in the catalog.
+An HTTP link to the catalog alone omits the plugin files.
 
 ### Interactive registration
 
-Register this marketplace from a local checkout:
+Choose one source.
+For a local checkout, run the following command.
 
 ```sh
 claude plugin marketplace add /path/to/sinon
 ```
 
-Register this marketplace from its HTTPS Git URL:
+To follow the published marketplace, use the Git URL.
 
 ```sh
 claude plugin marketplace add https://github.com/ririnto/sinon.git
 ```
 
-After Claude Code registers the `sinon` marketplace, install a plugin from it with:
+Choose a name from the [catalog](.claude-plugin/marketplace.json) and run `claude plugin install <name>@sinon`.
+For Lean, run the following command.
 
 ```sh
-claude plugin install <plugin>@sinon
-```
-
-Examples:
-
-```sh
-claude plugin install document-creator@sinon
-claude plugin install harness@sinon
-claude plugin install workgraph@sinon
-claude plugin install java@sinon
-claude plugin install jvm@sinon
-claude plugin install kotlin@sinon
-claude plugin install netty@sinon
-claude plugin install observability-assets@sinon
-claude plugin install reactor@sinon
-claude plugin install spec-driven-development@sinon
-claude plugin install spring@sinon
+claude plugin install lean-plugin@sinon
 ```
 
 ### `~/.claude/settings.json`
 
-You can also preconfigure the marketplace in `~/.claude/settings.json`:
-
-```json
-{
-  "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "extraKnownMarketplaces": {
-    "sinon": {
-      "source": {
-        "source": "git",
-        "url": "https://github.com/ririnto/sinon.git"
-      }
-    }
-  }
-}
-```
-
-To enable a plugin by default, add it to `enabledPlugins`:
+To register Sinon through settings, merge `extraKnownMarketplaces` into your existing file.
+Include `enabledPlugins` only if you want the example plugin enabled by default.
 
 ```json
 {
@@ -231,23 +195,16 @@ To enable a plugin by default, add it to `enabledPlugins`:
 }
 ```
 
-For a local checkout, use a directory source instead:
+For a local checkout, replace only the `source` object under `extraKnownMarketplaces.sinon`.
 
 ```json
 {
-  "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "extraKnownMarketplaces": {
-    "sinon": {
-      "source": {
-        "source": "directory",
-        "path": "/path/to/sinon"
-      }
-    }
-  }
+  "source": "directory",
+  "path": "/path/to/sinon"
 }
 ```
 
-If you are working from a local checkout instead of a registered marketplace, you can also load a plugin directly from its plugin root:
+To try a local plugin without registering the marketplace, point Claude Code at its directory.
 
 ```sh
 claude --plugin-dir /path/to/sinon/plugins/java
@@ -260,14 +217,11 @@ Add the repository marketplace and install a plugin with the supported Codex CLI
 ```sh
 codex plugin marketplace add https://github.com/ririnto/sinon.git
 codex plugin list --available --marketplace sinon
-codex plugin add java@sinon
+codex plugin add tlaplus-plugin@sinon
 ```
 
 For a local checkout, use `codex plugin marketplace add /path/to/sinon`.
-The Codex catalog at `.agents/plugins/marketplace.json` includes eligible local packages with a native Codex manifest, external sources, and Codex-only packages.
-Herdr installs directly from its upstream GitHub repository in both hosts.
-Its local source paths are relative to the repository root.
-External Workgraph follows its upstream default branch.
+Choose another plugin by replacing `tlaplus-plugin` with its name in the [Codex catalog](.agents/plugins/marketplace.json).
 
 Install plugins through the Codex plugin browser when using the desktop app.
 Review any requested hooks before starting a new session.

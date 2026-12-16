@@ -110,7 +110,7 @@
       "license": "MIT",
       "name": "document-creator",
       "source": "./plugins/document-creator",
-      "version": "2026.10.30-1",
+      "version": "2026.12.16-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/document-creator",
       "keywords": [
         "spec",
@@ -168,7 +168,7 @@
       "license": "MIT",
       "name": "java",
       "source": "./plugins/java",
-      "version": "2026.12.15-2",
+      "version": "2026.12.16-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/java",
       "keywords": [
         "java",
@@ -191,7 +191,7 @@
       "license": "MIT",
       "name": "jvm",
       "source": "./plugins/jvm",
-      "version": "2026.10.30-1",
+      "version": "2026.12.16-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/jvm",
       "keywords": ["jvm", "javac", "jfr", "gc", "diagnostics"],
       "repository": "https://github.com/ririnto/sinon"
@@ -205,7 +205,7 @@
       "license": "MIT",
       "name": "kotlin",
       "source": "./plugins/kotlin",
-      "version": "2026.12.15-1",
+      "version": "2026.12.16-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/kotlin",
       "keywords": [
         "kotlin",
@@ -221,11 +221,22 @@
         "name": "ririnto"
       },
       "category": "development",
+      "description": "Run Lean diagnostics and proof checks through MCP.",
+      "license": "MIT",
+      "name": "lean-plugin",
+      "source": "./plugins/lean-plugin",
+      "version": "2026.12.16-1"
+    },
+    {
+      "author": {
+        "name": "ririnto"
+      },
+      "category": "development",
       "description": "Netty and Reactor Netty plugin with practical skills for high-performance network applications, bootstrap and pipeline design, ByteBuf and codec handling, and reactive HTTP/TCP/UDP workflows with Reactor Netty.",
       "license": "MIT",
       "name": "netty",
       "source": "./plugins/netty",
-      "version": "2026.10.15-1",
+      "version": "2026.12.16-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/netty",
       "keywords": [
         "netty",
@@ -251,7 +262,7 @@
       "license": "MIT",
       "name": "observability-assets",
       "source": "./plugins/observability-assets",
-      "version": "2026.12.14-1",
+      "version": "2026.12.16-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/observability-assets",
       "keywords": [
         "prometheus",
@@ -273,7 +284,7 @@
       "license": "MIT",
       "name": "reactor",
       "source": "./plugins/reactor",
-      "version": "2026.10.30-1",
+      "version": "2026.12.16-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/reactor",
       "keywords": [
         "reactor",
@@ -297,7 +308,7 @@
       "license": "Apache-2.0",
       "name": "spec-driven-development",
       "source": "./plugins/spec-driven-development",
-      "version": "2026.12.15-1",
+      "version": "2026.12.16-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/spec-driven-development",
       "keywords": ["spec", "specification", "workflow", "review", "research"],
       "repository": "https://github.com/ririnto/sinon"
@@ -311,7 +322,7 @@
       "license": "MIT",
       "name": "spring",
       "source": "./plugins/spring",
-      "version": "2026.12.15-1",
+      "version": "2026.12.16-1",
       "homepage": "https://github.com/ririnto/sinon/tree/main/plugins/spring",
       "keywords": [
         "spring",
@@ -353,12 +364,11 @@
         "name": "ririnto"
       },
       "category": "development",
-      "description": "Parse TLA+ specifications, check models with TLC, and read TLA+ modeling guidance.",
+      "description": "Parse TLA+ specifications and check models with TLC through MCP.",
+      "license": "MIT",
       "name": "tlaplus-plugin",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/ririnto/tlaplus-plugin.git"
-      }
+      "source": "./plugins/tlaplus-plugin",
+      "version": "2026.12.16-2"
     },
     {
       "author": {
