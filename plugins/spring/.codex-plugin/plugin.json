@@ -1,6 +1,6 @@
 {
   "name": "spring",
-  "version": "2026.12.15-1",
+  "version": "2026.12.16-1",
   "description": "Spring development skills for Boot, Web, Data, transactions, security, messaging, Cloud, and Batch workflows.",
   "author": {
     "name": "ririnto"

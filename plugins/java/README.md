@@ -23,12 +23,8 @@ Java provides language, API design, testing, dependency, and concurrency skills 
 | `java-performance-concurrency` | Profiling strategy, virtual-thread fit, contention analysis, bottleneck classification | "optimize Java performance", "use virtual threads", "profile Java code" |
 | `java-dependency-versioning` | Maven Central coordinate lookup, release-verification path, and install snippets with live registry access for current-release confirmation | "find latest version", "look up artifact coordinate", "check Maven Central" |
 
-## Included Agents
-
-- `java-architect`: coordinates Java language, testing, dependency, performance, and API design decisions when a task crosses multiple Java skills or needs architecture-level tradeoff review.
-
-`java-architect` is a read-only leaf domain router for cross-skill Java decisions.
-It may load Java skills but does not delegate to other agents.
+The [java-architect](agents/java-architect.md) agent handles decisions that cross Java skills.
+It is a read-only agent in Claude Code and does not delegate to other agents.
 
 ## Skill Selection
 
@@ -46,45 +42,23 @@ When work lands on a boundary, keep the active task inside the skill that owns t
 
 ## Runtime Model
 
-Claude Code loads this package through the Sinon marketplace entry and its default component paths.
-Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/` directory.
-Claude Code also loads `java-architect` and the local JDTLS integration.
-The `java-architect` agent and `.lsp.json` integration remain Claude Code surfaces.
-Local JDTLS support files live at the package root.
-
-## Plugin Layout
-
-```text
-plugins/java/
-+-- .codex-plugin/plugin.json
-+-- .lsp.json
-+-- README.md
-+-- agents/
-|   +-- java-architect.md
-+-- scripts/
-|   +-- has-lombok.sh
-|   +-- jdtls-wrapper.sh
-+-- skills/
-    +-- java-dependency-versioning/
-    +-- java-language-design/
-    +-- java-language-syntax/
-    +-- java-performance-concurrency/
-    +-- java-test/
-```
-
-## Shipped Surfaces
-
-- The plugin ships five reusable Java skills under `skills/`.
-- `.lsp.json` and `scripts/jdtls-wrapper.sh` expose the Java language-server surface for Claude-compatible local development.
-- `scripts/has-lombok.sh` supports Lombok source selection for the wrapper.
-- The plugin ships one plugin-root agent: `java-architect` for Java language, testing, dependency, performance, and API design decisions.
+Both hosts load the skills in [skills/](skills/).
+Claude Code also loads the agent and [JDTLS configuration](.lsp.json).
 
 ## Installation
 
-Install from Sinon:
+Register the Sinon marketplace in your host, then install the plugin.
+
+For Claude Code:
 
 ```sh
 claude plugin install java@sinon
+```
+
+For Codex:
+
+```sh
+codex plugin add java@sinon
 ```
 
 For local development:
@@ -128,7 +102,6 @@ The wrapper selects a Lombok source at startup in this order:
 1. Explicit override jar from `JAVA_ASSISTANT_LOMBOK_JAR`
 2. Compatible project jar discovered from `.classpath` or `.factorypath` only when `JAVA_ASSISTANT_LOMBOK_PROJECT_JAR_ENABLED=true`
 
-The wrapper chooses the effective Lombok jar at startup.
 Explicit override jars are trusted user configuration and work by default.
 Project-local jar discovery is disabled by default because a discovered jar is executable `-javaagent` code.
 This plugin does not ship its own fallback Lombok jar.
@@ -138,8 +111,6 @@ This plugin does not ship its own fallback Lombok jar.
 > Project-discovered Lombok jars are trusted executable code loaded as a `-javaagent`.
 > Only enable project jar discovery in trusted repositories and workspaces.
 > When Lombok support is needed in an untrusted context, provide an explicit trusted override through `JAVA_ASSISTANT_LOMBOK_JAR`.
-
-To provide an explicit override jar, point `JAVA_ASSISTANT_LOMBOK_JAR` at a local `lombok.jar`.
 
 The wrapper injects the selected jar through `JDK_JAVA_OPTIONS=-javaagent:...`.
 

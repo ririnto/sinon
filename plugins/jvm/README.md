@@ -36,26 +36,7 @@ Use existing evidence before starting a new capture.
 
 ## Runtime Model
 
-Claude Code loads this package through the Sinon marketplace entry and its default component paths.
-Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/` directory.
-
-## Plugin Layout
-
-```text
-plugins/jvm/
-+-- .codex-plugin/plugin.json
-+-- README.md
-+-- skills/
-    +-- jvm-gc-diagnostics/
-    |   +-- SKILL.md
-    |   +-- references/
-    +-- jvm-runtime-diagnostics/
-    |   +-- SKILL.md
-    |   +-- references/
-    +-- jvm-tooling-workflows/
-        +-- SKILL.md
-        +-- references/
-```
+Both hosts load the skills in [skills/](skills/).
 
 ## Installation
 
@@ -63,6 +44,12 @@ Install from Sinon:
 
 ```sh
 claude plugin install jvm@sinon
+```
+
+For Codex:
+
+```sh
+codex plugin add jvm@sinon
 ```
 
 For local development:

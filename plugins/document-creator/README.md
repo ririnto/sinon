@@ -29,31 +29,20 @@ Use `spec-creator` when the requested deliverable is the specification document 
 
 ## Runtime Model
 
-Claude Code loads this package through the Sinon marketplace entry and its default component paths.
-Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/` directory.
-
-## Plugin Layout
-
-```text
-plugins/document-creator/
-+-- .codex-plugin/plugin.json
-+-- README.md
-+-- skills/
-    +-- spec-creator/
-        +-- SKILL.md
-        +-- references/
-            +-- quality-checklist.md
-            +-- requirements-style.md
-            +-- scenarios-and-acceptance.md
-            +-- template.md
-```
+Both hosts load the skills in [skills/](skills/).
 
 ## Installation
 
-When this plugin is published in the Sinon marketplace, install it with:
+Install from Sinon:
 
 ```sh
 claude plugin install document-creator@sinon
+```
+
+For Codex:
+
+```sh
+codex plugin add document-creator@sinon
 ```
 
 For current local development:
