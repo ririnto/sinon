@@ -56,16 +56,11 @@ For a single Markdown file, pass `--no-globs` to suppress the configured reposit
 The pnpm sample packages and Storybook stories use dependencies that only their installed projects provide.
 Run `pnpm check:network:consumers` to type-check and lint these files in their own projects.
 
-The root [package scripts](../package.json) own command composition.
-`pnpm check` runs each single-level `check:*` script once in parallel, including one unsharded Vitest run.
+See the root [package scripts](../package.json) for command composition and the [repository workflow](../.github/workflows/check.yaml) for CI lanes.
 Nested scripts such as `check:catalog:report` and individual model commands remain available separately.
 Run `pnpm check:typecheck:root`, `pnpm check:typecheck:github` or `pnpm check:typecheck:formal` to check one TypeScript project.
-`pnpm ci:all` runs the same checks in the CPU, light and unit lanes alongside `pnpm ci:network`.
-Use this schedule to limit concurrent CPU work.
-The CPU lane runs Ultracite, `check:typecheck`, TLC and the statechart check in sequence.
-The network lane audits dependencies before starting the three independent consumers and waits for all of them before checking Promtool fixtures.
 Local hooks run only `pnpm hooks:check`, without shfmt or the test suite.
-CI runs the same lanes on separate runners and distributes unit test files with Vitest's `--shard` option.
+If CPU capacity is limited, run the lanes individually using the commands in the workflow.
 See [Copy Markdownlint rules](copy-markdown-rules.md) for the copyable sources and loader checks.
 The [Harness pnpm reference](../plugins/harness/docs/tools/pnpm.md) explains differences between root checks and installed profile checks.
 The [state-machine inventory](state-machines.md) maps maintained lifecycles to their source and verification.
@@ -130,6 +125,9 @@ After changing packaged plugin content, run the host validator in that package, 
 cd plugins/java
 claude plugin validate .
 ```
+
+Claude Code can report directory submission issues even when a marketplace plugin passes validation.
+Use `claude plugin validate . --profile directory` only when checking a plugin for directory submission.
 
 These checks establish source and package behavior within their fixtures.
 Harness tests substitute native build commands where needed, so they do not establish a target application's Gradle, Maven, or Go build.
