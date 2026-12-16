@@ -13,7 +13,7 @@
     "fix": "run-p fix:*",
     "fix:markdownlint-cli2": "markdownlint-cli2 --fix",
     "go:docs": "HARNESS_GOWORK=\"$(go env GOWORK)\" GOWORK=off go tool -modfile=go.mod github.com/go-task/task/v3/cmd/task docs --",
-    "go:tools": "nilaway=$(GOWORK=off go list -modfile=go.mod -m -e -f '{{.Path}}/cmd/nilaway{{with .Version}}@{{.}}{{end}}' go.uber.org/nilaway) && GOWORK=off go get -modfile=go.mod -tool github.com/go-task/task/v3/cmd/task@v3.54.0 github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 \"$nilaway\" golang.org/x/pkgsite/cmd/pkgsite@v0.8.0",
+    "go:tools": "sh scripts/go-tools.sh",
     "hooks:check": "run-s check:markdownlint-cli2 check:go check:test",
     "prepare": "husky"
   },

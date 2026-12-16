@@ -540,6 +540,7 @@ export const configureBaseline = async (
   await addDirectory(sources, "pnpm/rules", "rules");
   if (profile === "go") {
     sources.set("Taskfile.yaml", await readSource("go/Taskfile.yaml"));
+    await addDirectory(sources, "go/scripts", "scripts");
   }
   if (profile === "shell") {
     sources.set(

@@ -57,6 +57,15 @@ test.concurrent.for(samples)(
     await materializeSample(name, directory);
     const copied = await stat(path.join(directory, manifest));
     check(copied.isFile()).toBe(true);
+    if (name === "go-workspace") {
+      const script = "scripts/go-tools.sh";
+      check(await readFile(path.join(directory, script), "utf-8")).toBe(
+        await readFile(
+          path.resolve(import.meta.dirname, "../tooling/go", script),
+          "utf-8"
+        )
+      );
+    }
     if (name === "pnpm-workspace") {
       const files = await readdir(directory);
       check(files).toContain("oxfmt.config.ts");
