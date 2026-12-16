@@ -43,7 +43,8 @@ Run the following from the root to add the profile's recommended tool versions:
 pnpm go:tools
 ```
 
-The script runs `go get -tool` with workspace mode disabled and writes the root `go.mod` and `go.sum`.
+The script disables workspace mode for both the NilAway version lookup and tool installation.
+If `go list` fails, the script stops before `go get -tool` can update the root `go.mod` and `go.sum`.
 If the project already selects a compatible version of a tool, use that version in the `go get -tool` arguments.
 Review the module diff before staging it.
 Keep the module path, compatible Go version, requirements, and replacements, including replacements needed with `GOWORK=off`.
