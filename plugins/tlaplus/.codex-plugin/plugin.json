@@ -1,6 +1,6 @@
 {
-  "name": "tlaplus-plugin",
-  "version": "2026.12.16-2",
+  "name": "tlaplus",
+  "version": "2026.12.17-1",
   "description": "Parse TLA+ specifications and check models with TLC through MCP.",
   "author": {
     "name": "ririnto"

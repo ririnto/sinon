@@ -223,9 +223,9 @@
       "category": "development",
       "description": "Run Lean diagnostics and proof checks through MCP.",
       "license": "MIT",
-      "name": "lean-plugin",
-      "source": "./plugins/lean-plugin",
-      "version": "2026.12.16-1"
+      "name": "lean",
+      "source": "./plugins/lean",
+      "version": "2026.12.17-1"
     },
     {
       "author": {
@@ -366,9 +366,9 @@
       "category": "development",
       "description": "Parse TLA+ specifications and check models with TLC through MCP.",
       "license": "MIT",
-      "name": "tlaplus-plugin",
-      "source": "./plugins/tlaplus-plugin",
-      "version": "2026.12.16-2"
+      "name": "tlaplus",
+      "source": "./plugins/tlaplus",
+      "version": "2026.12.17-1"
     },
     {
       "author": {
