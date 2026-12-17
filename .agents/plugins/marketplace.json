@@ -147,16 +147,16 @@
     },
     {
       "category": "Development",
-      "name": "lean-plugin",
+      "name": "lean",
       "policy": {
         "authentication": "ON_INSTALL",
         "installation": "AVAILABLE"
       },
       "source": {
-        "path": "./plugins/lean-plugin",
+        "path": "./plugins/lean",
         "source": "local"
       },
-      "version": "2026.12.16-1"
+      "version": "2026.12.17-1"
     },
     {
       "category": "Development",
@@ -238,16 +238,16 @@
     },
     {
       "category": "Development",
-      "name": "tlaplus-plugin",
+      "name": "tlaplus",
       "policy": {
         "authentication": "ON_INSTALL",
         "installation": "AVAILABLE"
       },
       "source": {
-        "path": "./plugins/tlaplus-plugin",
+        "path": "./plugins/tlaplus",
         "source": "local"
       },
-      "version": "2026.12.16-2"
+      "version": "2026.12.17-1"
     },
     {
       "category": "Development",

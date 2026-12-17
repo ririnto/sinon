@@ -7,18 +7,19 @@ Register Sinon in [Codex](https://github.com/ririnto/sinon#registering-this-mark
 ### Codex
 
 ```sh
-codex plugin add tlaplus-plugin@sinon
+codex plugin add tlaplus@sinon
 ```
 
 ### Claude Code
 
 ```sh
-claude plugin install tlaplus-plugin@sinon
+claude plugin install tlaplus@sinon
 ```
 
-## Update or troubleshoot
+If you installed the former Sinon ID, follow the [migration steps](https://github.com/ririnto/sinon#migrate-lean-and-tla).
 
-If you installed the previous Git version, [refresh the marketplace](https://github.com/ririnto/sinon#update-installed-plugins) and update `tlaplus-plugin@sinon`.
+## Troubleshoot startup
+
 If `tlaplus` fails to start, check that the host can find Node.js 24.6 or later and `npx` and reach the npm registry for the first download.
 Check the launch command and timeouts in the [Codex launch configuration](mcp.json) or [Claude Code launch configuration](.mcp.json).
 If the download exceeds Claude Code's startup limit, try `MCP_TIMEOUT=60000 claude`.

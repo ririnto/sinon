@@ -7,14 +7,16 @@ Register Sinon in [Codex](https://github.com/ririnto/sinon#registering-this-mark
 ### Codex
 
 ```sh
-codex plugin add lean-plugin@sinon
+codex plugin add lean@sinon
 ```
 
 ### Claude Code
 
 ```sh
-claude plugin install lean-plugin@sinon
+claude plugin install lean@sinon
 ```
+
+If you installed the former Sinon ID, follow the [migration steps](https://github.com/ririnto/sinon#migrate-lean-and-tla).
 
 ## Choose an approved project
 

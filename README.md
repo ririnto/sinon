@@ -59,7 +59,7 @@ Each host reads its own plugin metadata:
 - `.claude-plugin/marketplace.json`: Claude plugin entries and metadata.
 
 Codex discovers shared skills from `skills/` and reads the MCP file selected by its manifest.
-For host-specific MCP settings, follow the [Codex manifest](plugins/lean-plugin/.codex-plugin/plugin.json) and [Claude Code configuration](plugins/lean-plugin/.mcp.json) in the Lean package.
+For host-specific MCP settings, follow the [Codex manifest](plugins/lean/.codex-plugin/plugin.json) and [Claude Code configuration](plugins/lean/.mcp.json) in the Lean package.
 Root `plugin.json` files are excluded because recognized Agent Plugin manifests shadow native manifests and skip hooks in the Codex main branch as of 2026-10-31.
 Claude Code discovers shared skills, agents, LSP configuration, and hooks from their default package paths.
 Claude-specific agents and LSP configuration retain their host contracts.
@@ -121,13 +121,13 @@ For full descriptions, runtime surfaces, and scope notes, see each plugin's own 
 - [java](./plugins/java/README.md)
 - [jvm](./plugins/jvm/README.md)
 - [kotlin](./plugins/kotlin/README.md)
-- [lean-plugin](./plugins/lean-plugin/README.md)
+- [lean](./plugins/lean/README.md)
 - [netty](./plugins/netty/README.md)
 - [observability-assets](./plugins/observability-assets/README.md)
 - [reactor](./plugins/reactor/README.md)
 - [spec-driven-development](./plugins/spec-driven-development/README.md)
 - [spring](./plugins/spring/README.md)
-- [tlaplus-plugin](./plugins/tlaplus-plugin/README.md)
+- [tlaplus](./plugins/tlaplus/README.md)
 
 ## External Plugins
 
@@ -170,7 +170,7 @@ Choose a name from the [catalog](.claude-plugin/marketplace.json) and run `claud
 For Lean, run the following command.
 
 ```sh
-claude plugin install lean-plugin@sinon
+claude plugin install lean@sinon
 ```
 
 ### `~/.claude/settings.json`
@@ -217,11 +217,11 @@ Add the repository marketplace and install a plugin with the supported Codex CLI
 ```sh
 codex plugin marketplace add https://github.com/ririnto/sinon.git
 codex plugin list --available --marketplace sinon
-codex plugin add tlaplus-plugin@sinon
+codex plugin add tlaplus@sinon
 ```
 
 For a local checkout, use `codex plugin marketplace add /path/to/sinon`.
-Choose another plugin by replacing `tlaplus-plugin` with its name in the [Codex catalog](.agents/plugins/marketplace.json).
+Choose another plugin by replacing `tlaplus` with its name in the [Codex catalog](.agents/plugins/marketplace.json).
 
 Install plugins through the Codex plugin browser when using the desktop app.
 Review any requested hooks before starting a new session.
@@ -239,6 +239,19 @@ For example, use the command for your host to retire the old DDGS registration.
 
 Follow the [package instructions](#current-plugins) for the new ID.
 Start a new session and check that only one copy of the server is active.
+
+## Migrate Lean and TLA+
+
+A marketplace refresh lists the new IDs and leaves existing installations under their old IDs.
+
+1. Refresh the [marketplace](#update-installed-plugins).
+2. Remove the old ID with `codex plugin remove <old-id>` or `claude plugin uninstall <old-id>`.
+   In Claude Code, use the original install scope if it differs from the user scope.
+3. Install the new ID from its [package instructions](#current-plugins).
+
+Replace `lean-plugin@sinon` with [`lean@sinon`](./plugins/lean/README.md#install).
+Replace `tlaplus-plugin@sinon` with [`tlaplus@sinon`](./plugins/tlaplus/README.md#install).
+Start a new session and check that each server appears once.
 
 ## Update Installed Plugins
 
