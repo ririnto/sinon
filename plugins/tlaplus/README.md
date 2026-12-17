@@ -16,8 +16,6 @@ codex plugin add tlaplus@sinon
 claude plugin install tlaplus@sinon
 ```
 
-If you installed the former Sinon ID, follow the [migration steps](https://github.com/ririnto/sinon#migrate-lean-and-tla).
-
 ## Troubleshoot startup
 
 If `tlaplus` fails to start, check that the host can find Node.js 24.6 or later and `npx` and reach the npm registry for the first download.

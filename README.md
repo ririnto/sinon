@@ -227,32 +227,6 @@ Install plugins through the Codex plugin browser when using the desktop app.
 Review any requested hooks before starting a new session.
 See each package README for runtime requirements and host-specific capabilities.
 
-## Migrate an Existing Tool Installation
-
-The Sinon IDs for Agent Browser, Agent Desktop, CodeGraph, and DDGS dropped the `-plugin` suffix.
-Updating the old ID does not rename it.
-Refresh the [marketplace](#update-installed-plugins), then remove or disable the old installation in its original scope before installing the replacement.
-For example, use the command for your host to retire the old DDGS registration.
-
-- Codex uses `codex plugin remove ddgs-plugin@sinon`.
-- Claude Code uses `claude plugin disable ddgs-plugin@sinon`.
-
-Follow the [package instructions](#current-plugins) for the new ID.
-Start a new session and check that only one copy of the server is active.
-
-## Migrate Lean and TLA+
-
-A marketplace refresh lists the new IDs and leaves existing installations under their old IDs.
-
-1. Refresh the [marketplace](#update-installed-plugins).
-2. Remove the old ID with `codex plugin remove <old-id>` or `claude plugin uninstall <old-id>`.
-   In Claude Code, use the original install scope if it differs from the user scope.
-3. Install the new ID from its [package instructions](#current-plugins).
-
-Replace `lean-plugin@sinon` with [`lean@sinon`](./plugins/lean/README.md#install).
-Replace `tlaplus-plugin@sinon` with [`tlaplus@sinon`](./plugins/tlaplus/README.md#install).
-Start a new session and check that each server appears once.
-
 ## Update Installed Plugins
 
 Refresh the Claude Code catalog before updating an installed plugin:

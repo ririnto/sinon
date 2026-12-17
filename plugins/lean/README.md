@@ -16,8 +16,6 @@ codex plugin add lean@sinon
 claude plugin install lean@sinon
 ```
 
-If you installed the former Sinon ID, follow the [migration steps](https://github.com/ririnto/sinon#migrate-lean-and-tla).
-
 ## Choose an approved project
 
 Use a dedicated, approved Lake project with `lake-manifest.json` and `lakefile.toml` or `lakefile.lean`.
