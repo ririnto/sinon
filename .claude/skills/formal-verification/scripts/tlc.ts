@@ -18,9 +18,7 @@ export const runTlc = (
   dump: boolean
 ): { status: number; graph?: string } => {
   using temporary = mkdtempDisposableSync(path.join(tmpdir(), "sinon-tlc-"));
-  const cli = fileURLToPath(
-    new URL("cli.mjs", import.meta.resolve("@tlaplus-plugin/cli/command"))
-  );
+  const cli = fileURLToPath(new URL("tlc-cli.ts", import.meta.url));
   const base = fileURLToPath(
     new URL(`../assets/${topic}/${name}`, import.meta.url)
   );

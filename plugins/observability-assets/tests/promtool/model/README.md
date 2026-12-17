@@ -7,7 +7,6 @@ The existing process tests exercise runtime behavior.
 ## Running TLC
 
 Run the checks from the repository root after installing workspace dependencies.
-The locked `@tlaplus-plugin/cli` dependency supplies TLC.
 
 ```sh
 pnpm check:promtool

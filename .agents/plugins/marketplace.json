@@ -182,7 +182,7 @@
         "path": "./plugins/observability-assets",
         "source": "local"
       },
-      "version": "2026.12.16-1"
+      "version": "2026.12.17-1"
     },
     {
       "category": "Development",
