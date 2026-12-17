@@ -1,7 +1,10 @@
 import { Buffer } from "node:buffer";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 import { render } from "pele";
+
+import { projectGraph } from "./mermaid.ts";
+import { models, runTlc } from "./tlc.ts";
 
 const style = `<style>
 .pele {
@@ -86,34 +89,39 @@ const style = `<style>
 </style>`;
 
 const check = process.argv.includes("--check");
-for (const base of [
-  "child-lifecycle/ChildLifecycle",
-  "download-lifecycle/DownloadLifecycle"
-]) {
-  const { svg } = render(
-    readFileSync(
-      new URL(`../references/${base}.mmd`, import.meta.url),
-      "utf-8"
-    ),
-    {
-      limit: 1_000_000,
-      outputLimit: 8_000_000,
-      maxEdges: 10_000
-    }
-  );
+for (const model of models) {
+  const { status, graph } = runTlc(model, [], true);
+  if (graph === undefined) {
+    process.exitCode ??= status || 1;
+    continue;
+  }
+  const base = `${model.topic}/${model.name}`;
+  const source = new URL(`../references/${base}.mmd`, import.meta.url);
+  const current = existsSync(source) ? readFileSync(source, "utf-8") : "";
+  const mermaid = projectGraph(graph, current, model.view);
+  const { svg } = render(mermaid, {
+    limit: 1_000_000,
+    outputLimit: 8_000_000,
+    maxEdges: 10_000
+  });
   const rootEnd = svg.indexOf(">") + 1;
   const expected = Buffer.from(
     `${svg.slice(0, rootEnd)}${style}${svg.slice(rootEnd)}`
   );
   const output = new URL(`../references/${base}.svg`, import.meta.url);
   if (check) {
-    if (!expected.equals(readFileSync(output))) {
+    if (
+      current !== mermaid ||
+      !existsSync(output) ||
+      !expected.equals(readFileSync(output))
+    ) {
       console.error(
-        `references/${base}.svg is stale. Run pnpm fix:statecharts.`
+        `references/${base} statechart is stale. Run pnpm fix:statecharts.`
       );
       process.exitCode = 1;
     }
   } else {
+    writeFileSync(source, mermaid);
     writeFileSync(output, expected);
   }
 }

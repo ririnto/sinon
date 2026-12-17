@@ -7,14 +7,7 @@ export const state = ({
   pid,
   result,
   spawnError
-}: {
-  child: "starting" | "running" | "closed";
-  deferred: boolean;
-  interrupted: "none" | "INT" | "TERM";
-  pid: boolean;
-  result: "none" | "error" | "INT" | "TERM" | "code" | "signal";
-  spawnError: boolean;
-}): string => {
+}: Readonly<Record<string, string>>): string => {
   switch (result) {
     case "error": {
       return "Child error reported";
@@ -30,7 +23,7 @@ export const state = ({
       return "Exit signal reported";
     }
     case "none": {
-      if (spawnError) {
+      if (spawnError === "TRUE") {
         return child === "closed"
           ? "Closed with a child error"
           : "Child error received";
@@ -43,13 +36,13 @@ export const state = ({
           ? "Running"
           : "Running after interruption";
       }
-      if (deferred) {
+      if (deferred === "TRUE") {
         return "Waiting to forward the first signal";
       }
       if (interrupted !== "none") {
         return "Starting after interruption";
       }
-      return pid ? "Starting with a PID" : "Starting without a PID";
+      return pid === "TRUE" ? "Starting with a PID" : "Starting without a PID";
     }
     default: {
       throw new Error("Unexpected result in the child lifecycle model");
@@ -59,14 +52,14 @@ export const state = ({
 
 export const step = (
   action: string,
-  from: { pid: boolean; deferred: boolean }
+  from: Readonly<Record<string, string>>
 ): string => {
   switch (action) {
     case "Signal": {
-      return from.pid ? "Forward signal" : "Defer signal";
+      return from.pid === "TRUE" ? "Forward signal" : "Defer signal";
     }
     case "Spawn": {
-      return from.deferred
+      return from.deferred === "TRUE"
         ? "Start and forward the first signal"
         : "Start child";
     }

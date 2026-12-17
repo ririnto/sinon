@@ -7,6 +7,9 @@ allowBuilds:
   esbuild: true
   pnpm: true
 
+minimumReleaseAgeExclude:
+  - "@tlaplus-plugin/*"
+
 overrides:
   # micromark requires ^0.16.0, which excludes the fix for GHSA-238p-pmpm-9mq7.
   micromark-extension-math>katex: ^0.19.1
@@ -19,6 +22,7 @@ catalog:
   "@storybook/html-vite": ^11.0.5
   "@storybook/react-vite": ^11.0.5
   "@google/design.md": file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz
+  "@tlaplus-plugin/cli": ^1.8.0-2026.12.16.4
   "@tsconfig/next": ^2.0.7
   "@tsconfig/node-lts": ^24.0.1
   "@tsconfig/react-native": ^3.0.10
@@ -44,7 +48,6 @@ catalog:
   react-dom: ^19.3.1
   storybook: ^11.0.5
   tar: ^8.1.8
-  tla-chaos-loop: ^1.1.0
   tsx: ^4.23.16
   typescript: ^7.0.2
   ultracite: ^8.3.2

@@ -189,6 +189,9 @@ catalogs:
     '@oxlint/plugins':
       specifier: ^1.97.0
       version: 1.97.0
+    '@tlaplus-plugin/cli':
+      specifier: ^1.8.0-2026.12.16.4
+      version: 1.8.0-2026.12.16.4
     '@tsconfig/node-lts':
       specifier: ^24.0.1
       version: 24.0.1
@@ -234,9 +237,6 @@ catalogs:
     tar:
       specifier: ^8.1.8
       version: 8.1.8
-    tla-chaos-loop:
-      specifier: ^1.1.0
-      version: 1.1.0
     tsx:
       specifier: ^4.23.16
       version: 4.23.16
@@ -320,6 +320,9 @@ importers:
 
   .claude/skills/formal-verification:
     devDependencies:
+      '@tlaplus-plugin/cli':
+        specifier: 'catalog:'
+        version: 1.8.0-2026.12.16.4
       '@tsconfig/node-lts':
         specifier: 'catalog:'
         version: 24.0.1
@@ -332,9 +335,6 @@ importers:
       pele:
         specifier: 'catalog:'
         version: 1.13.0
-      tla-chaos-loop:
-        specifier: 'catalog:'
-        version: 1.1.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -1089,6 +1089,67 @@ packages:
   '@sindresorhus/merge-streams@4.0.0':
     resolution: {integrity: sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ==}
     engines: {node: '>=18'}
+
+  '@tlaplus-plugin/cli@1.8.0-2026.12.16.4':
+    resolution: {integrity: sha512-i/ktdA79xLks5tcuXDBha2qRFZI2K0XwFVaDxnjSNsJMuRePYR36F2lfns8o+fbO/5JwGy7CkhYpzqtDuAHpTA==}
+    engines: {node: '>=24'}
+    hasBin: true
+    peerDependencies:
+      '@tlaplus-plugin/mcp': '>=1.8.0-0 <2'
+    peerDependenciesMeta:
+      '@tlaplus-plugin/mcp':
+        optional: true
+
+  '@tlaplus-plugin/runtime.darwin-arm64@1.8.0':
+    resolution: {integrity: sha512-BOXJ1TcmEGM04zqQQSoJmW3KdVoJy6wKJfleV49xPaF8xcjWhXFmmtQdNDGDB+a6GKjEwZ1V8AYBX17oLEV1bA==}
+    engines: {node: '>=24'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@tlaplus-plugin/runtime.darwin-x64@1.8.0':
+    resolution: {integrity: sha512-4hDuYM5qUn5b0DvY5zLDgRWEnCPyMhpMOM0FvAl0OGlEVVrvaUyjaDO+zCdo8mt7n8ta3siYelUmpxPemaRANA==}
+    engines: {node: '>=24'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@tlaplus-plugin/runtime.linux-arm64-gnu@1.8.0':
+    resolution: {integrity: sha512-+nIs5aFSrbgjXjDg/ZC2FmNv5yubLS9GuZZJ/NwNoIGVHzxd/AKkgeUDtsuV6l+LR2QgUXynkgVgYmL4id50YA==}
+    engines: {node: '>=24'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tlaplus-plugin/runtime.linux-arm64-musl@1.8.0':
+    resolution: {integrity: sha512-wGNgncuhB55r2eHT7l6kq3rNzBy6B6HZo2cBjM9hdpfISk0/89tj6XFJjuQuxY7tYvQdgp60lzb1uhsfwy31Rw==}
+    engines: {node: '>=24'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@tlaplus-plugin/runtime.linux-x64-gnu@1.8.0':
+    resolution: {integrity: sha512-gmxHQFHUtPVycEpLiQAnBnaWVpcYmLSh1ZebRwj958GU3a+AEfnXWWq6mf8dpJtAGUj/fTf6jHph++HCmoT3zQ==}
+    engines: {node: '>=24'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tlaplus-plugin/runtime.linux-x64-musl@1.8.0':
+    resolution: {integrity: sha512-4bI//eJ2NEHtieV5LMUBhg7rgqP5IW7MA0NdLKc+jtqdZ43sPQaNIlNdWE6CH4XHAZHWXYKBZ+Q2YssR4tOHew==}
+    engines: {node: '>=24'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@tlaplus-plugin/runtime.win32-x64@1.8.0':
+    resolution: {integrity: sha512-565Z410o+fyVKTP56bc4NaBlaTBWoqeh6EWgQVAEny2Rvhw0uXHdQv1LWCqlXk2yNdTiQlFNT5TrFNQHo1rhQA==}
+    engines: {node: '>=24'}
+    cpu: [x64]
+    os: [win32]
+
+  '@tlaplus-plugin/runtime@1.8.0':
+    resolution: {integrity: sha512-J+t0LpE+1odSlAU/4w8Q0JZHcR/TqPXdY4R5kpy9s60+zydfx3C98B5nzelPrebRyyjEEiONAZcIbn1yT3+NUQ==}
+    engines: {node: '>=24'}
+    hasBin: true
 
   '@tsconfig/node-lts@24.0.1':
     resolution: {integrity: sha512-xo+1KtV5zVb90fyyeglG1n5cqg3cQXLlCkEpLptYlZUNk28xmwhuD5GmxoXwmrVtUTvaMyclun9kAd0TK7H+Pg==}
@@ -2324,17 +2385,9 @@ packages:
     resolution: {integrity: sha512-jBrmx4lYmaC9k/mgPbylxs7kBUxHtD8256up+HjLaDFfXScKJQyil+SWXSvhAtT7XHo+yTVlpB81PGmHP8oLSQ==}
     engines: {node: ^20.0.0 || >=22.0.0}
 
-  tla-chaos-loop@1.1.0:
-    resolution: {integrity: sha512-GDLQYj+EkDEX3tHxG0bJvL9D/cvq3uaDfahYKUmB2T2IvEdOC54gBNBB28BEwRgRYirriE9eGAxfWzip4oN7Xg==}
-    engines: {node: '>=20'}
-    hasBin: true
-
   to-regex-range@5.0.1:
     resolution: {integrity: sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ==}
     engines: {node: '>=8.0'}
-
-  tree-sitter-wasms@0.1.13:
-    resolution: {integrity: sha512-wT+cR6DwaIz80/vho3AvSF0N4txuNx/5bcRKoXouOfClpxh/qqrF4URNLQXbbt8MaAxeksZcZd1j8gcGjc+QxQ==}
 
   trough@2.2.0:
     resolution: {integrity: sha512-tmMpK00BjZiUyVyvrBK7knerNgmgvcV/KLVyuma/SC+TQN167GrMRciANTz09+k3zW8L8t60jWO1GpfkZdjTaw==}
@@ -2511,9 +2564,6 @@ packages:
         optional: true
       jsdom:
         optional: true
-
-  web-tree-sitter@0.26.13:
-    resolution: {integrity: sha512-5bUZ7vbQ1kcondet96wzP974+JfCZDeQ7bTpacICm2nnvHpa5cO0ByRsoMcAhUP+743vpkb4m0BFlVSm+Ye9VA==}
 
   which-command@0.1.0:
     resolution: {integrity: sha512-XZyoF5/5hZtXitIwzrU4NKK+Wtbb9aB9CezUEw2Q0wlYK8NUYQxC1rRXgNueYLtBAJwXIb+/tFVk4dozciNJMA==}
@@ -3068,6 +3118,41 @@ snapshots:
   '@sec-ant/readable-stream@0.4.1': {}
 
   '@sindresorhus/merge-streams@4.0.0': {}
+
+  '@tlaplus-plugin/cli@1.8.0-2026.12.16.4':
+    dependencies:
+      '@tlaplus-plugin/runtime': 1.8.0
+
+  '@tlaplus-plugin/runtime.darwin-arm64@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.darwin-x64@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.linux-arm64-gnu@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.linux-arm64-musl@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.linux-x64-gnu@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.linux-x64-musl@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime.win32-x64@1.8.0':
+    optional: true
+
+  '@tlaplus-plugin/runtime@1.8.0':
+    optionalDependencies:
+      '@tlaplus-plugin/runtime.darwin-arm64': 1.8.0
+      '@tlaplus-plugin/runtime.darwin-x64': 1.8.0
+      '@tlaplus-plugin/runtime.linux-arm64-gnu': 1.8.0
+      '@tlaplus-plugin/runtime.linux-arm64-musl': 1.8.0
+      '@tlaplus-plugin/runtime.linux-x64-gnu': 1.8.0
+      '@tlaplus-plugin/runtime.linux-x64-musl': 1.8.0
+      '@tlaplus-plugin/runtime.win32-x64': 1.8.0
 
   '@tsconfig/node-lts@24.0.1': {}
 
@@ -4478,16 +4563,9 @@ snapshots:
 
   tinypool@2.2.0: {}
 
-  tla-chaos-loop@1.1.0:
-    dependencies:
-      tree-sitter-wasms: 0.1.13
-      web-tree-sitter: 0.26.13
-
   to-regex-range@5.0.1:
     dependencies:
       is-number: 7.0.0
-
-  tree-sitter-wasms@0.1.13: {}
 
   trough@2.2.0: {}
 
@@ -4648,8 +4726,6 @@ snapshots:
       '@types/node': 24.19.5
     transitivePeerDependencies:
       - msw
-
-  web-tree-sitter@0.26.13: {}
 
   which-command@0.1.0: {}
 
