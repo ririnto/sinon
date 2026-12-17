@@ -6,9 +6,8 @@ The existing process tests exercise runtime behavior.
 
 ## Running TLC
 
-Run the checks from the repository root with workspace dependencies installed and `java` on `PATH`.
-The locked `tla-chaos-loop` dependency supplies TLC.
-Each command creates and removes its own temporary metadata directory.
+Run the checks from the repository root after installing workspace dependencies.
+The locked `@tlaplus-plugin/cli` dependency supplies TLC.
 
 ```sh
 pnpm check:promtool

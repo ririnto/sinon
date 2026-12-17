@@ -10,7 +10,7 @@ Use this skill for changes to the [Promtool runner](../../../plugins/observabili
 - [Child lifecycle](references/child-lifecycle/README.md) checks signal forwarding and the result reported after the child closes.
 - [Download lifecycle](references/download-lifecycle/README.md) checks that success waits for both assets and that failure waits for pending work to settle.
 
-From the repository root, use the installed workspace dependencies and Java.
+From the repository root, use the installed workspace dependencies.
 
 ```sh
 pnpm check:formal-layout
@@ -19,6 +19,6 @@ pnpm check:statecharts
 ```
 
 Read the counterexample trace and the transition names in the model when interpreting a TLC counterexample or updating a Mermaid projection.
-`pnpm check:statecharts` leaves both SVGs untouched and fails if either is stale.
-After changing either Mermaid source, run `pnpm fix:statecharts` to regenerate both SVGs, then rerun the check.
+`pnpm check:statecharts` checks the Mermaid and SVG files without writing them.
+Run `pnpm fix:statecharts` to regenerate them from TLC transitions.
 The models bound the modeled interleavings and do not replace the runner's process and archive tests.

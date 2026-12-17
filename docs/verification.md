@@ -22,7 +22,7 @@ Use the Node.js range and pnpm pin in [`package.json`](../package.json).
 Install with `pnpm install --frozen-lockfile` and run the independent repository checks with `pnpm check`.
 Use `pnpm ci:all` for the complete gate including network checks.
 The complete gate needs registry and release access, `java`, `javac`, and `jar` on `PATH`, and the Go version declared in `go.mod`.
-The Java launcher tests compile a JVM agent, the Promtool models use the locked TLC distribution, and the shell check runs Go-managed Task and shfmt.
+The Java launcher tests compile a JVM agent, the Promtool models use the workspace TLA+ CLI, and the shell check runs Go-managed Task and shfmt.
 
 Run `pnpm fix:versions` after changing the root Node.js engine range or catalog to update the self-contained plugin snapshots.
 The complete gate checks those snapshots for drift.

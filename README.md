@@ -93,7 +93,7 @@ The [verification map](docs/verification.md) lists the setup and check commands 
 
 ## Promtool Statecharts
 
-Run `pnpm fix:statecharts` to regenerate both SVGs from the checked-in Mermaid sources.
+Run `pnpm fix:statecharts` to regenerate the Mermaid and SVG files from TLC transitions.
 
 ### ChildLifecycle
 

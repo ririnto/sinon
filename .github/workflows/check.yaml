@@ -46,7 +46,7 @@ jobs:
         uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
-      - if: matrix.lane == 'cpu' || startsWith(matrix.lane, 'unit ')
+      - if: startsWith(matrix.lane, 'unit ')
         uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin

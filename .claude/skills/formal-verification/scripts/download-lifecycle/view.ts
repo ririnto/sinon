@@ -5,19 +5,11 @@ export const state = ({
   catchPhase,
   firstError,
   phase
-}: {
-  aggregate: "pending" | "fulfilled" | "rejected";
-  catchPhase: "waiting" | "draining" | "thrown" | "returned";
-  firstError: "none" | "archive" | "checksums";
-  phase: Record<
-    "archive" | "checksums",
-    "request" | "body" | "fulfilled" | "rejected"
-  >;
-}): string => {
+}: Readonly<Record<string, string>>): string => {
   switch (catchPhase) {
     case "draining": {
-      return Object.values(phase).every(
-        (status) => status === "fulfilled" || status === "rejected"
+      return /^\(archive :> "(?:fulfilled|rejected)" @@ checksums :> "(?:fulfilled|rejected)"\)$/u.test(
+        phase
       )
         ? "All downloads settled after cancellation request"
         : "Waiting for downloads after cancellation request";
