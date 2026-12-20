@@ -318,8 +318,19 @@ const addTypeScriptProfile = async (
     compilerOptions.moduleResolution = "bundler";
   }
   if (typescriptProfile === "vue") {
+    manifest.devDependencies["@typescript/native"] = "catalog:vue";
     manifest.devDependencies.typescript = "catalog:vue";
     delete compilerOptions.verbatimModuleSyntax;
+    if (profile === "react") {
+      const storybook = await readSource("react/.storybook/main.ts.fragment");
+      sources.set(
+        ".storybook/main.ts",
+        storybook.replace(
+          '  framework: "@storybook/react-vite",',
+          '  framework: "@storybook/react-vite",\n  typescript: { docgenSpecifier: "@typescript/native" },'
+        )
+      );
+    }
   }
   if (typescriptProfile === "vite-react") {
     delete compilerOptions.noFallthroughCasesInSwitch;
@@ -345,6 +356,7 @@ const addTypeScriptProfile = async (
       workspace +
       vueCatalog
         .replace("catalog:\n", "catalogs:\n  vue:\n")
+        .replace('  "@typescript/native":', '    "@typescript/native":')
         .replace("  typescript:", "    typescript:")
     );
   }

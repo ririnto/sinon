@@ -3,6 +3,7 @@
     "api:docs": "typedoc"
   },
   "devDependencies": {
+    "@typescript/native": "catalog:",
     "typedoc": "catalog:",
     "typescript": "catalog:"
   }

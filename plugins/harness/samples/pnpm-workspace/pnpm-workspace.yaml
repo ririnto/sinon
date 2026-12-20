@@ -20,7 +20,7 @@ catalog:
   oxfmt: ^0.82.0
   oxlint: ^1.97.0
   oxlint-tsgolint: ^7.0.2009
-  typescript: ^7.0.2
+  typescript: ^7.1.2
   ultracite: ^8.3.2
   vitest: ^5.1.2
   zod: ^4.6.7
