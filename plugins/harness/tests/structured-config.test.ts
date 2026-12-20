@@ -71,9 +71,34 @@ test("standalone installer parses and merges YAML mappings independently of form
     overrides: { "example>dependency": "^1.0.0" }
   });
   expect(document.getIn(["catalog", "__proto__"])).toBe("safe");
-  const tsconfig: unknown = JSON.parse(
-    await readFile(path.join(target, "tsconfig.json"), "utf-8")
+  const tsconfigSource = await readFile(
+    path.join(target, "tsconfig.json"),
+    "utf-8"
   );
+  const tsconfig: unknown = JSON.parse(tsconfigSource);
+  expect(tsconfigSource).toBe(`${JSON.stringify(tsconfig, null, 2)}\n`);
+  const formatter = path.resolve(pluginRoot, "../../node_modules/.bin/oxfmt");
+  const formatConfig = path.join(pluginRoot, "tooling/pnpm/oxfmt.profile.ts");
+  const checkedConfig = spawnSync(
+    formatter,
+    ["--check", "--config", formatConfig, path.join(target, "tsconfig.json")],
+    { encoding: "utf-8" }
+  );
+  expect(
+    checkedConfig.status,
+    checkedConfig.stdout + checkedConfig.stderr
+  ).toBe(0);
+  const otherJson = path.join(fixture.path, "other.json");
+  await writeFile(
+    otherJson,
+    `${JSON.stringify({ values: [1, 2] }, null, 2)}\n`
+  );
+  const checkedOther = spawnSync(
+    formatter,
+    ["--check", "--config", formatConfig, otherJson],
+    { encoding: "utf-8" }
+  );
+  expect(checkedOther.status).toBe(1);
   expect(tsconfig).toMatchObject({
     compilerOptions,
     extends: "@vue/tsconfig/tsconfig.dom.json",

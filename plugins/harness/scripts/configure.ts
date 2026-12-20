@@ -10,7 +10,6 @@ import {
 import path from "node:path";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 
-import { jsonFile } from "./json.ts";
 import yaml from "./vendor/yaml.cjs";
 
 /**
@@ -367,11 +366,15 @@ const compilerConfiguration = (
   settings: Record<string, unknown>,
   excludeNodeModules = false
 ): string =>
-  jsonFile({
-    ...settings,
-    ...(excludeNodeModules ? { exclude: ["node_modules"] } : {}),
-    include: ["**/*", "**/.*/**/*"]
-  });
+  `${JSON.stringify(
+    {
+      ...settings,
+      ...(excludeNodeModules ? { exclude: ["node_modules"] } : {}),
+      include: ["**/*", "**/.*/**/*"]
+    },
+    null,
+    2
+  )}\n`;
 
 const reactStorybookConfiguration = (vue: boolean): string => {
   const config = {
