@@ -41,6 +41,15 @@ const values: unknown[] = [
     controlBoundary: ["\u009B".repeat(25), "😀".repeat(22)],
     escapeBoundary: ["\n".repeat(20), "x".repeat(20)]
   },
+  {
+    ["x".repeat(100)]: [],
+    ["n".repeat(100)]: [1, 2, 3],
+    emptyObjects: [{}],
+    values: Array.from({ length: 50 }, (_, index) => index),
+    positiveExponent: 1e21,
+    negativeExponent: 1e-7,
+    negativeLarge: -1e21
+  },
   JSON.parse('{"__proto__":{"safe":true},"constructor":{"prototype":1}}')
 ];
 

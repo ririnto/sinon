@@ -40,32 +40,69 @@ const jsonStringWidth = (value: string): number => {
 };
 
 const jsonScalar = (value: unknown): JsonToken => {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) {
+      return { text: "null", width: 4 };
+    }
+    let text = "";
+    let width = 0;
+    for (const character of String(value)) {
+      if (character !== "+") {
+        text += character;
+        width += 1;
+      }
+    }
+    return { text, width };
+  }
   if (
     value !== null &&
     typeof value !== "string" &&
-    typeof value !== "number" &&
     typeof value !== "boolean"
   ) {
     throw new TypeError("Expected a JSON value.");
   }
-  let width: number;
+  let width = 4;
   if (typeof value === "string") {
     width = jsonStringWidth(value);
-  } else if (
-    value === null ||
-    (typeof value === "number" && !Number.isFinite(value))
-  ) {
-    width = 4;
-  } else if (typeof value === "boolean") {
-    width = value ? 4 : 5;
-  } else {
-    width = String(value).length;
+  } else if (value === false) {
+    width = 5;
   }
   const text = JSON.stringify(value);
   if (text === undefined) {
     throw new TypeError("Expected a serializable JSON value.");
   }
   return { text, width };
+};
+
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value);
+
+const numericArray = (
+  values: number[],
+  indent: string,
+  endIndent: string
+): string => {
+  const rows: string[] = [];
+  let row = "";
+  let width = indent.length;
+  for (const [index, value] of values.entries()) {
+    const token = jsonScalar(value);
+    const separator = row === "" ? "" : ", ";
+    const suffix = index < values.length - 1 ? 1 : 0;
+    if (
+      row !== "" &&
+      width + separator.length + token.width + suffix > printWidth
+    ) {
+      rows.push(`${indent}${row},`);
+      row = token.text;
+      width = indent.length + token.width;
+    } else {
+      row += `${separator}${token.text}`;
+      width += separator.length + token.width;
+    }
+  }
+  rows.push(`${indent}${row}`);
+  return `[\n${rows.join("\n")}\n${endIndent}]`;
 };
 
 const compactJson = (value: unknown): JsonToken | undefined => {
@@ -131,9 +168,11 @@ const jsonValue = (
     const compact = compactJson(value);
     if (
       compact !== undefined &&
-      prefix + compact.width + suffix <= printWidth
+      (value.length === 0 || prefix + compact.width + suffix <= printWidth)
     ) {
       result = compact.text;
+    } else if (value.every(isFiniteNumber)) {
+      result = numericArray(value, indent, endIndent);
     } else {
       const entries = value.map(
         (item, index) =>
