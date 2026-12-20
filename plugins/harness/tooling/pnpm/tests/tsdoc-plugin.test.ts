@@ -62,7 +62,7 @@ test.concurrent("Ultracite checks TSDoc delimiter lines on exports and methods",
     'const marker = "\u{1F600}";\n' +
       "/**\n * Parse input.\n */\nexport function parse() { return marker; }\n" +
       "/**\r\n * Store values.\r\n */\r\nexport class Store {\r\n" +
-      "  /**\r\n   * Read the stored value.\r\n   */\r\n  read() { return this.#internal(); }\r\n  private hidden() {}\r\n  protected inherited() {}\r\n  #internal() {}\r\n}\r\n" +
+      "  /**\r\n   * Read the stored value.\r\n   */\r\n  read() { this.hidden(); return this.#internal(); }\r\n  private hidden() {}\r\n  protected inherited() {}\r\n  #internal() {}\r\n}\r\n" +
       "/**\n * Store a value.\n */\n/**\n * Keep it immutable.\n */\nexport const adjacentDocumented = 1;\n"
   );
   await writeFile(
@@ -131,7 +131,7 @@ test.concurrent("Ultracite accepts undocumented declarations, methods, and expor
     "export { a } from './other.js';",
     "export type { B } from './other.js';",
     "export { local };",
-    `export abstract class Base {\n  ${doc}  abstract run(): void;\n  ${doc}  handler = () => 1;\n  ${doc}  static build = function build() { return 1; };\n  label = 'plain';\n  private secret = () => 1;\n}`
+    `export abstract class Base {\n  ${doc}  abstract run(): void;\n  ${doc}  handler = () => this.secret();\n  ${doc}  static build = function build() { return 1; };\n  label = 'plain';\n  private secret = () => 1;\n}`
   ].map((line) => `${doc}${line}`);
   await writeFile(
     path.join(directory, "valid.ts"),
@@ -232,7 +232,7 @@ test.concurrent.for(
       [false, true].map((documented) => ({
         documented,
         filename: `source-${index}-${documented}.${extension}`,
-        source: `${doc}${declaration} {\n${documented ? doc : ""}run() { return this.#internal(); }\nprivate hidden() {}\nprotected inherited() {}\n#internal() {}\n};\nconst _Helper = class { run() {} };\n${statement}\n`
+        source: `${doc}${declaration} {\n${documented ? doc : ""}run() { this.hidden(); return this.#internal(); }\nprivate hidden() {}\nprotected inherited() {}\n#internal() {}\n};\nconst _Helper = class { run() {} };\n${statement}\n`
       }))
     );
     const undocumentedFixtures = fixtures.filter(

@@ -1,4 +1,11 @@
-import type { ESTree, Comment, Context, Plugin, Rule } from "@oxlint/plugins";
+import type {
+  ESTree,
+  Comment,
+  Context,
+  Plugin,
+  Rule,
+  SourceCode
+} from "@oxlint/plugins";
 
 /**
  * Extract a printable name from an identifier, literal, or qualified name node.
@@ -98,200 +105,210 @@ const isClassDeclaration = (
 const variableName = (node: ESTree.VariableDeclaration): string =>
   nameOf(node.declarations[0]?.id) ?? "variable declaration";
 
+interface ValidationState {
+  readonly context: Context;
+  readonly sourceCode: SourceCode;
+  readonly checkedClasses: WeakSet<ESTree.Class>;
+  readonly checkedDeclarations: WeakSet<ESTree.Node>;
+  readonly checkedVariableDeclarators: WeakSet<ESTree.VariableDeclarator>;
+  readonly checkedVariableComments: WeakSet<ESTree.Node>;
+}
+
+const tsdocComments = (sourceCode: SourceCode, node: ESTree.Node): Comment[] =>
+  [
+    ...sourceCode.getCommentsBefore(node),
+    ...(node.parent?.type.startsWith("Export") === true
+      ? sourceCode.getCommentsBefore(node.parent)
+      : [])
+  ].filter(
+    (comment) => comment.type === "Block" && comment.value.startsWith("*")
+  );
+
+const report = (
+  { context, sourceCode }: ValidationState,
+  node: ESTree.Node,
+  kind: string,
+  name: string
+): void => {
+  if (
+    tsdocComments(sourceCode, node).some(
+      (comment) =>
+        !/^\*[ \t]*\r?\n[\s\S]*\r?\n[ \t]*$/u.test(comment.value) ||
+        !/^[ \t]*$/u.test(
+          sourceCode.text.slice(
+            sourceCode.text.lastIndexOf("\n", comment.start - 1) + 1,
+            comment.start
+          )
+        ) ||
+        !/^[ \t\r]*$/u.test(
+          sourceCode.text.slice(comment.end).split("\n", 1)[0] ?? ""
+        )
+    )
+  ) {
+    context.report({
+      data: { kind, name },
+      messageId: "multilineTsdoc",
+      node
+    });
+  }
+};
+
+const validateClassMembers = (
+  state: ValidationState,
+  node: ESTree.Class
+): void => {
+  const { checkedClasses } = state;
+  if (!checkedClasses.has(node)) {
+    checkedClasses.add(node);
+    for (const element of node.body.body) {
+      if (isPublicClassElement(element)) {
+        report(
+          state,
+          element,
+          element.type.endsWith("PropertyDefinition") ? "property" : "method",
+          nodeName(element)
+        );
+      }
+    }
+  }
+};
+
+const validateExportedDeclaration = (
+  state: ValidationState,
+  node: ESTree.Node | null | undefined,
+  exportNode?: ESTree.Node
+): void => {
+  const { checkedDeclarations, sourceCode } = state;
+  if (node && !checkedDeclarations.has(node)) {
+    checkedDeclarations.add(node);
+    const kind = declarationKinds[node.type];
+    const documentationNode =
+      tsdocComments(sourceCode, node).length > 0 ? node : (exportNode ?? node);
+    if (isClassDeclaration(node)) {
+      report(state, documentationNode, "class", nodeName(node));
+      validateClassMembers(state, node);
+    } else if (kind !== undefined) {
+      report(
+        state,
+        documentationNode,
+        kind,
+        node.type === "VariableDeclaration"
+          ? variableName(node)
+          : nodeName(node)
+      );
+      if (node.type === "VariableDeclaration") {
+        for (const declaration of node.declarations) {
+          if (declaration.init?.type === "ClassExpression") {
+            validateClassMembers(state, declaration.init);
+          }
+        }
+      }
+    }
+  }
+};
+
+const validateLocalVariable = (
+  state: ValidationState,
+  declaration: ESTree.VariableDeclaration,
+  node: ESTree.Node,
+  name: string
+): void => {
+  const {
+    checkedDeclarations,
+    checkedVariableComments,
+    checkedVariableDeclarators,
+    sourceCode
+  } = state;
+  for (const declarator of declaration.declarations) {
+    if (declarator.id.type === "Identifier" && declarator.id.name === name) {
+      if (
+        !checkedDeclarations.has(declaration) &&
+        !checkedVariableDeclarators.has(declarator)
+      ) {
+        checkedVariableDeclarators.add(declarator);
+        const documentationNode =
+          tsdocComments(sourceCode, declaration).length > 0
+            ? declaration
+            : node;
+        if (
+          !checkedVariableComments.has(documentationNode) &&
+          tsdocComments(sourceCode, documentationNode).length > 0
+        ) {
+          checkedVariableComments.add(documentationNode);
+          report(state, documentationNode, "variable", name);
+        }
+      }
+      if (declarator.init?.type === "ClassExpression") {
+        validateClassMembers(state, declarator.init);
+      }
+    }
+  }
+};
+
+const validateLocalDeclaration = (
+  state: ValidationState,
+  node: ESTree.Node,
+  name: string | undefined
+): void => {
+  const scope = node.parent;
+  if (
+    name !== undefined &&
+    scope &&
+    "body" in scope &&
+    Array.isArray(scope.body)
+  ) {
+    for (const statement of scope.body) {
+      const declaration =
+        statement.type === "ExportNamedDeclaration"
+          ? statement.declaration
+          : statement;
+      if (
+        declaration &&
+        "id" in declaration &&
+        nameOf(declaration.id) === name
+      ) {
+        validateExportedDeclaration(state, declaration, node);
+      } else if (declaration?.type === "VariableDeclaration") {
+        validateLocalVariable(state, declaration, node, name);
+      }
+    }
+  }
+};
+
 /**
  * Check TSDoc on exported TypeScript public API declarations.
  */
 const multilineExportTsdocRule = {
   create(context: Context) {
-    const { sourceCode } = context;
-    const checkedClasses = new WeakSet<ESTree.Class>();
-    const checkedDeclarations = new WeakSet<ESTree.Node>();
-    const checkedVariableDeclarators = new WeakSet<ESTree.Node>();
-    const checkedVariableComments = new WeakSet<ESTree.Node>();
-    /**
-     * Find TSDoc blocks before a node or its export wrapper.
-     *
-     * @param node AST node to inspect.
-     * @returns Documentation comment tokens without their block delimiters.
-     */
-    const tsdocComments = (node: ESTree.Node): Comment[] =>
-      [
-        ...sourceCode.getCommentsBefore(node),
-        ...(node.parent?.type.startsWith("Export") === true
-          ? sourceCode.getCommentsBefore(node.parent)
-          : [])
-      ].filter(
-        (comment) => comment.type === "Block" && comment.value.startsWith("*")
-      );
-    /**
-     * Report delimiters that share a documentation line.
-     *
-     * @param node AST node to attach the diagnostic to.
-     * @param kind Human-readable declaration kind for the diagnostic message.
-     * @param name Human-readable declaration name for the diagnostic message.
-     * @returns Nothing.
-     */
-    const report = (node: ESTree.Node, kind: string, name: string): void => {
-      if (
-        tsdocComments(node).some(
-          (comment) =>
-            !/^\*[ \t]*\r?\n[\s\S]*\r?\n[ \t]*$/u.test(comment.value) ||
-            !/^[ \t]*$/u.test(
-              sourceCode.text.slice(
-                sourceCode.text.lastIndexOf("\n", comment.start - 1) + 1,
-                comment.start
-              )
-            ) ||
-            !/^[ \t\r]*$/u.test(
-              sourceCode.text.slice(comment.end).split("\n", 1)[0] ?? ""
-            )
-        )
-      ) {
-        context.report({
-          data: { kind, name },
-          messageId: "multilineTsdoc",
-          node
-        });
-      }
-    };
-    /**
-     * Validate an exposed class's public members once, regardless of export count.
-     *
-     * @param node Exposed class declaration node to validate.
-     * @returns Nothing.
-     */
-    const validateClassMembers = (node: ESTree.Class): void => {
-      if (!checkedClasses.has(node)) {
-        checkedClasses.add(node);
-        for (const element of node.body.body) {
-          if (isPublicClassElement(element)) {
-            report(
-              element,
-              element.type.endsWith("PropertyDefinition")
-                ? "property"
-                : "method",
-              nodeName(element)
-            );
-          }
-        }
-      }
-    };
-    /**
-     * Validate TSDoc on a supported exported declaration node.
-     *
-     * @param node Exported declaration node from an export wrapper.
-     * @returns Nothing.
-     */
-    const validateExportedDeclaration = (
-      node: ESTree.Node | null | undefined,
-      exportNode?: ESTree.Node
-    ): void => {
-      if (node && !checkedDeclarations.has(node)) {
-        checkedDeclarations.add(node);
-        const kind = declarationKinds[node.type];
-        const documentationNode =
-          tsdocComments(node).length > 0 ? node : (exportNode ?? node);
-        if (isClassDeclaration(node)) {
-          report(documentationNode, "class", nodeName(node));
-          validateClassMembers(node);
-        } else if (kind !== undefined) {
-          report(
-            documentationNode,
-            kind,
-            node.type === "VariableDeclaration"
-              ? variableName(node)
-              : nodeName(node)
-          );
-          if (node.type === "VariableDeclaration") {
-            for (const declaration of node.declarations) {
-              if (declaration.init?.type === "ClassExpression") {
-                validateClassMembers(declaration.init);
-              }
-            }
-          }
-        }
-      }
-    };
-    const validateLocalVariable = (
-      declaration: ESTree.VariableDeclaration,
-      node: ESTree.Node,
-      name: string
-    ): void => {
-      for (const declarator of declaration.declarations) {
-        if (
-          declarator.id.type === "Identifier" &&
-          declarator.id.name === name
-        ) {
-          if (
-            !checkedDeclarations.has(declaration) &&
-            !checkedVariableDeclarators.has(declarator)
-          ) {
-            checkedVariableDeclarators.add(declarator);
-            const documentationNode =
-              tsdocComments(declaration).length > 0 ? declaration : node;
-            if (
-              !checkedVariableComments.has(documentationNode) &&
-              tsdocComments(documentationNode).length > 0
-            ) {
-              checkedVariableComments.add(documentationNode);
-              report(documentationNode, "variable", name);
-            }
-          }
-          if (declarator.init?.type === "ClassExpression") {
-            validateClassMembers(declarator.init);
-          }
-        }
-      }
-    };
-    const validateLocalDeclaration = (
-      node: ESTree.Node,
-      name: string | undefined
-    ): void => {
-      const scope = node.parent;
-      if (
-        name !== undefined &&
-        scope &&
-        "body" in scope &&
-        Array.isArray(scope.body)
-      ) {
-        for (const statement of scope.body) {
-          const declaration =
-            statement.type === "ExportNamedDeclaration"
-              ? statement.declaration
-              : statement;
-          if (
-            declaration &&
-            "id" in declaration &&
-            nameOf(declaration.id) === name
-          ) {
-            validateExportedDeclaration(declaration, node);
-          } else if (declaration?.type === "VariableDeclaration") {
-            validateLocalVariable(declaration, node, name);
-          }
-        }
-      }
+    const state: ValidationState = {
+      context,
+      sourceCode: context.sourceCode,
+      checkedClasses: new WeakSet(),
+      checkedDeclarations: new WeakSet(),
+      checkedVariableDeclarators: new WeakSet(),
+      checkedVariableComments: new WeakSet()
     };
     return /\.(?:[cm]?ts|tsx)$/u.test(context.filename)
       ? {
           ExportDefaultDeclaration(node: ESTree.ExportDefaultDeclaration) {
             if (node.declaration.type in declarationKinds) {
-              validateExportedDeclaration(node.declaration);
+              validateExportedDeclaration(state, node.declaration);
             } else if (node.declaration.type === "Identifier") {
-              validateLocalDeclaration(node, node.declaration.name);
+              validateLocalDeclaration(state, node, node.declaration.name);
             }
           },
           ExportNamedDeclaration(node: ESTree.ExportNamedDeclaration) {
             if (node.declaration) {
-              validateExportedDeclaration(node.declaration);
+              validateExportedDeclaration(state, node.declaration);
             } else if (!node.source) {
               for (const specifier of node.specifiers) {
-                validateLocalDeclaration(node, nameOf(specifier.local));
+                validateLocalDeclaration(state, node, nameOf(specifier.local));
               }
             }
           },
           TSExportAssignment(node: ESTree.TSExportAssignment) {
             if (node.expression.type === "Identifier") {
-              validateLocalDeclaration(node, node.expression.name);
+              validateLocalDeclaration(state, node, node.expression.name);
             }
           }
         }
