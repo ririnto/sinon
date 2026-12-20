@@ -55,6 +55,12 @@ export interface BaselineResult {
   kept: string[];
 }
 
+interface JsonSource {
+  json: Record<string, unknown>;
+}
+
+type Source = string | Buffer | JsonSource;
+
 interface ManifestFragment {
   scripts: Record<string, string>;
   devDependencies: Record<string, string>;
@@ -185,7 +191,7 @@ const inspect = async (file: string) => {
 };
 
 const addDirectory = async (
-  sources: Map<string, string | Buffer>,
+  sources: Map<string, Source>,
   source: string,
   target: string
 ): Promise<void> => {
@@ -291,6 +297,17 @@ const sameWorkspace = (source: string, workspace: Workspace): boolean => {
   }
 };
 
+const sameJson = (
+  source: string,
+  expected: Record<string, unknown>
+): boolean => {
+  try {
+    return isDeepStrictEqual(JSON.parse(source), expected);
+  } catch {
+    return false;
+  }
+};
+
 const mergeCatalog = (
   target: Record<string, string>,
   source: unknown,
@@ -365,16 +382,13 @@ const createWorkspace = async (javascript: boolean): Promise<Workspace> => {
 const compilerConfiguration = (
   settings: Record<string, unknown>,
   excludeNodeModules = false
-): string =>
-  `${JSON.stringify(
-    {
-      ...settings,
-      ...(excludeNodeModules ? { exclude: ["node_modules"] } : {}),
-      include: ["**/*", "**/.*/**/*"]
-    },
-    null,
-    2
-  )}\n`;
+): JsonSource => ({
+  json: {
+    ...settings,
+    ...(excludeNodeModules ? { exclude: ["node_modules"] } : {}),
+    include: ["**/*", "**/.*/**/*"]
+  }
+});
 
 const reactStorybookConfiguration = (vue: boolean): string => {
   const config = {
@@ -410,7 +424,7 @@ const reactStorybookConfiguration = (vue: boolean): string => {
 };
 
 const addTypeScriptProfile = async (
-  sources: Map<string, string | Buffer>,
+  sources: Map<string, Source>,
   manifest: ManifestFragment,
   profile: BaselineProfile,
   workspace: Workspace,
@@ -522,7 +536,7 @@ const addTypeScriptProfile = async (
 };
 
 const addNativeConfigurations = async (
-  sources: Map<string, string | Buffer>,
+  sources: Map<string, Source>,
   root: string,
   profile: BaselineProfile
 ): Promise<void> => {
@@ -595,7 +609,7 @@ export const configureBaseline = async (
   if (!rootEntry.isDirectory() || rootEntry.isSymbolicLink()) {
     throw new Error("The target must be a regular directory.");
   }
-  const sources = new Map<string, string | Buffer>();
+  const sources = new Map<string, Source>();
   const manifest = readManifest(await readSource(nativeProfiles[profile]));
   if (profile === "kotlin") {
     manifest.scripts["check:test"] = "./gradlew ktlintCheck check";
@@ -756,7 +770,18 @@ export const configureBaseline = async (
   };
   const states = await Promise.all(
     [...sources].map(async ([relative, content]) => {
-      const bytes = Buffer.isBuffer(content) ? content : Buffer.from(content);
+      const json =
+        typeof content === "object" && !Buffer.isBuffer(content)
+          ? content.json
+          : undefined;
+      let bytes: Buffer;
+      if (typeof content === "string") {
+        bytes = Buffer.from(content);
+      } else if (Buffer.isBuffer(content)) {
+        bytes = content;
+      } else {
+        bytes = Buffer.from(`${JSON.stringify(content.json, null, 2)}\n`);
+      }
       await assertAncestors(root, relative);
       const target = path.join(root, relative);
       const entry = await inspect(target);
@@ -771,6 +796,11 @@ export const configureBaseline = async (
           !(
             relative === "pnpm-workspace.yaml" &&
             sameWorkspace(existing.toString("utf-8"), workspace)
+          ) &&
+          !(
+            relative === "tsconfig.json" &&
+            json !== undefined &&
+            sameJson(existing.toString("utf-8"), json)
           )
         ) {
           throw new Error(

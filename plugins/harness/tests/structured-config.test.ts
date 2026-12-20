@@ -109,6 +109,47 @@ test("standalone installer parses and merges YAML mappings independently of form
   expect(JSON.parse(second.stdout)).toMatchObject({ created: [] });
 });
 
+test("keeps formatter-equivalent tsconfig on repeat and rejects changed values", async () => {
+  await using fixture = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-native-json-")
+  );
+  const plugin = path.join(fixture.path, "plugin");
+  const target = path.join(fixture.path, "target");
+  await cp(pluginRoot, plugin, { recursive: true });
+  await mkdir(target);
+  await writeFile(
+    path.join(plugin, "tooling/pnpm/tsconfig.fragment.json"),
+    JSON.stringify({ compilerOptions: { maxNodeModuleJsDepth: 1e21 } })
+  );
+  const first = runInstaller(plugin, target);
+  expect(first.status, first.stderr).toBe(0);
+  const file = path.join(target, "tsconfig.json");
+  const initial = await readFile(file, "utf-8");
+  const expected: unknown = JSON.parse(initial);
+  expect(initial).toBe(`${JSON.stringify(expected, null, 2)}\n`);
+  const formatter = path.resolve(pluginRoot, "../../node_modules/.bin/oxfmt");
+  const config = path.join(pluginRoot, "tooling/pnpm/oxfmt.profile.ts");
+  const check = () =>
+    spawnSync(formatter, ["--check", "--config", config, file], {
+      encoding: "utf-8"
+    });
+  expect(check().status).toBe(1);
+  const fix = spawnSync(formatter, ["--config", config, file], {
+    encoding: "utf-8"
+  });
+  expect(fix.status, fix.stdout + fix.stderr).toBe(0);
+  expect(check().status).toBe(0);
+  const formatted = await readFile(file, "utf-8");
+  expect(JSON.parse(formatted)).toEqual(expected);
+  const repeat = runInstaller(plugin, target);
+  expect(repeat.status, repeat.stderr).toBe(0);
+  expect(await readFile(file, "utf-8")).toBe(formatted);
+  await writeFile(file, '{"compilerOptions": {"maxNodeModuleJsDepth": 1}}\n');
+  const conflict = runInstaller(plugin, target);
+  expect(conflict.status).toBe(1);
+  expect(conflict.stderr).toContain("Conflict at tsconfig.json");
+});
+
 test.each([
   [
     "duplicate YAML key",
