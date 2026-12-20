@@ -201,6 +201,9 @@ catalogs:
     '@types/node':
       specifier: ^24.19.5
       version: 24.19.5
+    esbuild:
+      specifier: ^0.28.2
+      version: 0.28.2
     eslint-plugin-react-hooks:
       specifier: ^7.1.1
       version: 7.1.1
@@ -275,6 +278,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5
+      esbuild:
+        specifier: 'catalog:'
+        version: 0.28.2
       eslint-plugin-react-hooks:
         specifier: 'catalog:'
         version: 7.1.1(eslint@10.16.0)
