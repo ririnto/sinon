@@ -402,7 +402,7 @@ The React Native profile uses `module: preserve` and bundler resolution so Metro
 Next source includes and the Vite build-info path are target-relative.
 The Vue profile selects TypeScript 6 through a named catalog for compatibility with Vue language tooling.
 When the React baseline uses the Vue TypeScript profile, React TSX files need a `/* @jsxImportSource react */` directive so TypeScript uses React JSX types while Vue files retain Vue JSX types.
-The generated React Storybook configuration transforms JSX with the React runtime.
+The generated Storybook configuration transforms JSX with the Vue runtime by default and honors the React directive.
 This setting applies to Storybook, not to the target application’s Vue build.
 Install the target framework and required framework types separately, and verify compatibility with the selected TypeScript version.
 

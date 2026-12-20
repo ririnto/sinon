@@ -129,6 +129,15 @@ if (renderer === "react-vue") {
     );
   }
   await writeFile(vueFile, validVue);
+  const viteFixture = path.join(directory, "verify-vite.mjs");
+  await copyFile(
+    path.join(
+      root,
+      "plugins/harness/tests/fixtures/storybook/react-vue/verify-vite.mjs"
+    ),
+    viteFixture
+  );
+  run(directory, ["exec", "node", viteFixture]);
 }
 const buildTemp = path.join(directory, "storybook-temp");
 await mkdir(buildTemp);
