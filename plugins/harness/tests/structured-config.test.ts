@@ -119,7 +119,7 @@ test("keeps formatter-equivalent tsconfig on repeat and rejects changed values",
   await mkdir(target);
   await writeFile(
     path.join(plugin, "tooling/pnpm/tsconfig.fragment.json"),
-    '{"compilerOptions":{"maxNodeModuleJsDepth":-0,"plugins":[{"name":"test","value":1e21,"unbounded":1e999}]}}'
+    '{"compilerOptions":{"maxNodeModuleJsDepth":-0,"plugins":[{"name":"test","value":1e21,"unbounded":1e999}],"paths":{"@*":["./a.ts"],"@*x":["./b.ts"]}}}'
   );
   const first = runInstaller(plugin, target);
   expect(first.status, first.stderr).toBe(0);
@@ -150,6 +150,21 @@ test("keeps formatter-equivalent tsconfig on repeat and rejects changed values",
   const repeat = runInstaller(plugin, target);
   expect(repeat.status, repeat.stderr).toBe(0);
   expect(await readFile(file, "utf-8")).toBe(formatted);
+  const reorderedConfig = {
+    compilerOptions: {
+      maxNodeModuleJsDepth: 0,
+      plugins: [{ name: "test", value: 1e21, unbounded: null }],
+      paths: { "@*x": ["./b.ts"], "@*": ["./a.ts"] },
+      allowJs: true
+    },
+    extends: "@vue/tsconfig/tsconfig.dom.json",
+    include: ["**/*", "**/.*/**/*"]
+  };
+  expect(reorderedConfig).toEqual(expected);
+  await writeFile(file, `${JSON.stringify(reorderedConfig, null, 2)}\n`);
+  const reordered = runInstaller(plugin, target);
+  expect(reordered.status).toBe(1);
+  expect(reordered.stderr).toContain("Conflict at tsconfig.json");
   await writeFile(file, '{"compilerOptions": {"maxNodeModuleJsDepth": 1}}\n');
   const conflict = runInstaller(plugin, target);
   expect(conflict.status).toBe(1);

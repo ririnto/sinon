@@ -297,12 +297,38 @@ const sameWorkspace = (source: string, workspace: Workspace): boolean => {
   }
 };
 
+const sameJsonValue = (actual: unknown, expected: unknown): boolean => {
+  if (Array.isArray(actual) && Array.isArray(expected)) {
+    const values: unknown[] = actual;
+    const expectedValues: unknown[] = expected;
+    return (
+      values.length === expectedValues.length &&
+      values.every((value, index) =>
+        sameJsonValue(value, expectedValues[index])
+      )
+    );
+  }
+  if (isRecord(actual) && isRecord(expected)) {
+    const keys = Object.keys(actual);
+    const expectedKeys = Object.keys(expected);
+    return (
+      keys.length === expectedKeys.length &&
+      keys.every(
+        (key, index) =>
+          key === expectedKeys[index] &&
+          sameJsonValue(actual[key], expected[key])
+      )
+    );
+  }
+  return Object.is(actual, expected);
+};
+
 const sameJson = (
   source: string,
   expected: Record<string, unknown>
 ): boolean => {
   try {
-    return isDeepStrictEqual(JSON.parse(source), expected);
+    return sameJsonValue(JSON.parse(source), expected);
   } catch {
     return false;
   }
