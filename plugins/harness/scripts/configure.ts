@@ -327,7 +327,7 @@ const addTypeScriptProfile = async (
         ".storybook/main.ts",
         storybook.replace(
           '  framework: "@storybook/react-vite",',
-          '  framework: "@storybook/react-vite",\n  typescript: { docgenSpecifier: "@typescript/native" },'
+          '  framework: "@storybook/react-vite",\n  typescript: { docgenSpecifier: "@typescript/native" },\n  viteFinal: async (viteConfig) => {\n    const { mergeConfig } = await import("vite");\n    return mergeConfig(viteConfig, {\n      oxc: { jsx: { runtime: "automatic", importSource: "react" } }\n    });\n  },'
         )
       );
     }

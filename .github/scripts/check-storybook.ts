@@ -29,8 +29,8 @@ if (
   throw new TypeError("Expected the repository package manager");
 }
 const [renderer] = process.argv.slice(2);
-if (renderer !== "html" && renderer !== "react") {
-  throw new Error("Specify the html or react renderer.");
+if (renderer !== "html" && renderer !== "react" && renderer !== "react-vue") {
+  throw new Error("Specify the html, react, or react-vue renderer.");
 }
 await using fixture = await mkdtempDisposable(
   path.join(tmpdir(), "sinon-consumer-")
@@ -39,7 +39,8 @@ const directory = fixture.path;
 await configureBaseline(
   directory,
   renderer === "html" ? "frontend" : "react",
-  "eligible"
+  "eligible",
+  renderer === "react-vue" ? "vue" : undefined
 );
 const manifest: unknown = JSON.parse(
   await readFile(path.join(directory, "package.json"), "utf-8")
@@ -47,12 +48,32 @@ const manifest: unknown = JSON.parse(
 if (typeof manifest !== "object" || manifest === null) {
   throw new TypeError("Expected a generated manifest");
 }
+const devDependencies =
+  "devDependencies" in manifest &&
+  typeof manifest.devDependencies === "object" &&
+  manifest.devDependencies !== null
+    ? manifest.devDependencies
+    : {};
+const consumerManifest = {
+  ...manifest,
+  packageManager: source.packageManager,
+  ...(renderer === "react-vue"
+    ? {
+        devDependencies: {
+          ...devDependencies,
+          vue: "^3.5.48",
+          "vue-tsc": "^3.4.3"
+        }
+      }
+    : {})
+};
 await writeFile(
   path.join(directory, "package.json"),
-  `${JSON.stringify({ ...manifest, packageManager: source.packageManager }, null, 2)}\n`
+  `${JSON.stringify(consumerManifest, null, 2)}\n`
 );
 await mkdir(path.join(directory, "src"));
-const storyName = "button.stories.ts";
+const storyName =
+  renderer === "react-vue" ? "button.stories.tsx" : "button.stories.ts";
 const storyPath = path.join(directory, "src", storyName);
 await copyFile(
   path.join(
@@ -64,9 +85,51 @@ await copyFile(
   storyPath
 );
 run(directory, ["install", "--ignore-scripts"]);
+if (renderer === "react-vue") {
+  await copyFile(
+    path.join(
+      root,
+      "plugins/harness/tests/fixtures/storybook/react-vue/example.vue"
+    ),
+    path.join(directory, "src/example.vue")
+  );
+  await copyFile(
+    path.join(
+      root,
+      "plugins/harness/tests/fixtures/storybook/react-vue/vue-thing.tsx"
+    ),
+    path.join(directory, "src/vue-thing.tsx")
+  );
+}
 run(directory, ["check:design"]);
 run(directory, ["check:ultracite"]);
 run(directory, ["exec", "tsc"]);
+if (renderer === "react-vue") {
+  run(directory, ["exec", "vue-tsc", "--noEmit"]);
+  const vueFile = path.join(directory, "src/example.vue");
+  const validVue = await readFile(vueFile, "utf-8");
+  await writeFile(
+    vueFile,
+    validVue.replace("</script>", 'const invalid: number = "bad";\n</script>')
+  );
+  const invalidVue = spawnSync(
+    "pnpm",
+    ["--dir", directory, "exec", "vue-tsc", "--noEmit"],
+    { encoding: "utf-8" }
+  );
+  if (
+    invalidVue.status !== 2 ||
+    !`${invalidVue.stdout}${invalidVue.stderr}`.includes("TS2322")
+  ) {
+    throw (
+      invalidVue.error ??
+      new Error(
+        "Vue type checking must reject an invalid single-file component."
+      )
+    );
+  }
+  await writeFile(vueFile, validVue);
+}
 const buildTemp = path.join(directory, "storybook-temp");
 await mkdir(buildTemp);
 const checkBuild = () =>

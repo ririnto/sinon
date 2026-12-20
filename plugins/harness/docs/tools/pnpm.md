@@ -401,6 +401,9 @@ When a profile emits JavaScript, TypeScript rewrites relative TypeScript import 
 The React Native profile uses `module: preserve` and bundler resolution so Metro can handle mixed module syntax and the bundled Node scripts can use `import.meta`.
 Next source includes and the Vite build-info path are target-relative.
 The Vue profile selects TypeScript 6 through a named catalog for compatibility with Vue language tooling.
+When the React baseline uses the Vue TypeScript profile, React TSX files need a `/* @jsxImportSource react */` directive so TypeScript uses React JSX types while Vue files retain Vue JSX types.
+The generated React Storybook configuration transforms JSX with the React runtime.
+This setting applies to Storybook, not to the target application’s Vue build.
 Install the target framework and required framework types separately, and verify compatibility with the selected TypeScript version.
 
 Inspect each project's effective settings with `pnpm exec tsc --showConfig` and identify its consumers before migrating `extends` to the selected base.

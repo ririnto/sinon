@@ -11,6 +11,7 @@
     "check:catalog:report": "node .github/scripts/check-catalog.ts",
     "check:consumers:html": "node .github/scripts/check-storybook.ts html",
     "check:consumers:react": "node .github/scripts/check-storybook.ts react",
+    "check:consumers:react-vue": "node .github/scripts/check-storybook.ts react-vue",
     "check:consumers:samples": "node .github/scripts/check-samples.ts",
     "check:formal-layout": "pnpm --filter @sinon/formal-verification check:layout",
     "check:markdownlint-cli2": "markdownlint-cli2",

@@ -6,7 +6,7 @@ import { isFunctionNode } from "./test-registrations.ts";
  * Recognized tool directive comments that must stay inline with the code they control.
  */
 const toolDirectivePattern =
-  /^\s*(?:@ts-(?:check|expect-error|ignore|nocheck)|(?:eslint|oxlint)-(?:disable(?:-line|-next-line)?|enable)|(?:oxfmt|prettier)-ignore|(?:c8|istanbul|v8) ignore)(?![\w-])/u;
+  /^\s*(?:@jsxImportSource|@ts-(?:check|expect-error|ignore|nocheck)|(?:eslint|oxlint)-(?:disable(?:-line|-next-line)?|enable)|(?:oxfmt|prettier)-ignore|(?:c8|istanbul|v8) ignore)(?![\w-])/u;
 
 const noInlineCommentsRule = {
   create(context: Context) {
