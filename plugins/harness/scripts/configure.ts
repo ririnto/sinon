@@ -10,6 +10,7 @@ import {
 import path from "node:path";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 
+import { jsonFile } from "./json.ts";
 import yaml from "./vendor/yaml.cjs";
 
 /**
@@ -365,37 +366,12 @@ const createWorkspace = async (javascript: boolean): Promise<Workspace> => {
 const compilerConfiguration = (
   settings: Record<string, unknown>,
   excludeNodeModules = false
-): string => {
-  const serialized = JSON.stringify(
-    {
-      ...settings,
-      ...(excludeNodeModules ? { exclude: ["node_modules"] } : {}),
-      include: ["**/*", "**/.*/**/*"]
-    },
-    null,
-    2
-  );
-  return `${serialized.replaceAll(
-    /(?<label>^ {2}"(?:include|exclude)": )\[\n(?<items>(?: {4}"(?:[^"\\]|\\.)*",?\n)+) {2}\]/gmu,
-    (
-      _match,
-      _label,
-      _items,
-      _offset,
-      _input,
-      groups: { label: string; items: string }
-    ) => {
-      const values: unknown = JSON.parse(`[${groups.items}]`);
-      if (
-        !Array.isArray(values) ||
-        values.some((value) => typeof value !== "string")
-      ) {
-        throw new TypeError("Expected string configuration paths.");
-      }
-      return `${groups.label}[${values.map((value: string) => JSON.stringify(value)).join(", ")}]`;
-    }
-  )}\n`;
-};
+): string =>
+  jsonFile({
+    ...settings,
+    ...(excludeNodeModules ? { exclude: ["node_modules"] } : {}),
+    include: ["**/*", "**/.*/**/*"]
+  });
 
 const reactStorybookConfiguration = (vue: boolean): string => {
   const config = {
