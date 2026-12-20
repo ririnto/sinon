@@ -12,6 +12,10 @@ const promtoolTests = [
  */
 export default defineConfig({
   env: core.env,
+  ignorePatterns: [
+    ...(core.ignorePatterns ?? []),
+    "plugins/harness/scripts/vendor/yaml.cjs"
+  ],
   extends: [core],
   jsPlugins: [
     { name: "react-hooks-js", specifier: "eslint-plugin-react-hooks" },

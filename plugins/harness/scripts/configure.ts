@@ -8,7 +8,9 @@ import {
   writeFile
 } from "node:fs/promises";
 import path from "node:path";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
+
+import yaml from "./vendor/yaml.cjs";
 
 /**
  * Select the fresh root's native build or frontend renderer.
@@ -226,25 +228,215 @@ const assertAncestors = async (
   );
 };
 
+interface Workspace {
+  allowBuilds?: Record<string, boolean>;
+  catalog: Record<string, string>;
+  catalogs?: Record<string, Record<string, string>>;
+  overrides?: Record<string, string>;
+}
+
+const yamlValue = (value: unknown, ancestors: Set<unknown>): unknown => {
+  if (value instanceof Map) {
+    if (ancestors.has(value)) {
+      throw new TypeError("Cyclic YAML mappings are not supported.");
+    }
+    ancestors.add(value);
+    const entries: [string, unknown][] = [];
+    for (const [key, item] of value as Map<unknown, unknown>) {
+      if (typeof key !== "string") {
+        throw new TypeError("YAML mapping keys must be strings.");
+      }
+      entries.push([key, yamlValue(item, ancestors)]);
+    }
+    ancestors.delete(value);
+    return Object.fromEntries(entries);
+  }
+  return value;
+};
+
+const parseWorkspace = (source: string, file: string): unknown => {
+  const document = yaml.parseDocument(source, { uniqueKeys: true });
+  const diagnostics = [...document.errors, ...document.warnings];
+  if (diagnostics.length > 0) {
+    throw new Error(
+      `${file}: invalid YAML: ${diagnostics.map((error) => error.message).join("; ")}`
+    );
+  }
+  return yamlValue(document.toJS({ mapAsMap: true }), new Set());
+};
+
+const parseWorkspaceFragment = async (
+  file: string,
+  expected: readonly string[]
+): Promise<Record<string, unknown>> => {
+  const value = parseWorkspace(await readSource(file), file);
+  if (
+    !isRecord(value) ||
+    Object.keys(value).some((key) => !expected.includes(key)) ||
+    expected.some((key) => !Object.hasOwn(value, key))
+  ) {
+    throw new TypeError(`${file}: expected ${expected.join(", ")} mappings.`);
+  }
+  return value;
+};
+
+const sameWorkspace = (source: string, workspace: Workspace): boolean => {
+  try {
+    return isDeepStrictEqual(
+      parseWorkspace(source, "pnpm-workspace.yaml"),
+      workspace
+    );
+  } catch {
+    return false;
+  }
+};
+
+const mergeCatalog = (
+  target: Record<string, string>,
+  source: unknown,
+  file: string
+): void => {
+  const entries = stringRecord(source);
+  for (const [name, version] of Object.entries(entries)) {
+    if (
+      name.trim() !== name ||
+      name.length === 0 ||
+      version.trim() !== version ||
+      version.length === 0
+    ) {
+      throw new TypeError(
+        `${file}: catalog names and versions must be nonempty and have no surrounding whitespace.`
+      );
+    }
+    if (Object.hasOwn(target, name) && target[name] !== version) {
+      throw new Error(`${file}: conflicting catalog entry ${name}.`);
+    }
+    Object.defineProperty(target, name, {
+      value: version,
+      enumerable: true,
+      writable: true,
+      configurable: true
+    });
+  }
+};
+
+const readAllowBuilds = async (): Promise<Record<string, boolean>> => {
+  const fragment = await parseWorkspaceFragment(
+    "pnpm/allow-builds.fragment.yaml",
+    ["allowBuilds"]
+  );
+  if (
+    !isRecord(fragment.allowBuilds) ||
+    Object.values(fragment.allowBuilds).some(
+      (value) => typeof value !== "boolean"
+    )
+  ) {
+    throw new TypeError("Expected boolean allowBuilds mapping.");
+  }
+  return Object.fromEntries(
+    Object.entries(fragment.allowBuilds).map(([name, value]) => [
+      name,
+      value === true
+    ])
+  );
+};
+
+const createWorkspace = async (javascript: boolean): Promise<Workspace> => {
+  const rootWorkspace = await parseWorkspaceFragment(
+    "pnpm/pnpm-workspace.fragment.yaml",
+    ["overrides", "catalog"]
+  );
+  const workspace: Workspace = {
+    catalog: {},
+    overrides: stringRecord(rootWorkspace.overrides)
+  };
+  mergeCatalog(
+    workspace.catalog,
+    rootWorkspace.catalog,
+    "pnpm/pnpm-workspace.fragment.yaml"
+  );
+  if (javascript) {
+    workspace.allowBuilds = await readAllowBuilds();
+  }
+
+  return workspace;
+};
+
 const compilerConfiguration = (
   settings: Record<string, unknown>,
   excludeNodeModules = false
-): string =>
-  [
-    `${JSON.stringify(settings, null, 2).slice(0, -2)},`,
-    ...(excludeNodeModules ? ['  "exclude": ["node_modules"],'] : []),
-    '  "include": ["**/*", "**/.*/**/*"]',
-    "}",
+): string => {
+  const serialized = JSON.stringify(
+    {
+      ...settings,
+      ...(excludeNodeModules ? { exclude: ["node_modules"] } : {}),
+      include: ["**/*", "**/.*/**/*"]
+    },
+    null,
+    2
+  );
+  return `${serialized.replaceAll(
+    /(?<label>^ {2}"(?:include|exclude)": )\[\n(?<items>(?: {4}"(?:[^"\\]|\\.)*",?\n)+) {2}\]/gmu,
+    (
+      _match,
+      _label,
+      _items,
+      _offset,
+      _input,
+      groups: { label: string; items: string }
+    ) => {
+      const values: unknown = JSON.parse(`[${groups.items}]`);
+      if (
+        !Array.isArray(values) ||
+        values.some((value) => typeof value !== "string")
+      ) {
+        throw new TypeError("Expected string configuration paths.");
+      }
+      return `${groups.label}[${values.map((value: string) => JSON.stringify(value)).join(", ")}]`;
+    }
+  )}\n`;
+};
+
+const reactStorybookConfiguration = (vue: boolean): string => {
+  const config = {
+    framework: "@storybook/react-vite",
+    stories: ["../src/**/*.stories.@(js|jsx|ts|tsx)"],
+    ...(vue ? { typescript: { docgenSpecifier: "@typescript/native" } } : {})
+  };
+  return [
+    'import type { StorybookConfig } from "@storybook/react-vite";',
+    "",
+    "const config: StorybookConfig = {",
+    `  framework: ${JSON.stringify(config.framework)},`,
+    ...(vue
+      ? [
+          `  typescript: { docgenSpecifier: ${JSON.stringify(config.typescript?.docgenSpecifier)} },`,
+          "  viteFinal: async (viteConfig) => {",
+          '    const { mergeConfig } = await import("vite");',
+          "    return mergeConfig(viteConfig, {",
+          '      oxc: { jsx: { runtime: "automatic", importSource: "vue" } }',
+          "    });",
+          "  },"
+        ]
+      : []),
+    `  stories: ${JSON.stringify(config.stories)}`,
+    "};",
+    "",
+    "/**",
+    " * Build the selected Vite renderer's component stories.",
+    " */",
+    "export default config;",
     ""
   ].join("\n");
+};
 
 const addTypeScriptProfile = async (
   sources: Map<string, string | Buffer>,
   manifest: ManifestFragment,
   profile: BaselineProfile,
-  workspace: string,
+  workspace: Workspace,
   typescriptProfile?: TypeScriptProfile
-): Promise<string> => {
+): Promise<void> => {
   if (typescriptProfile === undefined) {
     if (profile === "node" || profile === "frontend" || profile === "react") {
       if (profile === "node") {
@@ -280,7 +472,7 @@ const addTypeScriptProfile = async (
         })
       );
     }
-    return workspace;
+    return;
   }
   if (!(profile === "node" || profile === "frontend" || profile === "react")) {
     throw new Error(
@@ -322,14 +514,7 @@ const addTypeScriptProfile = async (
     manifest.devDependencies.typescript = "catalog:vue";
     delete compilerOptions.verbatimModuleSyntax;
     if (profile === "react") {
-      const storybook = await readSource("react/.storybook/main.ts.fragment");
-      sources.set(
-        ".storybook/main.ts",
-        storybook.replace(
-          '  framework: "@storybook/react-vite",',
-          '  framework: "@storybook/react-vite",\n  typescript: { docgenSpecifier: "@typescript/native" },\n  viteFinal: async (viteConfig) => {\n    const { mergeConfig } = await import("vite");\n    return mergeConfig(viteConfig, {\n      oxc: { jsx: { runtime: "automatic", importSource: "vue" } }\n    });\n  },'
-        )
-      );
+      sources.set(".storybook/main.ts", reactStorybookConfiguration(true));
     }
   }
   if (typescriptProfile === "vite-react") {
@@ -349,18 +534,12 @@ const addTypeScriptProfile = async (
     )
   );
   if (typescriptProfile === "vue") {
-    const vueCatalog = await readSource(
-      "pnpm/vue.pnpm-workspace.fragment.yaml"
-    );
-    return (
-      workspace +
-      vueCatalog
-        .replace("catalog:\n", "catalogs:\n  vue:\n")
-        .replace('  "@typescript/native":', '    "@typescript/native":')
-        .replace("  typescript:", "    typescript:")
-    );
+    const file = "pnpm/vue.pnpm-workspace.fragment.yaml";
+    const vueFragment = await parseWorkspaceFragment(file, ["catalog"]);
+    const vue: Record<string, string> = {};
+    mergeCatalog(vue, vueFragment.catalog, file);
+    workspace.catalogs = { vue };
   }
-  return workspace;
 };
 
 const addNativeConfigurations = async (
@@ -444,21 +623,16 @@ export const configureBaseline = async (
   }
   const javascript =
     profile === "node" || profile === "frontend" || profile === "react";
-  let workspace = await readSource("pnpm/pnpm-workspace.fragment.yaml");
-  if (javascript) {
-    workspace =
-      (await readSource("pnpm/allow-builds.fragment.yaml")) + workspace;
-  }
+  const workspace = await createWorkspace(javascript);
   if (profile === "node") {
     const docs = readManifest(
       await readSource("pnpm/api-docs.package.fragment.json")
     );
     Object.assign(manifest.scripts, docs.scripts);
     Object.assign(manifest.devDependencies, docs.devDependencies);
-    const docsCatalog = await readSource(
-      "pnpm/api-docs.pnpm-workspace.fragment.yaml"
-    );
-    workspace += docsCatalog.replace(/^catalog:\n/u, "");
+    const file = "pnpm/api-docs.pnpm-workspace.fragment.yaml";
+    const docsCatalog = await parseWorkspaceFragment(file, ["catalog"]);
+    mergeCatalog(workspace.catalog, docsCatalog.catalog, file);
     sources.set("typedoc.json", await readSource("pnpm/typedoc.json"));
   }
   if (profile === "uv") {
@@ -471,23 +645,26 @@ export const configureBaseline = async (
     Object.assign(manifest.scripts, extra.scripts);
     Object.assign(manifest.devDependencies, extra.devDependencies);
     manifest.dependencies = extra.dependencies;
-    const extraCatalog = await readSource(
-      `${profile}/pnpm-workspace.fragment.yaml`
-    );
+    const file = `${profile}/pnpm-workspace.fragment.yaml`;
+    const extraCatalog = await parseWorkspaceFragment(file, ["catalog"]);
     const archive = "vendor/google-design.md-0.5.0-sinon.1.tgz";
     sources.set(
       archive,
       await readFile(path.join(toolingRoot, "frontend", archive))
     );
-    workspace += extraCatalog.replace(/^catalog:\n/u, "");
-    await addDirectory(sources, `${profile}/.storybook`, ".storybook");
+    mergeCatalog(workspace.catalog, extraCatalog.catalog, file);
+    if (profile === "react") {
+      sources.set(".storybook/main.ts", reactStorybookConfiguration(false));
+    } else {
+      await addDirectory(sources, `${profile}/.storybook`, ".storybook");
+    }
     sources.set(
       ".storybook/check.ts",
       await readSource("frontend/check-storybook.ts")
     );
     sources.set("DESIGN.md", await readSource("frontend/DESIGN.md.fragment"));
   }
-  workspace = await addTypeScriptProfile(
+  await addTypeScriptProfile(
     sources,
     manifest,
     profile,
@@ -528,7 +705,10 @@ export const configureBaseline = async (
       2
     )}\n`
   );
-  sources.set("pnpm-workspace.yaml", workspace);
+  sources.set(
+    "pnpm-workspace.yaml",
+    yaml.stringify(workspace, { lineWidth: 0 })
+  );
   sources.set(
     ".gitignore",
     [
@@ -605,7 +785,15 @@ export const configureBaseline = async (
         if (!entry.isFile() || entry.isSymbolicLink()) {
           throw new Error(`Unsafe destination ${relative}.`);
         }
-        if (relative !== catalog && !bytes.equals(await readFile(target))) {
+        const existing = await readFile(target);
+        if (
+          relative !== catalog &&
+          !bytes.equals(existing) &&
+          !(
+            relative === "pnpm-workspace.yaml" &&
+            sameWorkspace(existing.toString("utf-8"), workspace)
+          )
+        ) {
           throw new Error(
             `Conflict at ${relative}; use a target-owned bounded merge.`
           );
