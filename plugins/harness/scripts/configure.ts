@@ -476,7 +476,16 @@ const addTypeScriptProfile = async (
   manifest.scripts["check:typecheck"] = base.typecheck ?? "tsc";
   manifest.devDependencies[base.dependency] = "catalog:";
   const fragment: unknown = JSON.parse(
-    await readSource("pnpm/tsconfig.fragment.json")
+    await readSource("pnpm/tsconfig.fragment.json"),
+    (_key: string, value: unknown): unknown => {
+      if (typeof value !== "number") {
+        return value;
+      }
+      if (!Number.isFinite(value)) {
+        return null;
+      }
+      return Object.is(value, -0) ? 0 : value;
+    }
   );
   if (!isRecord(fragment) || !isRecord(fragment.compilerOptions)) {
     throw new TypeError("Expected compiler options.");

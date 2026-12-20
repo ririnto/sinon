@@ -119,7 +119,7 @@ test("keeps formatter-equivalent tsconfig on repeat and rejects changed values",
   await mkdir(target);
   await writeFile(
     path.join(plugin, "tooling/pnpm/tsconfig.fragment.json"),
-    JSON.stringify({ compilerOptions: { maxNodeModuleJsDepth: 1e21 } })
+    '{"compilerOptions":{"maxNodeModuleJsDepth":-0,"plugins":[{"name":"test","value":1e21,"unbounded":1e999}]}}'
   );
   const first = runInstaller(plugin, target);
   expect(first.status, first.stderr).toBe(0);
@@ -127,6 +127,12 @@ test("keeps formatter-equivalent tsconfig on repeat and rejects changed values",
   const initial = await readFile(file, "utf-8");
   const expected: unknown = JSON.parse(initial);
   expect(initial).toBe(`${JSON.stringify(expected, null, 2)}\n`);
+  expect(expected).toMatchObject({
+    compilerOptions: {
+      maxNodeModuleJsDepth: 0,
+      plugins: [{ unbounded: null, value: 1e21 }]
+    }
+  });
   const formatter = path.resolve(pluginRoot, "../../node_modules/.bin/oxfmt");
   const config = path.join(pluginRoot, "tooling/pnpm/oxfmt.profile.ts");
   const check = () =>
