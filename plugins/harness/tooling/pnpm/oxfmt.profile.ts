@@ -7,5 +7,6 @@ import ultracite from "ultracite/oxfmt";
 export default defineConfig({
   ...ultracite,
   ignorePatterns: [...(ultracite.ignorePatterns ?? []), "**/*.md"],
+  overrides: [{ files: ["**/tsconfig.json"], options: { printWidth: 1 } }],
   trailingComma: "none"
 });

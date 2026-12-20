@@ -56,3 +56,5 @@ When no test owner exists, omit that test task and report it as not applicable.
 
 A Kotlin integration needs the sources, tests, native configuration, and consumer-lint proof required by its selected tool reference.
 A pnpm integration must resolve its Markdownlint configuration at the selected project root.
+If Oxfmt reports a generated `tsconfig.json` because of a numeric exponent, run `pnpm exec oxfmt --config oxfmt.config.ts tsconfig.json` before the checks.
+The installer retains a formatter-equivalent configuration on repetition.

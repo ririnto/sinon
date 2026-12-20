@@ -71,9 +71,34 @@ test("standalone installer parses and merges YAML mappings independently of form
     overrides: { "example>dependency": "^1.0.0" }
   });
   expect(document.getIn(["catalog", "__proto__"])).toBe("safe");
-  const tsconfig: unknown = JSON.parse(
-    await readFile(path.join(target, "tsconfig.json"), "utf-8")
+  const tsconfigSource = await readFile(
+    path.join(target, "tsconfig.json"),
+    "utf-8"
   );
+  const tsconfig: unknown = JSON.parse(tsconfigSource);
+  expect(tsconfigSource).toBe(`${JSON.stringify(tsconfig, null, 2)}\n`);
+  const formatter = path.resolve(pluginRoot, "../../node_modules/.bin/oxfmt");
+  const formatConfig = path.join(pluginRoot, "tooling/pnpm/oxfmt.profile.ts");
+  const checkedConfig = spawnSync(
+    formatter,
+    ["--check", "--config", formatConfig, path.join(target, "tsconfig.json")],
+    { encoding: "utf-8" }
+  );
+  expect(
+    checkedConfig.status,
+    checkedConfig.stdout + checkedConfig.stderr
+  ).toBe(0);
+  const otherJson = path.join(fixture.path, "other.json");
+  await writeFile(
+    otherJson,
+    `${JSON.stringify({ values: [1, 2] }, null, 2)}\n`
+  );
+  const checkedOther = spawnSync(
+    formatter,
+    ["--check", "--config", formatConfig, otherJson],
+    { encoding: "utf-8" }
+  );
+  expect(checkedOther.status).toBe(1);
   expect(tsconfig).toMatchObject({
     compilerOptions,
     extends: "@vue/tsconfig/tsconfig.dom.json",
@@ -82,6 +107,68 @@ test("standalone installer parses and merges YAML mappings independently of form
   const second = runInstaller(plugin, target);
   expect(second.status, second.stderr).toBe(0);
   expect(JSON.parse(second.stdout)).toMatchObject({ created: [] });
+});
+
+test("keeps formatter-equivalent tsconfig on repeat and rejects changed values", async () => {
+  await using fixture = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-native-json-")
+  );
+  const plugin = path.join(fixture.path, "plugin");
+  const target = path.join(fixture.path, "target");
+  await cp(pluginRoot, plugin, { recursive: true });
+  await mkdir(target);
+  await writeFile(
+    path.join(plugin, "tooling/pnpm/tsconfig.fragment.json"),
+    '{"compilerOptions":{"maxNodeModuleJsDepth":-0,"plugins":[{"name":"test","value":1e21,"unbounded":1e999}],"paths":{"@*":["./a.ts"],"@*x":["./b.ts"]}}}'
+  );
+  const first = runInstaller(plugin, target);
+  expect(first.status, first.stderr).toBe(0);
+  const file = path.join(target, "tsconfig.json");
+  const initial = await readFile(file, "utf-8");
+  const expected: unknown = JSON.parse(initial);
+  expect(initial).toBe(`${JSON.stringify(expected, null, 2)}\n`);
+  expect(expected).toMatchObject({
+    compilerOptions: {
+      maxNodeModuleJsDepth: 0,
+      plugins: [{ unbounded: null, value: 1e21 }]
+    }
+  });
+  const formatter = path.resolve(pluginRoot, "../../node_modules/.bin/oxfmt");
+  const config = path.join(pluginRoot, "tooling/pnpm/oxfmt.profile.ts");
+  const check = () =>
+    spawnSync(formatter, ["--check", "--config", config, file], {
+      encoding: "utf-8"
+    });
+  expect(check().status).toBe(1);
+  const fix = spawnSync(formatter, ["--config", config, file], {
+    encoding: "utf-8"
+  });
+  expect(fix.status, fix.stdout + fix.stderr).toBe(0);
+  expect(check().status).toBe(0);
+  const formatted = await readFile(file, "utf-8");
+  expect(JSON.parse(formatted)).toEqual(expected);
+  const repeat = runInstaller(plugin, target);
+  expect(repeat.status, repeat.stderr).toBe(0);
+  expect(await readFile(file, "utf-8")).toBe(formatted);
+  const reorderedConfig = {
+    compilerOptions: {
+      maxNodeModuleJsDepth: 0,
+      plugins: [{ name: "test", value: 1e21, unbounded: null }],
+      paths: { "@*x": ["./b.ts"], "@*": ["./a.ts"] },
+      allowJs: true
+    },
+    extends: "@vue/tsconfig/tsconfig.dom.json",
+    include: ["**/*", "**/.*/**/*"]
+  };
+  expect(reorderedConfig).toEqual(expected);
+  await writeFile(file, `${JSON.stringify(reorderedConfig, null, 2)}\n`);
+  const reordered = runInstaller(plugin, target);
+  expect(reordered.status).toBe(1);
+  expect(reordered.stderr).toContain("Conflict at tsconfig.json");
+  await writeFile(file, '{"compilerOptions": {"maxNodeModuleJsDepth": 1}}\n');
+  const conflict = runInstaller(plugin, target);
+  expect(conflict.status).toBe(1);
+  expect(conflict.stderr).toContain("Conflict at tsconfig.json");
 });
 
 test.each([
