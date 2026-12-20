@@ -87,6 +87,7 @@ const commentFixtures = [
     filename: "directives.tsx",
     source: [
       "export function view(value: string) {",
+      "/* @jsxImportSource react */",
       "// @ts-expect-error intentional mismatch",
       "const mismatch: number = value;",
       "/* oxlint-disable-next-line no-console */",

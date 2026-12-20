@@ -7,6 +7,6 @@
   },
   "exclude": [
     "plugins/harness/samples/pnpm-workspace/packages/*/src",
-    "plugins/harness/tests/fixtures/storybook/*/button.stories.ts"
+    "plugins/harness/tests/fixtures/storybook/*"
   ]
 }
