@@ -8,7 +8,7 @@ import {
   writeFile
 } from "node:fs/promises";
 import path from "node:path";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 
 import yaml from "./vendor/yaml.cjs";
 
@@ -235,20 +235,41 @@ interface Workspace {
   overrides?: Record<string, string>;
 }
 
-const parseWorkspaceFragment = async (
-  file: string,
-  expected: readonly string[]
-): Promise<Record<string, unknown>> => {
-  const document = yaml.parseDocument(await readSource(file), {
-    uniqueKeys: true
-  });
+const yamlValue = (value: unknown, ancestors: Set<unknown>): unknown => {
+  if (value instanceof Map) {
+    if (ancestors.has(value)) {
+      throw new TypeError("Cyclic YAML mappings are not supported.");
+    }
+    ancestors.add(value);
+    const entries: [string, unknown][] = [];
+    for (const [key, item] of value as Map<unknown, unknown>) {
+      if (typeof key !== "string") {
+        throw new TypeError("YAML mapping keys must be strings.");
+      }
+      entries.push([key, yamlValue(item, ancestors)]);
+    }
+    ancestors.delete(value);
+    return Object.fromEntries(entries);
+  }
+  return value;
+};
+
+const parseWorkspace = (source: string, file: string): unknown => {
+  const document = yaml.parseDocument(source, { uniqueKeys: true });
   const diagnostics = [...document.errors, ...document.warnings];
   if (diagnostics.length > 0) {
     throw new Error(
       `${file}: invalid YAML: ${diagnostics.map((error) => error.message).join("; ")}`
     );
   }
-  const value = document.toJS();
+  return yamlValue(document.toJS({ mapAsMap: true }), new Set());
+};
+
+const parseWorkspaceFragment = async (
+  file: string,
+  expected: readonly string[]
+): Promise<Record<string, unknown>> => {
+  const value = parseWorkspace(await readSource(file), file);
   if (
     !isRecord(value) ||
     Object.keys(value).some((key) => !expected.includes(key)) ||
@@ -257,6 +278,17 @@ const parseWorkspaceFragment = async (
     throw new TypeError(`${file}: expected ${expected.join(", ")} mappings.`);
   }
   return value;
+};
+
+const sameWorkspace = (source: string, workspace: Workspace): boolean => {
+  try {
+    return isDeepStrictEqual(
+      parseWorkspace(source, "pnpm-workspace.yaml"),
+      workspace
+    );
+  } catch {
+    return false;
+  }
 };
 
 const mergeCatalog = (
@@ -753,7 +785,15 @@ export const configureBaseline = async (
         if (!entry.isFile() || entry.isSymbolicLink()) {
           throw new Error(`Unsafe destination ${relative}.`);
         }
-        if (relative !== catalog && !bytes.equals(await readFile(target))) {
+        const existing = await readFile(target);
+        if (
+          relative !== catalog &&
+          !bytes.equals(existing) &&
+          !(
+            relative === "pnpm-workspace.yaml" &&
+            sameWorkspace(existing.toString("utf-8"), workspace)
+          )
+        ) {
           throw new Error(
             `Conflict at ${relative}; use a target-owned bounded merge.`
           );

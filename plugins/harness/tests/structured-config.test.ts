@@ -89,6 +89,12 @@ test.each([
     "duplicate YAML key",
     'catalog: {react: "^19.3.1", react: "^19.3.1"}\noverrides: {}\n'
   ],
+  [
+    "numeric catalog key collision",
+    'catalog: {12: "^1", "12": "^2"}\noverrides: {}\n'
+  ],
+  ["numeric override key", 'catalog: {}\noverrides: {12: "^1"}\n'],
+  ["complex mapping key", 'catalog: {? [one, two]: "^1"}\noverrides: {}\n'],
   ["invalid catalog value", "catalog: {react: 12}\noverrides: {}\n"],
   ["empty catalog value", 'catalog: {react: ""}\noverrides: {}\n'],
   ["unknown YAML tag", "catalog: {react: !unknown value}\noverrides: {}\n"],
@@ -136,3 +142,70 @@ test.each(["not JSON", '{"compilerOptions": []}'])(
     expect(await readdir(target)).toEqual([]);
   }
 );
+
+test.each([
+  "catalog: {react: '^18.0.0'}\n",
+  "catalog: {12: '^1', '12': '^2'}\n",
+  "catalog: [\n"
+])(
+  "conflicting existing workspaces are retained without other writes",
+  async (source) => {
+    await using fixture = await mkdtempDisposable(
+      path.join(tmpdir(), "sinon-structured-")
+    );
+    const plugin = path.join(fixture.path, "plugin");
+    const target = path.join(fixture.path, "target");
+    await cp(pluginRoot, plugin, { recursive: true });
+    await mkdir(target);
+    await writeFile(path.join(target, "pnpm-workspace.yaml"), source);
+    const result = runInstaller(plugin, target);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Conflict at pnpm-workspace.yaml");
+    expect(await readdir(target)).toEqual(["pnpm-workspace.yaml"]);
+    expect(
+      await readFile(path.join(target, "pnpm-workspace.yaml"), "utf-8")
+    ).toBe(source);
+  }
+);
+
+test("retains a semantically identical workspace produced by the previous installer", async () => {
+  await using fixture = await mkdtempDisposable(
+    path.join(tmpdir(), "sinon-structured-")
+  );
+  const plugin = path.join(fixture.path, "plugin");
+  const target = path.join(fixture.path, "target");
+  await cp(pluginRoot, plugin, { recursive: true });
+  await mkdir(target);
+  const first = runInstaller(plugin, target);
+  expect(first.status, first.stderr).toBe(0);
+  const allowBuilds = await readFile(
+    path.join(plugin, "tooling/pnpm/allow-builds.fragment.yaml"),
+    "utf-8"
+  );
+  const base = await readFile(
+    path.join(plugin, "tooling/pnpm/pnpm-workspace.fragment.yaml"),
+    "utf-8"
+  );
+  const react = await readFile(
+    path.join(plugin, "tooling/react/pnpm-workspace.fragment.yaml"),
+    "utf-8"
+  );
+  const vue = await readFile(
+    path.join(plugin, "tooling/pnpm/vue.pnpm-workspace.fragment.yaml"),
+    "utf-8"
+  );
+  const oldWorkspace =
+    allowBuilds +
+    base +
+    react.replace(/^catalog:\n/u, "") +
+    vue
+      .replace("catalog:\n", "catalogs:\n  vue:\n")
+      .replace('  "@typescript/native":', '    "@typescript/native":')
+      .replace("  typescript:", "    typescript:");
+  const workspaceFile = path.join(target, "pnpm-workspace.yaml");
+  await writeFile(workspaceFile, oldWorkspace);
+  const second = runInstaller(plugin, target);
+  expect(second.status, second.stderr).toBe(0);
+  expect(JSON.parse(second.stdout)).toMatchObject({ created: [] });
+  expect(await readFile(workspaceFile, "utf-8")).toBe(oldWorkspace);
+});

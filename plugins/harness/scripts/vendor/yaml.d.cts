@@ -5,7 +5,7 @@ declare const yaml: {
   ) => {
     errors: Error[];
     warnings: Error[];
-    toJS: () => unknown;
+    toJS: (options?: { mapAsMap?: boolean }) => unknown;
   };
   stringify: (value: unknown, options?: { lineWidth?: number }) => string;
 };

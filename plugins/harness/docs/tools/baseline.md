@@ -28,6 +28,7 @@ The command requires `--eligibility` with one of `eligible`, `archived`, `inacti
 The `eligible` value permits configuration, while the other values return a skipped result without writes.
 It materializes shared sources after checking every destination for conflicts and unsafe symlinks.
 Identical files remain unchanged on a repeat run.
+A pnpm workspace with equivalent parsed settings also remains unchanged, including its formatting and comments.
 A conflicting baseline file stops the operation before writes.
 Repeat configuration and confirm no new files or changed bytes before modifying generated files.
 For TypeScript, add `--typescript-profile` with `node`, `vite-react`, `vue`, `react-native`, or `next` to materialize the corresponding target-owned compiler configuration and catalog dependency.
