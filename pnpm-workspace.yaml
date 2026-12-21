@@ -5,10 +5,9 @@ packages:
 
 allowBuilds:
   esbuild: true
-  pnpm: true
 
 minimumReleaseAgeExclude:
-  - "@tlaplus-plugin/*"
+  - "@tlaplus-plugin/cli"
 
 overrides:
   # micromark requires ^0.16.0, which excludes the fix for GHSA-238p-pmpm-9mq7.
