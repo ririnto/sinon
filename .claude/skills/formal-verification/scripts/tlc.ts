@@ -27,17 +27,18 @@ export const runTlc = (
     process.execPath,
     [
       cli,
-      "tlc",
-      `-Djava.io.tmpdir=${temporary.path}`,
+      "check",
+      `${base}.tla`,
+      "--config",
+      `${base}.cfg`,
+      `--java-option=-Djava.io.tmpdir=${temporary.path}`,
+      "--",
       "-workers",
       "1",
       "-noGenerateSpecTE",
       "-metadir",
       path.join(temporary.path, "states"),
       ...(dump ? ["-dump", "dot,actionlabels", graph] : []),
-      "-config",
-      `${base}.cfg`,
-      `${base}.tla`,
       ...args
     ],
     {

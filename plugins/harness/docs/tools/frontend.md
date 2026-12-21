@@ -66,6 +66,8 @@ When migrating an existing target, copy the archive from `tooling/frontend/vendo
 Passing that check does not establish a complete visual identity or usable interface.
 Read the Ultracite and Storybook `llms-full.txt` references before adapting their integration.
 The supplied frontend and React fragments select HTML-Vite and React-Vite Storybook respectively.
+The React profile uses Vite and Oxc React Compiler for its generated React Storybook.
+It leaves the HTML and React/Vue renderer configurations unchanged.
 The HTML profile uses `@types/react` to check Storybook's own declarations.
 Preserve an existing compatible renderer instead of replacing it with these defaults.
 Add real stories for changed components and their loading, empty, populated, error, keyboard, and focus states where applicable.

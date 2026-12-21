@@ -2,8 +2,8 @@
 metadata:
   reference:
     Markdownlint CLI2 overrides:
-      version: v0.24.2
-      url: https://github.com/DavidAnson/markdownlint-cli2/blob/v0.24.2/README.md#markdownlint-cli2jsonc
+      version: v0.25.0
+      url: https://github.com/DavidAnson/markdownlint-cli2/blob/v0.25.0/README.md#markdownlint-cli2jsonc
     Node.js disposable directories:
       version: 24.x
       url: https://nodejs.org/docs/latest-v24.x/api/fs.html#fspromisesmkdtempdisposableprefix-options

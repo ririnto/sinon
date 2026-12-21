@@ -10,7 +10,7 @@ import type {
 /**
  * Extract a printable name from an identifier, literal, or qualified name node.
  *
- * @param value Candidate AST node or nullish value.
+ * @param value - Candidate AST node or nullish value.
  * @returns The printable name, or undefined when the node carries none.
  */
 const nameOf = (value: unknown): string | undefined => {
@@ -41,7 +41,7 @@ const nameOf = (value: unknown): string | undefined => {
 /**
  * Extract the display name for a declaration, method, or property node.
  *
- * @param node Declaration, method, or property node to name for diagnostics.
+ * @param node - Declaration, method, or property node to name for diagnostics.
  * @returns The declared name or "[anonymous]" when no stable name exists.
  */
 const nodeName = (node: ESTree.Node): string =>
@@ -52,7 +52,7 @@ const nodeName = (node: ESTree.Node): string =>
 /**
  * Narrow a class element to public members whose TSDoc is checked.
  *
- * @param element Class body element to inspect.
+ * @param element - Class body element to inspect.
  * @returns True for non-constructor public methods, including abstract ones,
  *   and for public properties initialized with a function.
  */
@@ -88,7 +88,7 @@ const declarationKinds: Readonly<Record<string, string>> = {
 /**
  * Narrow an AST node to a class declaration.
  *
- * @param node AST node to inspect.
+ * @param node - AST node to inspect.
  * @returns True when the node is a class declaration.
  */
 const isClassDeclaration = (
@@ -99,7 +99,7 @@ const isClassDeclaration = (
 /**
  * Extract the display name for the first declarator in a variable declaration.
  *
- * @param node Variable declaration node to inspect.
+ * @param node - Variable declaration node to inspect.
  * @returns The first binding identifier name, or a generic declaration label.
  */
 const variableName = (node: ESTree.VariableDeclaration): string =>

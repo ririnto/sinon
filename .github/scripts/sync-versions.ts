@@ -32,6 +32,7 @@ const files = [
   "plugins/harness/tooling/pnpm/pnpm-workspace.fragment.yaml",
   "plugins/harness/tooling/frontend/pnpm-workspace.fragment.yaml",
   "plugins/harness/tooling/react/pnpm-workspace.fragment.yaml",
+  "plugins/harness/tooling/react/compiler.pnpm-workspace.fragment.yaml",
   "plugins/harness/tooling/pnpm/api-docs.pnpm-workspace.fragment.yaml",
   "plugins/harness/tooling/pnpm/vue.pnpm-workspace.fragment.yaml"
 ];
