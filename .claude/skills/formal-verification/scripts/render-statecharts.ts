@@ -93,35 +93,35 @@ for (const model of models) {
   const { status, graph } = runTlc(model, [], true);
   if (graph === undefined) {
     process.exitCode ??= status || 1;
-    continue;
-  }
-  const base = `${model.topic}/${model.name}`;
-  const source = new URL(`../references/${base}.mmd`, import.meta.url);
-  const current = existsSync(source) ? readFileSync(source, "utf-8") : "";
-  const mermaid = projectGraph(graph, current, model.view);
-  const { svg } = render(mermaid, {
-    limit: 1_000_000,
-    outputLimit: 8_000_000,
-    maxEdges: 10_000
-  });
-  const rootEnd = svg.indexOf(">") + 1;
-  const expected = Buffer.from(
-    `${svg.slice(0, rootEnd)}${style}${svg.slice(rootEnd)}`
-  );
-  const output = new URL(`../references/${base}.svg`, import.meta.url);
-  if (check) {
-    if (
-      current !== mermaid ||
-      !existsSync(output) ||
-      !expected.equals(readFileSync(output))
-    ) {
-      console.error(
-        `references/${base} statechart is stale. Run pnpm fix:statecharts.`
-      );
-      process.exitCode = 1;
-    }
   } else {
-    writeFileSync(source, mermaid);
-    writeFileSync(output, expected);
+    const base = `${model.topic}/${model.name}`;
+    const source = new URL(`../references/${base}.mmd`, import.meta.url);
+    const current = existsSync(source) ? readFileSync(source, "utf-8") : "";
+    const mermaid = projectGraph(graph, current, model.view);
+    const { svg } = render(mermaid, {
+      limit: 1_000_000,
+      outputLimit: 8_000_000,
+      maxEdges: 10_000
+    });
+    const rootEnd = svg.indexOf(">") + 1;
+    const expected = Buffer.from(
+      `${svg.slice(0, rootEnd)}${style}${svg.slice(rootEnd)}`
+    );
+    const output = new URL(`../references/${base}.svg`, import.meta.url);
+    if (check) {
+      if (
+        current !== mermaid ||
+        !existsSync(output) ||
+        !expected.equals(readFileSync(output))
+      ) {
+        console.error(
+          `references/${base} statechart is stale. Run pnpm fix:statecharts.`
+        );
+        process.exitCode = 1;
+      }
+    } else {
+      writeFileSync(source, mermaid);
+      writeFileSync(output, expected);
+    }
   }
 }

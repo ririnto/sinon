@@ -52,7 +52,8 @@ export default defineConfig({
   ],
   rules: {
     "eslint/no-useless-assignment": "error",
-    "eslint/no-void": ["error", { allowAsStatement: false }],
+    "no-continue": "error",
+    "no-void": "error",
     "import/no-dynamic-require": "error",
     "jsdoc/require-param-description": "allow",
     "jsdoc/require-property": "allow",
