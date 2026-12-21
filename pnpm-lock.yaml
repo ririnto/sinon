@@ -184,8 +184,8 @@ settings:
 catalogs:
   default:
     '@google/design.md':
-      specifier: file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz
-      version: file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz
+      specifier: ^0.5.0
+      version: 0.5.0
     '@oxlint/plugins':
       specifier: ^1.98.0
       version: 1.98.0
@@ -232,7 +232,7 @@ catalogs:
       specifier: ^1.13.0
       version: 1.13.0
     tar:
-      specifier: 8.1.10
+      specifier: ^8.1.10
       version: 8.1.10
     tsrs:
       specifier: ^7.1.0
@@ -262,7 +262,7 @@ importers:
     devDependencies:
       '@google/design.md':
         specifier: 'catalog:'
-        version: file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz
+        version: 0.5.0
       '@oxlint/plugins':
         specifier: 'catalog:'
         version: 1.98.0
@@ -546,9 +546,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@google/design.md@file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz':
-    resolution: {integrity: sha512-FElUk4NQw+tFKaUbQmKVmCglvoCnIzipI7XrlTumqIomd1CpZ6C/ZwS8bbjFT2qF7jBh7VN6tnERKpVgN6B37A==, tarball: file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz}
-    version: 0.5.0-sinon.1
+  '@google/design.md@0.5.0':
+    resolution: {integrity: sha512-h3cDO8dwNDVOV77lS9yV2MdQZhih42wR/u6w++ZztVuiSlRpFQUKdwamSbIfT2OldoimO+IyMxVKcDeEba5K0g==}
     engines: {node: '>=18.0.0'}
     hasBin: true
 
@@ -2365,7 +2364,7 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@google/design.md@file:plugins/harness/tooling/frontend/vendor/google-design.md-0.5.0-sinon.1.tgz':
+  '@google/design.md@0.5.0':
     dependencies:
       citty: 0.1.6
       remark-frontmatter: 5.0.0

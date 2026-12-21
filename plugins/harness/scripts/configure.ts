@@ -696,11 +696,6 @@ export const configureBaseline = async (
     manifest.dependencies = extra.dependencies;
     const file = `${profile}/pnpm-workspace.fragment.yaml`;
     const extraCatalog = await parseWorkspaceFragment(file, ["catalog"]);
-    const archive = "vendor/google-design.md-0.5.0-sinon.1.tgz";
-    sources.set(
-      archive,
-      await readFile(path.join(toolingRoot, "frontend", archive))
-    );
     mergeCatalog(workspace.catalog, extraCatalog.catalog, file);
     await (profile === "react"
       ? addReactStorybook(
