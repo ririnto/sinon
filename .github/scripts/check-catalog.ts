@@ -97,44 +97,44 @@ try {
     const { name, source, version } = plugin;
     if (typeof name !== "string" || name.trim() === "") {
       report(`${location}: missing plugin name`);
-      continue;
-    }
-    const row = rows.get(name) ?? { name, claude: null, codex: null };
-    rows.set(name, row);
-    if (host === "codex" && name === "codex-app-server") {
-      report(
-        `${location}: remove codex-app-server from Codex (Claude Code only)`
-      );
-    }
-    const label = `${location} (${name})`;
-    if (directory === undefined) {
-      if (
-        typeof source !== "string" &&
-        !(isRecord(source) && source.source === "local")
-      ) {
+    } else {
+      const row = rows.get(name) ?? { name, claude: null, codex: null };
+      rows.set(name, row);
+      if (host === "codex" && name === "codex-app-server") {
+        report(
+          `${location}: remove codex-app-server from Codex (Claude Code only)`
+        );
+      }
+      const label = `${location} (${name})`;
+      if (directory === undefined) {
+        if (
+          typeof source !== "string" &&
+          !(isRecord(source) && source.source === "local")
+        ) {
+          row[host] = {
+            source: externalSource(source, label),
+            version: typeof version === "string" ? version : null,
+            skills: null
+          };
+        }
+      } else {
         row[host] = {
-          source: externalSource(source, label),
+          source: directory,
           version: typeof version === "string" ? version : null,
-          skills: null
+          skills: skillPaths(
+            {
+              root,
+              directory,
+              host,
+              report(message) {
+                report(`${label}: ${message}`);
+              }
+            },
+            plugin,
+            manifest
+          )
         };
       }
-    } else {
-      row[host] = {
-        source: directory,
-        version: typeof version === "string" ? version : null,
-        skills: skillPaths(
-          {
-            root,
-            directory,
-            host,
-            report(message) {
-              report(`${label}: ${message}`);
-            }
-          },
-          plugin,
-          manifest
-        )
-      };
     }
   }
   const sorted = [...rows.values()].toSorted((left, right) =>

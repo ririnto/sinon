@@ -37,32 +37,30 @@ const noBlankLinesRule = {
             /^[^\S\r\n\u2028\u2029]*$/gmu
           )) {
             if (
-              index === undefined ||
-              (bodyText[index - 1] === "\r" && bodyText[index] === "\n")
+              index !== undefined &&
+              (bodyText[index - 1] !== "\r" || bodyText[index] !== "\n")
             ) {
-              continue;
-            }
-            const offset = body.start + index;
-            if (checkedOffsets.has(offset)) {
-              continue;
-            }
-            checkedOffsets.add(offset);
-            if (
-              !containsOffset(tokens, offset) &&
-              !containsOffset(comments, offset) &&
-              !(
-                exemptionStart !== undefined &&
-                exemptionEnd !== undefined &&
-                exemptionStart <= offset &&
-                offset < exemptionEnd
-              ) &&
-              !containsOffset(registrationGaps, offset)
-            ) {
-              context.report({
-                loc: { start: context.sourceCode.getLocFromIndex(offset) },
-                messageId: "noBlankLines",
-                node
-              });
+              const offset = body.start + index;
+              if (!checkedOffsets.has(offset)) {
+                checkedOffsets.add(offset);
+                if (
+                  !containsOffset(tokens, offset) &&
+                  !containsOffset(comments, offset) &&
+                  !(
+                    exemptionStart !== undefined &&
+                    exemptionEnd !== undefined &&
+                    exemptionStart <= offset &&
+                    offset < exemptionEnd
+                  ) &&
+                  !containsOffset(registrationGaps, offset)
+                ) {
+                  context.report({
+                    loc: { start: context.sourceCode.getLocFromIndex(offset) },
+                    messageId: "noBlankLines",
+                    node
+                  });
+                }
+              }
             }
           }
         }

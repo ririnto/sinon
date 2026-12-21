@@ -59,7 +59,8 @@ export default defineConfig({
   ],
   rules: {
     "eslint/no-useless-assignment": "error",
-    "eslint/no-void": ["error", { allowAsStatement: false }],
+    "no-continue": "error",
+    "no-void": "error",
     "function-comments/no-inline-comments-in-functions": "deny",
     "function-spacing/no-blank-lines-in-functions": "deny",
     "import/no-dynamic-require": "error",
