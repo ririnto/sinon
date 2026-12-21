@@ -7,8 +7,8 @@ const separatorFiller = "---";
 /**
  * Collect every descendant token of the requested type in document order.
  *
- * @param tokens Root tokens to search.
- * @param type Micromark token type to collect.
+ * @param tokens - Root tokens to search.
+ * @param type - Micromark token type to collect.
  * @returns The matching tokens, including nested ones.
  */
 const collect = (

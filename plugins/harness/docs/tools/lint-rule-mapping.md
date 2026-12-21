@@ -76,22 +76,20 @@ Review source prose in context and keep punctuation diagnostics in Markdown wher
 | `tsdoc/multiline-export-tsdoc` | TSDoc `syntax` | Validate delimiter placement on existing blocks attached to exports and public members. | `check:ultracite` runs the profile’s Oxlint configuration. |
 | `react-effects/no-direct-use-effect` | React Compiler rules, including `set-state-in-effect` | Author a diagnostic-only rule because upstream accepts legitimate effects and does not prohibit every direct React effect call. | `check:ultracite` runs the profile’s Oxlint configuration. |
 
-The root and pnpm configurations load the five React Hooks checks under the `react-hooks-js` alias.
-A JavaScript and TypeScript override adds the native React checks below.
+A JavaScript and TypeScript override enables the native React Compiler and Hooks checks below in the root and pnpm configurations.
 The `unadopted.tsx` fixture verifies that a missing JSX key does not activate unrelated React diagnostics in the shared profile.
 
 | Adopted upstream ID | Positive fixture | Negative fixture | Effective enforcement |
 | --- | --- | --- | --- |
 | `eslint/no-void` | Both `void document.title;` and an exported `void` expression fail. | Reading the property directly passes. | Root and pnpm profiles |
 | `typescript/no-floating-promises` | A bare Promise and a Promise discarded with `void` both fail. | Awaiting, returning, or handling rejection passes this check. | Type-aware checks |
-| `react/set-state-in-effect` | The synchronous setter in `effect.tsx` produces a native diagnostic alongside the JS diagnostic. | A timer callback can update state. | Root and pnpm profiles |
+| `react/set-state-in-effect` | The synchronous setter in `effect.tsx` produces a native diagnostic. | A timer callback can update state. | Root and pnpm profiles |
 | `react/exhaustive-effect-dependencies` | The effect omits a value it reads or lists an unused value. | The dependency list matches the values read. | Root and pnpm profiles |
 | `react/exhaustive-deps` | An effect or memo omits a dependency. | Both list the captured value. | Oxlint reports `react-hooks(exhaustive-deps)`. |
-| `react-hooks-js/set-state-in-render` | The unconditional setter in `render.tsx` produces the aliased diagnostic. | The event-handler setter in `valid-render.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
-| `react-hooks-js/set-state-in-effect` | The synchronous setter in `effect.tsx` produces the aliased diagnostic. | The timer callback in `valid-effect.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
-| `react-hooks-js/immutability` | The prop mutation in `mutation.tsx` produces the aliased diagnostic. | The local copy mutation in `valid-mutation.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
-| `react-hooks-js/purity` | The render-time random call in `random.tsx` produces the aliased diagnostic. | The constant expression in `valid-random.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
-| `react-hooks-js/rules-of-hooks` | The conditional hook in `hooks.tsx` produces the aliased diagnostic. | The top-level hook in `valid-hooks.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
+| `react/set-state-in-render` | The unconditional setter in `render.tsx` produces the native diagnostic. | The event-handler setter in `valid-render.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
+| `react/immutability` | The prop mutation in `mutation.tsx` produces the native diagnostic. | The local copy mutation in `valid-mutation.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
+| `react/purity` | The render-time random call in `random.tsx` produces the native diagnostic. | The constant expression in `valid-random.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
+| `react/rules-of-hooks` | The conditional hook in `hooks.tsx` produces the native diagnostic. | The unconditional hook in `valid-hooks.tsx` produces no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
 | `oxc/no-accumulating-spread` | The reducer spread in `spread.ts` produces the native diagnostic. | Ordinary copying and in-place accumulation in `valid-spread.ts` produce no matching diagnostic. | `check:ultracite` runs the root Oxlint configuration. |
 
 The suite invokes these fixtures through actual Ultracite with the actual repository root configuration and a materialized target configuration.

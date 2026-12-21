@@ -54,6 +54,11 @@ test("version snapshots detect drift, update, and remain self-contained", async 
       );
     })
   );
+  const compilerFragment = path.join(
+    fixture,
+    "plugins/harness/tooling/react/compiler.pnpm-workspace.fragment.yaml"
+  );
+  await writeFile(compilerFragment, 'catalog:\n  example: "^1.0.0"\n');
   await writeFile(
     path.join(
       fixture,
@@ -100,6 +105,10 @@ test("version snapshots detect drift, update, and remain self-contained", async 
   );
   expect(valueAt(runtime, "engines", "node")).toBe("^26.1.0");
   expect(valueAt(workspace, "catalog", "example")).toBe("^2.0.0");
+  const compilerCatalog: unknown = parse(
+    await readFile(compilerFragment, "utf-8")
+  );
+  expect(valueAt(compilerCatalog, "catalog", "example")).toBe("^2.0.0");
   const docsCatalog: unknown = parse(
     await readFile(
       path.join(

@@ -203,20 +203,20 @@ test("root and materialized configs report adopted policies as errors", async ({
   const policyCases = [
     [
       "direct.tsx",
-      'import { useEffect } from "react"; useEffect(() => {});',
+      'import { useEffect } from "react"; export function useDirectEffect() { useEffect(() => {}); }',
       ["react-effects(no-direct-use-effect)"],
-      'import { useMount } from "framework"; useMount(() => {});'
+      'import { useMount } from "framework"; export function useIndirectEffect() { useMount(() => {}); }'
     ],
     [
       "render.tsx",
       'import { useState } from "react"; export function Counter() { const [count, setCount] = useState(0); setCount(count + 1); return <div>{count}</div>; }',
-      ["react-hooks-js(set-state-in-render)"],
+      ["react(set-state-in-render)"],
       'import { useState } from "react"; export function Counter() { const [count, setCount] = useState(0); return <button onClick={() => setCount(count + 1)}>{count}</button>; }'
     ],
     [
       "effect.tsx",
       'import { useEffect, useState } from "react"; export function Counter() { const [count, setCount] = useState(0); useEffect(() => { setCount(1); }, []); return <div>{count}</div>; }',
-      ["react-hooks-js(set-state-in-effect)", "react(set-state-in-effect)"],
+      ["react(set-state-in-effect)"],
       'import { useEffect, useState } from "react"; export function Counter() { const [count, setCount] = useState(0); useEffect(() => { const id = setInterval(() => setCount(c => c + 1), 1000); return () => clearInterval(id); }, []); return <div>{count}</div>; }'
     ],
     [
@@ -252,19 +252,19 @@ test("root and materialized configs report adopted policies as errors", async ({
     [
       "mutation.tsx",
       "export function Counter({ value }: { value: { count: number } }) { value.count += 1; return <div>{value.count}</div>; }",
-      ["react-hooks-js(immutability)"],
+      ["react(immutability)"],
       "export function Counter({ value }: { value: { count: number } }) { const local = { ...value }; local.count += 1; return <div>{local.count}</div>; }"
     ],
     [
       "random.tsx",
       "export function Counter() { return <div>{Math.random()}</div>; }",
-      ["react-hooks-js(purity)"],
+      ["react(purity)"],
       "export function Counter() { return <div>{42}</div>; }"
     ],
     [
       "hooks.tsx",
       'import { useState } from "react"; export function Counter({ ready }: { ready: boolean }) { if (ready) { const [count] = useState(0); return <div>{count}</div>; } return null; }',
-      ["react-hooks-js(rules-of-hooks)"],
+      ["react-hooks(rules-of-hooks)"],
       'import { useState } from "react"; export function Counter() { const [count] = useState(0); return <div>{count}</div>; }'
     ],
     [
@@ -367,7 +367,6 @@ test("root and materialized configs report adopted policies as errors", async ({
             filename === "valid.tsx" &&
             (code?.startsWith("react(") === true ||
               code?.startsWith("react-hooks(") === true ||
-              code?.startsWith("react-hooks-js(") === true ||
               code?.startsWith("react-effects(") === true ||
               code === "oxc(no-accumulating-spread)")
         )

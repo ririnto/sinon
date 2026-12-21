@@ -9,13 +9,12 @@ catalog:
   "@tsconfig/vite-react": ^8.1.2
   "@types/node": ^24.19.5
   "@vue/tsconfig": ^0.9.1
-  eslint-plugin-react-hooks: ^7.1.1
   husky: ^9.1.7
   markdownlint: ^0.42.2
-  markdownlint-cli2: ^0.24.2
+  markdownlint-cli2: ^0.25.0
   npm-run-all2: ^9.1.0
   oxfmt: ^0.83.0
   oxlint: ^1.98.0
-  oxlint-tsgolint: ^7.0.2009
-  ultracite: ^8.3.2
+  tsrs: ^7.1.0
+  ultracite: ^8.4.0
   vitest: ^5.1.2

@@ -13,7 +13,6 @@ export default defineConfig({
     ? {}
     : { ignorePatterns: core.ignorePatterns }),
   jsPlugins: [
-    { name: "react-hooks-js", specifier: "eslint-plugin-react-hooks" },
     "./plugins/no-direct-use-effect.ts",
     "./plugins/tsdoc-plugin.ts",
     {
@@ -42,7 +41,11 @@ export default defineConfig({
       rules: {
         "react/exhaustive-deps": "error",
         "react/exhaustive-effect-dependencies": "error",
-        "react/set-state-in-effect": "error"
+        "react/immutability": "error",
+        "react/purity": "error",
+        "react/rules-of-hooks": "error",
+        "react/set-state-in-effect": "error",
+        "react/set-state-in-render": "error"
       }
     },
     {
@@ -70,11 +73,6 @@ export default defineConfig({
     "oxc/no-accumulating-spread": "deny",
     "promise/no-return-in-finally": "error",
     "react-effects/no-direct-use-effect": "deny",
-    "react-hooks-js/immutability": "deny",
-    "react-hooks-js/purity": "deny",
-    "react-hooks-js/rules-of-hooks": "deny",
-    "react-hooks-js/set-state-in-effect": "deny",
-    "react-hooks-js/set-state-in-render": "deny",
     "test-spacing/sibling-test-spacing": "deny",
     "tsdoc/multiline-export-tsdoc": "deny",
     "typescript/ban-ts-comment": ["error", { "ts-expect-error": false }],

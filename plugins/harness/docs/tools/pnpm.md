@@ -28,31 +28,30 @@ metadata:
     npm install:
       url: https://docs.npmjs.com/cli/v11/commands/npm-install/
     Oxlint:
-      version: 1.97.0
+      version: 1.98.0
       url:
         - https://oxc.rs/docs/guide/usage/linter/config.md
         - https://oxc.rs/docs/guide/usage/linter/rules/unicorn/no-useless-undefined.md
         - https://oxc.rs/docs/guide/usage/linter/rules/typescript/consistent-return.md
         - https://oxc.rs/docs/guide/usage/linter/writing-js-plugins.md
-        - https://registry.npmjs.org/oxlint/1.97.0
+        - https://registry.npmjs.org/oxlint/1.98.0
     Playwright lint rules:
       tag: v2.12.3
       url: https://raw.githubusercontent.com/playwright-community/eslint-plugin-playwright/v2.12.3/docs/rules/missing-playwright-await.md
     Oxfmt:
-      version: 0.82.0
+      version: 0.83.0
       url:
         - https://oxc.rs/docs/guide/usage/formatter/config.md
-        - https://registry.npmjs.org/oxfmt/0.82.0
+        - https://registry.npmjs.org/oxfmt/0.83.0
     Markdownlint CLI2:
-      version: 0.24.2
-      url: https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/v0.24.2/README.md
+      version: 0.25.0
+      url: https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/v0.25.0/README.md
     Markdownlint:
       version: 0.42.2
       url:
         - https://raw.githubusercontent.com/DavidAnson/markdownlint/v0.42.2/doc/Rules.md
         - https://raw.githubusercontent.com/DavidAnson/markdownlint/v0.42.2/doc/CustomRules.md
     React lint rules:
-      version: 7.1.1
       url:
         - https://react.dev/reference/eslint-plugin-react-hooks
         - https://react.dev/reference/eslint-plugin-react-hooks/lints/set-state-in-render
@@ -60,8 +59,8 @@ metadata:
     Oxlint React Compiler rules:
       url: https://oxc.rs/docs/guide/usage/linter/rules/react/set-state-in-render.html
     Ultracite:
-      version: 8.3.2
-      url: https://raw.githubusercontent.com/haydenbleasel/ultracite/ultracite%408.3.2/packages/cli/README.md
+      version: 8.4.0
+      url: https://raw.githubusercontent.com/haydenbleasel/ultracite/ultracite%408.4.0/packages/cli/README.md
     TypeScript compiler options:
       url:
         - https://www.typescriptlang.org/tsconfig/exactOptionalPropertyTypes.html
@@ -78,8 +77,8 @@ metadata:
         - https://raw.githubusercontent.com/typicode/husky/v9.1.7/docs/get-started.md
         - https://raw.githubusercontent.com/typicode/husky/v9.1.7/docs/how-to.md
     Oxlint Plugin API:
-      version: 1.97.0
-      url: https://registry.npmjs.org/@oxlint/plugins/1.97.0
+      version: 1.98.0
+      url: https://registry.npmjs.org/@oxlint/plugins/1.98.0
 ---
 
 # pnpm
@@ -288,7 +287,7 @@ Merge these entries into the consumer's existing `.markdownlint-cli2.jsonc`, pre
 
 Keep the consumer's existing Markdownlint CLI2 dependency and check command.
 Run `pnpm exec markdownlint-cli2` through its normal configuration.
-Package subpath loading and CLI2 diagnostics were verified with Markdownlint CLI2 `0.24.2` and Markdownlint `0.42.2`.
+Package subpath loading and CLI2 diagnostics were verified with Markdownlint CLI2 `0.25.0` and Markdownlint `0.42.2`.
 Keep an existing consumer implementation until the exported rule passes its complete applicable current Markdown corpus and security controls.
 Remove the superseded local implementation and loader entry together during the consumer's authorized migration.
 The portable profile and Sinon root do not enable this rule automatically.
@@ -327,15 +326,9 @@ For an existing React-effect pass, migrate any target-owned rules and settings t
 Update or remove the obsolete `ultracite:check:react-effects` script and its references to `oxlint.react-effects.config.ts`, preserving unrelated commands.
 Remove the old configuration only after confirming no retained command references it.
 
-The configuration registers `eslint-plugin-react-hooks` with the supported `jsPlugins` object alias.
-Its `name` is `react-hooks-js`, and its `specifier` is `eslint-plugin-react-hooks`.
-Declare `eslint-plugin-react-hooks` through the supplied dependency and catalog fragments.
-Keep compatible Oxlint, Ultracite, and Oxc type dependencies from the shared profile.
-Oxlint loads these rules inside Ultracite without a separate ESLint invocation or wrapper.
-The shared override lists the core plugins and `react` together to limit native React checks to the selected rules.
-If the target already extends `ultracite/oxlint/react`, verify the three native diagnostics in the [mapping](lint-rule-mapping.md#oxlint-policies) before copying the override.
-Omit the override when the preset supplies all three checks.
-Keep the JS alias and direct-effect check in either case.
+Oxlint runs the selected React Compiler and Hooks rules natively inside Ultracite.
+The shared override limits coverage to the rules in the [mapping](lint-rule-mapping.md#oxlint-policies).
+If the target already extends `ultracite/oxlint/react`, check which rules the preset enables and retain any additional rules and the direct-effect check.
 Check overlapping overrides with a missing JSX key to detect unintended changes in React coverage.
 
 `react-effects/no-direct-use-effect` reports calls proven to originate from React's runtime export.
@@ -370,13 +363,14 @@ Verify both positive and negative target fixtures before claiming consumer adopt
 A guard can use a bare `return` when the function returns no value.
 Let execution reach the end after the last operation.
 When another branch returns a value or a cleanup callback, use `return undefined` if the contract calls for an explicit fallback.
-Oxlint 1.97.0 cannot exclude return statements alone from `unicorn/no-useless-undefined`.
+Oxlint 1.98.0 cannot exclude return statements alone from `unicorn/no-useless-undefined`.
 The JavaScript and TypeScript override disables that rule because it rejects explicit fallbacks in inferred functions where `typescript/consistent-return` rejects omission.
 Keep the missing-return checks active and verify both inferred and declared return types.
 
 ## Type-Aware Promise Checks
 
-Install the profile's compatible `oxlint-tsgolint` development dependency alongside Ultracite.
+Install the profile's `tsrs` development dependency alongside Ultracite and use Oxlint 1.92 or newer.
+Oxlint selects the installed Rust type-aware backend automatically.
 Run the profile check against the target TypeScript configuration to verify that it reports unhandled promises.
 The regression fixture invokes the installed Ultracite and checks that normal fixes preserve `void` expressions.
 The core preset permits standalone `void` statements.
@@ -387,7 +381,7 @@ Use the [common async policy](../rules.md#code-rules-common-to-all-languages) to
 The consumer gate installs standalone dependencies before checking unchanged generated configurations and HTML and React stories in their target projects.
 The [compiler check](#type-checking) runs independently of Ultracite.
 Use the target's real TypeScript project configuration and verify type-aware execution before relying on this diagnostic.
-The tested backend contract is documented in the [Oxlint rule implementation](https://github.com/oxc-project/oxc/blob/oxlint_v1.97.0/crates/oxc_linter/src/rules/typescript/no_floating_promises.rs) and the [Ultracite command implementation](https://github.com/haydenbleasel/ultracite/blob/ultracite%408.3.2/packages/cli/src/commands/check.ts).
+The tested backend contract is documented in the [Oxlint rule implementation](https://github.com/oxc-project/oxc/blob/oxlint_v1.98.0/crates/oxc_linter/src/rules/typescript/no_floating_promises.rs) and the [Ultracite command implementation](https://github.com/haydenbleasel/ultracite/blob/ultracite%408.4.0/packages/cli/src/commands/check.ts).
 
 ## TypeScript Strictness Merge
 

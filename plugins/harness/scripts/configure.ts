@@ -437,7 +437,15 @@ const reactStorybookConfiguration = (vue: boolean): string => {
           "    });",
           "  },"
         ]
-      : []),
+      : [
+          "  viteFinal: async (viteConfig) => {",
+          '    const { default: react } = await import("@vitejs/plugin-react");',
+          '    const { mergeConfig } = await import("vite");',
+          "    return mergeConfig(viteConfig, {",
+          "      plugins: [react({ compiler: true })]",
+          "    });",
+          "  },"
+        ]),
     `  stories: ${JSON.stringify(config.stories)}`,
     "};",
     "",
@@ -447,6 +455,22 @@ const reactStorybookConfiguration = (vue: boolean): string => {
     "export default config;",
     ""
   ].join("\n");
+};
+
+const addReactStorybook = async (
+  sources: Map<string, Source>,
+  manifest: ManifestFragment,
+  workspace: Workspace,
+  vue: boolean
+): Promise<void> => {
+  sources.set(".storybook/main.ts", reactStorybookConfiguration(vue));
+  if (!vue) {
+    const file = "react/compiler.pnpm-workspace.fragment.yaml";
+    const compiler = await parseWorkspaceFragment(file, ["catalog"]);
+    mergeCatalog(workspace.catalog, compiler.catalog, file);
+    manifest.devDependencies["@vitejs/plugin-react"] = "catalog:";
+    manifest.devDependencies["oxc-transform-react"] = "catalog:";
+  }
 };
 
 const addTypeScriptProfile = async (
@@ -541,9 +565,6 @@ const addTypeScriptProfile = async (
     manifest.devDependencies["@typescript/native"] = "catalog:vue";
     manifest.devDependencies.typescript = "catalog:vue";
     delete compilerOptions.verbatimModuleSyntax;
-    if (profile === "react") {
-      sources.set(".storybook/main.ts", reactStorybookConfiguration(true));
-    }
   }
   if (typescriptProfile === "vite-react") {
     delete compilerOptions.noFallthroughCasesInSwitch;
@@ -681,11 +702,14 @@ export const configureBaseline = async (
       await readFile(path.join(toolingRoot, "frontend", archive))
     );
     mergeCatalog(workspace.catalog, extraCatalog.catalog, file);
-    if (profile === "react") {
-      sources.set(".storybook/main.ts", reactStorybookConfiguration(false));
-    } else {
-      await addDirectory(sources, `${profile}/.storybook`, ".storybook");
-    }
+    await (profile === "react"
+      ? addReactStorybook(
+          sources,
+          manifest,
+          workspace,
+          typescriptProfile === "vue"
+        )
+      : addDirectory(sources, `${profile}/.storybook`, ".storybook"));
     sources.set(
       ".storybook/check.ts",
       await readSource("frontend/check-storybook.ts")

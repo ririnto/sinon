@@ -8,19 +8,18 @@ overrides:
   micromark-extension-math>katex: ^0.19.1
 
 catalog:
-  "@oxlint/plugins": ^1.97.0
+  "@oxlint/plugins": ^1.98.0
   "@tsconfig/node-lts": ^24.0.1
   "@types/node": ^24.19.5
   esbuild: ^0.28.2
-  eslint-plugin-react-hooks: ^7.1.1
   husky: ^9.1.7
   markdownlint: ^0.42.2
-  markdownlint-cli2: ^0.24.2
+  markdownlint-cli2: ^0.25.0
   npm-run-all2: ^9.1.0
-  oxfmt: ^0.82.0
-  oxlint: ^1.97.0
-  oxlint-tsgolint: ^7.0.2009
+  oxfmt: ^0.83.0
+  oxlint: ^1.98.0
+  tsrs: ^7.1.0
   typescript: ^7.1.2
-  ultracite: ^8.3.2
+  ultracite: ^8.4.0
   vitest: ^5.1.2
   zod: ^4.6.7

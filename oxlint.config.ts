@@ -17,10 +17,7 @@ export default defineConfig({
     "plugins/harness/scripts/vendor/yaml.cjs"
   ],
   extends: [core],
-  jsPlugins: [
-    { name: "react-hooks-js", specifier: "eslint-plugin-react-hooks" },
-    "./plugins/harness/tooling/pnpm/plugins/no-direct-use-effect.ts"
-  ],
+  jsPlugins: ["./plugins/harness/tooling/pnpm/plugins/no-direct-use-effect.ts"],
   options: { typeAware: true, typeCheck: true },
   overrides: [
     {
@@ -38,7 +35,11 @@ export default defineConfig({
       rules: {
         "react/exhaustive-deps": "error",
         "react/exhaustive-effect-dependencies": "error",
-        "react/set-state-in-effect": "error"
+        "react/immutability": "error",
+        "react/purity": "error",
+        "react/rules-of-hooks": "error",
+        "react/set-state-in-effect": "error",
+        "react/set-state-in-render": "error"
       }
     },
     {
@@ -66,11 +67,6 @@ export default defineConfig({
     "unicorn/no-useless-iterator-to-array": "error",
     "oxc/no-accumulating-spread": "deny",
     "promise/no-return-in-finally": "error",
-    "react-effects/no-direct-use-effect": "deny",
-    "react-hooks-js/immutability": "deny",
-    "react-hooks-js/purity": "deny",
-    "react-hooks-js/rules-of-hooks": "deny",
-    "react-hooks-js/set-state-in-effect": "deny",
-    "react-hooks-js/set-state-in-render": "deny"
+    "react-effects/no-direct-use-effect": "deny"
   }
 });
