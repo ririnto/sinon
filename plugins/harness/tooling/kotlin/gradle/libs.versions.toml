@@ -3,7 +3,7 @@ kotlin = "2.5.0"
 ktlint = "15.0.1"
 ktlint-engine = "2.0.0"
 slf4j = "2.0.20"
-kotest = "6.2.7"
+kotest = "6.3.0"
 dokka = "2.3.1"
 
 [plugins]
