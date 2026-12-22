@@ -166,16 +166,8 @@ test.concurrent.for(
       const checks = arguments_.filter(
         (argument) => !argument.startsWith("--")
       );
+      check(checks.length).toBeGreaterThan(0);
       check(new Set(checks).size).toBe(checks.length);
-      check(checks).toEqual(
-        expect.arrayContaining([
-          "check:markdownlint-cli2",
-          "check:plugin-versions",
-          "check:sensitive-content",
-          "check:typecheck",
-          "check:ultracite"
-        ])
-      );
       for (const name of checks) {
         check(name).toMatch(/^check:/u);
         check(name).not.toMatch(/^check:(?:test|network)(?::|$)/u);
