@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import {
   mkdir,
   mkdtempDisposable,
@@ -156,7 +157,7 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
     for (const gate of gates) {
       const result = gate();
       expect(result.status, result.output).toBeGreaterThan(0);
-      expect(await readFile(malformedPath, "utf-8")).toBe(malformed);
+      expect(readFileSync(malformedPath, "utf-8")).toBe(malformed);
     }
     const wrappers = [
       "deps/vendor/helper.sh",
@@ -186,9 +187,7 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       const result = gate();
       expect(result.status, result.output).toBeGreaterThan(0);
       expect(
-        await Promise.all(
-          tracked.map((name) => readFile(path.join(cwd, name), "utf-8"))
-        )
+        tracked.map((name) => readFileSync(path.join(cwd, name), "utf-8"))
       ).toEqual(tracked.map(() => unformatted));
     }
     const fix = run("pnpm", ["fix:shfmt"]);
