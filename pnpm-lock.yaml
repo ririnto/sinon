@@ -232,8 +232,8 @@ catalogs:
       specifier: ^1.13.0
       version: 1.13.0
     tar:
-      specifier: ^8.1.10
-      version: 8.1.10
+      specifier: ^8.1.12
+      version: 8.1.12
     tsrs:
       specifier: ^7.1.0
       version: 7.1.0
@@ -346,7 +346,7 @@ importers:
     devDependencies:
       tar:
         specifier: 'catalog:'
-        version: 8.1.10
+        version: 8.1.12
       tsx:
         specifier: 'catalog:'
         version: 4.23.16
@@ -2027,8 +2027,8 @@ packages:
     resolution: {integrity: sha512-aulFJcD6YK8V1G7iRB5tigAP4TsHBZZrOV8pjV++zdUwmeV8uzbY7yn6h9MswN62adStNZFuCIx4haBnRuMDaw==}
     engines: {node: '>=18'}
 
-  tar@8.1.10:
-    resolution: {integrity: sha512-2IlAw0dLp0+kNuJYBrd8mqvIWu7TBJUY3+C0iJW2FvjIKGlzxwVVGN37xrdjvMzCmwxBgDSSYUjJa5LvAvw5Cg==}
+  tar@8.1.12:
+    resolution: {integrity: sha512-4XjYPYgLAbjmPxcXv/3CNUO3aNJ17yVhYGbGLlI7ZUnT9BU8Jy24Vs1+6IhLzx3DGPdTom1SNkuvvXblX4CH2w==}
     engines: {node: '>=22'}
 
   tinybench@6.2.3:
@@ -3785,7 +3785,7 @@ snapshots:
 
   strip-final-newline@4.0.0: {}
 
-  tar@8.1.10: {}
+  tar@8.1.12: {}
 
   tinybench@6.2.3: {}
 
