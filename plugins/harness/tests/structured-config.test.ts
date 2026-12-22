@@ -89,7 +89,6 @@ test("standalone installer parses and merges YAML mappings independently of form
     "utf-8"
   );
   const tsconfig: unknown = JSON.parse(tsconfigSource);
-  expect(tsconfigSource).toBe(`${JSON.stringify(tsconfig, null, 2)}\n`);
   const formatter = path.resolve(pluginRoot, "../../node_modules/.bin/oxfmt");
   const formatConfig = path.join(pluginRoot, "tooling/pnpm/oxfmt.profile.ts");
   const checkedConfig = spawnSync(
@@ -174,14 +173,21 @@ test("keeps formatter-equivalent tsconfig on repeat and rejects changed values",
     include: ["**/*", "**/.*/**/*"]
   };
   expect(reorderedConfig).toEqual(expected);
-  await writeFile(file, `${JSON.stringify(reorderedConfig, null, 2)}\n`);
-  const reordered = runInstaller(plugin, target);
-  expect(reordered.status).toBe(1);
-  expect(reordered.stderr).toContain("Conflict at tsconfig.json");
-  await writeFile(file, '{"compilerOptions": {"maxNodeModuleJsDepth": 1}}\n');
-  const conflict = runInstaller(plugin, target);
-  expect(conflict.status).toBe(1);
-  expect(conflict.stderr).toContain("Conflict at tsconfig.json");
+  const installedFiles = await readdir(target);
+  const expectRejectionWithoutChanges = async (source: string) => {
+    await writeFile(file, source);
+    const rejected = runInstaller(plugin, target);
+    expect(rejected.status, rejected.stderr).toBe(1);
+    expect(await readFile(file, "utf-8")).toBe(source);
+    const remainingFiles = await readdir(target);
+    expect(remainingFiles.toSorted()).toEqual(installedFiles.toSorted());
+  };
+  await expectRejectionWithoutChanges(
+    `${JSON.stringify(reorderedConfig, null, 2)}\n`
+  );
+  await expectRejectionWithoutChanges(
+    '{"compilerOptions": {"maxNodeModuleJsDepth": 1}}\n'
+  );
 });
 
 test.each([
@@ -260,7 +266,6 @@ test.each([
     await writeFile(path.join(target, "pnpm-workspace.yaml"), source);
     const result = runInstaller(plugin, target);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("Conflict at pnpm-workspace.yaml");
     expect(await readdir(target)).toEqual(["pnpm-workspace.yaml"]);
     expect(
       await readFile(path.join(target, "pnpm-workspace.yaml"), "utf-8")

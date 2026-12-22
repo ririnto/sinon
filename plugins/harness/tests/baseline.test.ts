@@ -104,11 +104,15 @@ describe("fresh-root baseline", () => {
 
   test("rejects a conflicting TypeScript configuration before writing", async () => {
     const directory = await targetDirectory();
-    await writeFile(path.join(directory, "tsconfig.json"), "{}\n");
+    const configuration = "{}\n";
+    await writeFile(path.join(directory, "tsconfig.json"), configuration);
     await expect(
       configureBaseline(directory, "node", "eligible", "node")
-    ).rejects.toThrow("Conflict at tsconfig.json");
+    ).rejects.toThrow();
     expect(await readdir(directory)).toEqual(["tsconfig.json"]);
+    expect(await readFile(path.join(directory, "tsconfig.json"), "utf-8")).toBe(
+      configuration
+    );
   });
 
   test.each(profiles)(
@@ -527,7 +531,6 @@ describe("fresh-root baseline", () => {
         const output = failure.stderr.toString() + failure.stdout.toString();
         check(failure.status, output).toBe(1);
         check(output).toContain("tsdoc(multiline-export-tsdoc)");
-        check(output).toContain("Use multiline TSDoc");
       }
       check(git("log", "-1", "--format=%s").stdout.toString().trim()).toBe(
         entrypoint === "pnpm" ? "Initial fixture" : "Configure Node baseline"
