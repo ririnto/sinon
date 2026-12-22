@@ -15,6 +15,19 @@ import { parseDocument } from "yaml";
 
 const pluginRoot = path.resolve(import.meta.dirname, "..");
 
+const copyFrontendInstaller = async (plugin: string) => {
+  await mkdir(path.join(plugin, "tooling"), { recursive: true });
+  await Promise.all(
+    ["scripts", "tooling/pnpm", "tooling/react", "tooling/frontend"].map(
+      async (relative) => {
+        await cp(path.join(pluginRoot, relative), path.join(plugin, relative), {
+          recursive: true
+        });
+      }
+    )
+  );
+};
+
 const runInstaller = (plugin: string, target: string) =>
   spawnSync(
     process.execPath,
@@ -39,7 +52,7 @@ test("standalone installer parses and merges YAML mappings independently of form
   );
   const plugin = path.join(fixture.path, "plugin");
   const target = path.join(fixture.path, "target");
-  await cp(pluginRoot, plugin, { recursive: true });
+  await copyFrontendInstaller(plugin);
   await mkdir(target);
   await writeFile(
     path.join(plugin, "tooling/pnpm/pnpm-workspace.fragment.yaml"),
@@ -115,7 +128,7 @@ test("keeps formatter-equivalent tsconfig on repeat and rejects changed values",
   );
   const plugin = path.join(fixture.path, "plugin");
   const target = path.join(fixture.path, "target");
-  await cp(pluginRoot, plugin, { recursive: true });
+  await copyFrontendInstaller(plugin);
   await mkdir(target);
   await writeFile(
     path.join(plugin, "tooling/pnpm/tsconfig.fragment.json"),
@@ -197,7 +210,7 @@ test.each([
   );
   const plugin = path.join(fixture.path, "plugin");
   const target = path.join(fixture.path, "target");
-  await cp(pluginRoot, plugin, { recursive: true });
+  await copyFrontendInstaller(plugin);
   await mkdir(target);
   await writeFile(
     path.join(plugin, "tooling/pnpm/pnpm-workspace.fragment.yaml"),
@@ -217,7 +230,7 @@ test.each(["not JSON", '{"compilerOptions": []}'])(
     );
     const plugin = path.join(fixture.path, "plugin");
     const target = path.join(fixture.path, "target");
-    await cp(pluginRoot, plugin, { recursive: true });
+    await copyFrontendInstaller(plugin);
     await mkdir(target);
     await writeFile(
       path.join(plugin, "tooling/pnpm/tsconfig.fragment.json"),
@@ -242,7 +255,7 @@ test.each([
     );
     const plugin = path.join(fixture.path, "plugin");
     const target = path.join(fixture.path, "target");
-    await cp(pluginRoot, plugin, { recursive: true });
+    await copyFrontendInstaller(plugin);
     await mkdir(target);
     await writeFile(path.join(target, "pnpm-workspace.yaml"), source);
     const result = runInstaller(plugin, target);
@@ -261,7 +274,7 @@ test("retains a semantically identical workspace produced by the previous instal
   );
   const plugin = path.join(fixture.path, "plugin");
   const target = path.join(fixture.path, "target");
-  await cp(pluginRoot, plugin, { recursive: true });
+  await copyFrontendInstaller(plugin);
   await mkdir(target);
   const first = runInstaller(plugin, target);
   expect(first.status, first.stderr).toBe(0);
