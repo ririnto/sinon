@@ -158,8 +158,24 @@ test.concurrent.for(
       result.status,
       result.stdout.toString() + result.stderr.toString()
     ).toBe(status);
-    const forwarded = profilePath === "." ? "check" : "hooks:check";
-    check(await readFile(trace, "utf-8")).toBe(`${forwarded}\n`);
+    const log = await readFile(trace, "utf-8");
+    const forwarded = log.trimEnd().split("\n");
+    if (profilePath === "../../../..") {
+      const [execution, runner, ...arguments_] = forwarded;
+      check([execution, runner]).toEqual(["exec", "run-p"]);
+      const checks = arguments_.filter(
+        (argument) => !argument.startsWith("--")
+      );
+      check(checks.length).toBeGreaterThan(0);
+      check(new Set(checks).size).toBe(checks.length);
+      for (const name of checks) {
+        check(name).toMatch(/^check:/u);
+        check(name).not.toMatch(/^check:(?:test|network)(?::|$)/u);
+        check(Object.hasOwn(rootManifest.scripts, name)).toBe(true);
+      }
+    } else {
+      check(forwarded).toEqual([profilePath === "." ? "check" : "hooks:check"]);
+    }
   }
 );
 

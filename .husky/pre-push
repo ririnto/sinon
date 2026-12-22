@@ -2,4 +2,4 @@
 # vim: set fileencoding=utf-8 :
 set -e
 unset GIT_DIR
-pnpm hooks:check
+exec pnpm exec run-p --node-run --print-name check:markdownlint-cli2 check:versions check:plugin-versions check:yaml-sequences check:sensitive-content check:rule-copies check:formal-layout check:harness-yaml check:typecheck check:ultracite
