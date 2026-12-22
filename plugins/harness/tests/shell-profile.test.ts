@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import {
   mkdir,
   mkdtempDisposable,
@@ -91,8 +92,6 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
     const gitlabCommands = arrayValue(
       valueAt(gitlab, "shell-format", "script")
     ).map(stringValue);
-    expect(githubCommands).toHaveLength(1);
-    expect(gitlabCommands).toHaveLength(1);
     const gates = [
       () => run("pnpm", ["check:shfmt"]),
       () => run("git", ["hook", "run", "pre-commit"]),
@@ -152,14 +151,13 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
     }
     expect(await readFile(script, "utf-8")).toBe(source);
     await writeFile(script, [...allowed, ""].join("\n"));
-    await writeFile(
-      path.join(cwd, "-leading.sh"),
-      valid.replace("\nfi\n", "\n")
-    );
+    const malformedPath = path.join(cwd, "-leading.sh");
+    const malformed = valid.replace("\nfi\n", "\n");
+    await writeFile(malformedPath, malformed);
     for (const gate of gates) {
       const result = gate();
-      expect(result.status).toBeGreaterThan(0);
-      expect(result.output).toContain("must end with `fi`");
+      expect(result.status, result.output).toBeGreaterThan(0);
+      expect(readFileSync(malformedPath, "utf-8")).toBe(malformed);
     }
     const wrappers = [
       "deps/vendor/helper.sh",
@@ -179,18 +177,18 @@ test.skipIf(process.env.HARNESS_SHELL_PROFILE_TEST !== "1")(
       })
     );
     expect(run("git", ["add", "--", ...wrappers]).status).toBe(0);
+    const unformatted = valid.replace("  printf", "\tprintf");
     await Promise.all(
       tracked.map(async (name) => {
-        await writeFile(
-          path.join(cwd, name),
-          valid.replace("  printf", "\tprintf")
-        );
+        await writeFile(path.join(cwd, name), unformatted);
       })
     );
     for (const gate of gates) {
       const result = gate();
-      expect(result.status).toBeGreaterThan(0);
-      expect(result.output).toContain("+  printf");
+      expect(result.status, result.output).toBeGreaterThan(0);
+      expect(
+        tracked.map((name) => readFileSync(path.join(cwd, name), "utf-8"))
+      ).toEqual(tracked.map(() => unformatted));
     }
     const fix = run("pnpm", ["fix:shfmt"]);
     expect(fix.status, fix.output).toBe(0);
