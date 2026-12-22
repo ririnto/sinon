@@ -19,8 +19,7 @@ metadata:
 
 Run commands from the repository root unless a command selects a package directory.
 Use the Node.js range and pnpm pin in [`package.json`](../package.json).
-Install with `pnpm install --frozen-lockfile` and run the independent repository checks with `pnpm check`.
-Use `pnpm ci:all` for the complete gate including network checks.
+Install with `pnpm install --frozen-lockfile` and run the complete gate, including network checks, with `pnpm check`.
 The complete gate needs registry and release access, `java`, `javac`, and `jar` on `PATH`, and the Go version declared in `go.mod`.
 The Java launcher tests compile a JVM agent, the Promtool models use the workspace TLA+ CLI, and the shell check runs Go-managed Task and shfmt.
 
@@ -58,7 +57,8 @@ Run `pnpm check:network:consumers` to type-check and lint these files in their o
 See the root [package scripts](../package.json) for command composition and the [repository workflow](../.github/workflows/check.yaml) for CI lanes.
 Nested scripts such as `check:catalog:report` and individual model commands remain available separately.
 Run `pnpm check:typecheck:root`, `pnpm check:typecheck:github` or `pnpm check:typecheck:formal` to check one TypeScript project.
-Local hooks run only `pnpm hooks:check`, without shfmt or the test suite.
+Local hooks call the essential repository checks, typecheck, and Ultracite directly.
+They do not run shfmt, tests, or network checks.
 If CPU capacity is limited, run the lanes individually using the commands in the workflow.
 See [Copy Markdownlint rules](copy-markdown-rules.md) for the copyable sources and loader checks.
 The [Harness pnpm reference](../plugins/harness/docs/tools/pnpm.md) explains differences between root checks and installed profile checks.
