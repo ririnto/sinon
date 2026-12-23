@@ -28,21 +28,21 @@ metadata:
     npm install:
       url: https://docs.npmjs.com/cli/v11/commands/npm-install/
     Oxlint:
-      version: 1.98.0
+      version: 1.99.0
       url:
         - https://oxc.rs/docs/guide/usage/linter/config.md
         - https://oxc.rs/docs/guide/usage/linter/rules/unicorn/no-useless-undefined.md
         - https://oxc.rs/docs/guide/usage/linter/rules/typescript/consistent-return.md
         - https://oxc.rs/docs/guide/usage/linter/writing-js-plugins.md
-        - https://registry.npmjs.org/oxlint/1.98.0
+        - https://registry.npmjs.org/oxlint/1.99.0
     Playwright lint rules:
       tag: v2.12.3
       url: https://raw.githubusercontent.com/playwright-community/eslint-plugin-playwright/v2.12.3/docs/rules/missing-playwright-await.md
     Oxfmt:
-      version: 0.83.0
+      version: 0.84.0
       url:
         - https://oxc.rs/docs/guide/usage/formatter/config.md
-        - https://registry.npmjs.org/oxfmt/0.83.0
+        - https://registry.npmjs.org/oxfmt/0.84.0
     Markdownlint CLI2:
       version: 0.25.0
       url: https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/v0.25.0/README.md
@@ -59,8 +59,8 @@ metadata:
     Oxlint React Compiler rules:
       url: https://oxc.rs/docs/guide/usage/linter/rules/react/set-state-in-render.html
     Ultracite:
-      version: 8.4.0
-      url: https://raw.githubusercontent.com/haydenbleasel/ultracite/ultracite%408.4.0/packages/cli/README.md
+      version: 8.4.1
+      url: https://raw.githubusercontent.com/haydenbleasel/ultracite/ultracite%408.4.1/packages/cli/README.md
     TypeScript compiler options:
       url:
         - https://www.typescriptlang.org/tsconfig/exactOptionalPropertyTypes.html
@@ -77,8 +77,8 @@ metadata:
         - https://raw.githubusercontent.com/typicode/husky/v9.1.7/docs/get-started.md
         - https://raw.githubusercontent.com/typicode/husky/v9.1.7/docs/how-to.md
     Oxlint Plugin API:
-      version: 1.98.0
-      url: https://registry.npmjs.org/@oxlint/plugins/1.98.0
+      version: 1.99.0
+      url: https://registry.npmjs.org/@oxlint/plugins/1.99.0
 ---
 
 # pnpm
@@ -363,7 +363,7 @@ Verify both positive and negative target fixtures before claiming consumer adopt
 A guard can use a bare `return` when the function returns no value.
 Let execution reach the end after the last operation.
 When another branch returns a value or a cleanup callback, use `return undefined` if the contract calls for an explicit fallback.
-Oxlint 1.98.0 cannot exclude return statements alone from `unicorn/no-useless-undefined`.
+Oxlint 1.99.0 cannot exclude return statements alone from `unicorn/no-useless-undefined`.
 The JavaScript and TypeScript override disables that rule because it rejects explicit fallbacks in inferred functions where `typescript/consistent-return` rejects omission.
 Keep the missing-return checks active and verify both inferred and declared return types.
 
@@ -381,7 +381,7 @@ Use the [common async policy](../rules.md#code-rules-common-to-all-languages) to
 The consumer gate installs standalone dependencies before checking unchanged generated configurations and HTML and React stories in their target projects.
 The [compiler check](#type-checking) runs independently of Ultracite.
 Use the target's real TypeScript project configuration and verify type-aware execution before relying on this diagnostic.
-The tested backend contract is documented in the [Oxlint rule implementation](https://github.com/oxc-project/oxc/blob/oxlint_v1.98.0/crates/oxc_linter/src/rules/typescript/no_floating_promises.rs) and the [Ultracite command implementation](https://github.com/haydenbleasel/ultracite/blob/ultracite%408.4.0/packages/cli/src/commands/check.ts).
+The tested backend contract is documented in the [Oxlint rule implementation](https://github.com/oxc-project/oxc/blob/oxlint_v1.99.0/crates/oxc_linter/src/rules/typescript/no_floating_promises.rs) and the [Ultracite command implementation](https://github.com/haydenbleasel/ultracite/blob/ultracite%408.4.1/packages/cli/src/commands/check.ts).
 
 ## TypeScript Strictness Merge
 

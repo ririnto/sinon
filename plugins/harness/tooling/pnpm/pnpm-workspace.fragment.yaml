@@ -2,7 +2,7 @@ overrides:
   micromark-extension-math>katex: ^0.19.1
 
 catalog:
-  "@oxlint/plugins": ^1.98.0
+  "@oxlint/plugins": ^1.99.0
   "@tsconfig/next": ^2.0.7
   "@tsconfig/node-lts": ^24.0.1
   "@tsconfig/react-native": ^3.0.10
@@ -13,8 +13,8 @@ catalog:
   markdownlint: ^0.42.2
   markdownlint-cli2: ^0.25.0
   npm-run-all2: ^9.1.0
-  oxfmt: ^0.83.0
-  oxlint: ^1.98.0
+  oxfmt: ^0.84.0
+  oxlint: ^1.99.0
   tsrs: ^7.1.0
-  ultracite: ^8.4.0
+  ultracite: ^8.4.1
   vitest: ^5.1.2
