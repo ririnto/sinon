@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-Use the [verification map](docs/verification.md) to choose checks for the affected consumer.
+Use the [check guide](docs/checks.md) to choose checks for the affected consumer.
 There is no root build step: the hosts load plugin packages directly.
 
 For plugin work, follow the [package guidance](plugins/AGENTS.md) and keep changes and consumer tests in the owning package.

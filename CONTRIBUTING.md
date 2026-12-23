@@ -9,7 +9,7 @@ Record a material assumption with the result so the reviewer can evaluate it fro
 
 ## Verification
 
-Use the [verification map](docs/verification.md) to choose checks and evidence for the affected consumer.
+Use the [check guide](docs/checks.md) to choose checks and evidence for the affected consumer.
 Keep generated and vendored material out of mechanical prose edits.
 Review changed links and rendered human-facing documentation.
 
