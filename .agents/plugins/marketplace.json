@@ -92,7 +92,7 @@
         "path": "./plugins/harness",
         "source": "local"
       },
-      "version": "2026.12.23-4"
+      "version": "2026.12.24-1"
     },
     {
       "category": "Development",
