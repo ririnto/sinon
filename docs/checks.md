@@ -15,7 +15,7 @@ metadata:
       url: https://storybook.js.org/docs/api/cli-options
 ---
 
-# Verify A Change
+# Check A Change
 
 Run commands from the repository root unless a command selects a package directory.
 Use the Node.js range and pnpm pin in [`package.json`](../package.json).
@@ -34,7 +34,7 @@ They install and build in disposable directories rather than modifying checkout 
 Package managers may populate their shared download caches.
 The network lane runs the full root dependency audit and the design check in both installed renderer profiles.
 The root workspace and renderer profiles use the official design CLI release from the npm registry.
-For a single Markdown file, pass `--no-globs` to suppress the configured repository-wide input: `pnpm exec markdownlint-cli2 --no-globs docs/verification.md`.
+For a single Markdown file, pass `--no-globs` to suppress the configured repository-wide input: `pnpm exec markdownlint-cli2 --no-globs docs/checks.md`.
 
 ## Choose The Relevant Check
 
@@ -89,8 +89,8 @@ node --import tsx plugins/spec-driven-development/skills/spec-driven-development
 For API documentation integrations, run the relevant native fixtures with the tools described by each profile available on `PATH`:
 
 ```sh
-sh plugins/harness/tests/fixtures/api-docs/verify.sh
-python3 plugins/harness/tests/fixtures/jvm-documentation/verify.py
+sh plugins/harness/tests/fixtures/api-docs/check.sh
+python3 plugins/harness/tests/fixtures/jvm-documentation/check.py
 HARNESS_GO_DOCS_TEST=1 pnpm exec vitest run plugins/harness/tests/go-doc-generation.test.ts
 ```
 

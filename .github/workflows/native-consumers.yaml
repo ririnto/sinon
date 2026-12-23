@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref_type == 'branch' }}
 
 jobs:
-  verify:
+  check:
     name: ${{ matrix.fixture }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
@@ -63,8 +63,8 @@ jobs:
         env:
           HARNESS_SHELL_PROFILE_TEST: "1"
       - if: matrix.fixture == 'api-docs'
-        run: sh plugins/harness/tests/fixtures/api-docs/verify.sh
+        run: sh plugins/harness/tests/fixtures/api-docs/check.sh
       - if: matrix.fixture == 'jvm-docs'
-        run: python3 plugins/harness/tests/fixtures/jvm-documentation/verify.py
+        run: python3 plugins/harness/tests/fixtures/jvm-documentation/check.py
         env:
           GRADLE: ${{ github.workspace }}/plugins/harness/samples/gradle-multi-module/gradlew
