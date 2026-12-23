@@ -123,9 +123,10 @@ const trackedMarkdownFiles = (
 
 test.concurrent.for(
   ["../../../..", ".", "../native"].flatMap((profilePath) =>
-    ["pre-commit", "pre-push"].flatMap((hook) =>
-      [0, 7].map((status) => ({ profilePath, hook, status }))
-    )
+    (profilePath === "../../../.."
+      ? ["pre-push"]
+      : ["pre-commit", "pre-push"]
+    ).flatMap((hook) => [0, 7].map((status) => ({ profilePath, hook, status })))
   )
 )(
   "$profilePath $hook forwards the command and propagates exit code $status",
@@ -176,6 +177,60 @@ test.concurrent.for(
     } else {
       check(forwarded).toEqual([profilePath === "." ? "check" : "hooks:check"]);
     }
+  }
+);
+
+test.concurrent.for([
+  {
+    name: "clean staged changes",
+    staged: "clean\n",
+    workingTree: "clean\n",
+    status: 0
+  },
+  {
+    name: "unstaged whitespace",
+    staged: "clean\n",
+    workingTree: "trailing \n",
+    status: 0
+  },
+  {
+    name: "staged whitespace",
+    staged: "trailing \n",
+    workingTree: "clean\n",
+    status: 2
+  },
+  {
+    name: "staged conflict marker",
+    staged: "<<<<<<< HEAD\n",
+    workingTree: "clean\n",
+    status: 2
+  }
+])(
+  "root pre-commit handles $name",
+  async ({ staged, workingTree, status }, { expect: check, signal }) => {
+    await using fixture = await createCommandFixture("sinon-staged-hook-");
+    const options = { env: fixtureEnvironment(), signal };
+    const initialized = await fixture.run("git", ["init", "--quiet"], options);
+    check(initialized.status, initialized.stderr.toString()).toBe(0);
+    const filename = path.join(fixture.directory, "change.txt");
+    await writeFile(filename, staged);
+    const added = await fixture.run(
+      "git",
+      ["add", "--", "change.txt"],
+      options
+    );
+    check(added.status, added.stderr.toString()).toBe(0);
+    await writeFile(filename, workingTree);
+    const result = await fixture.run(
+      "sh",
+      [path.resolve(profileDirectory, "../../../../.husky/pre-commit")],
+      options
+    );
+    check(result.error).toBeUndefined();
+    check(
+      result.status,
+      result.stdout.toString() + result.stderr.toString()
+    ).toBe(status);
   }
 );
 

@@ -57,8 +57,9 @@ Run `pnpm check:network:consumers` to type-check and lint these files in their o
 See the root [package scripts](../package.json) for command composition and the [repository workflow](../.github/workflows/check.yaml) for CI lanes.
 Nested scripts such as `check:catalog:report` and individual model commands remain available separately.
 Run `pnpm check:typecheck:root`, `pnpm check:typecheck:github` or `pnpm check:typecheck:formal` to check one TypeScript project.
-Local hooks call the essential repository checks, typecheck, and Ultracite directly.
-They do not run shfmt, tests, or network checks.
+The pre-commit hook checks staged changes for whitespace errors and conflict markers.
+The pre-push hook runs the essential repository checks, typecheck, and Ultracite directly.
+It does not run shfmt, tests, or network checks.
 If CPU capacity is limited, run the lanes individually using the commands in the workflow.
 See [Copy Markdownlint rules](copy-markdown-rules.md) for the copyable sources and loader checks.
 The [Harness pnpm reference](../plugins/harness/docs/tools/pnpm.md) explains differences between root checks and installed profile checks.
