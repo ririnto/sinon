@@ -15,9 +15,11 @@ const codes = new Map([
 ]);
 
 export const replayChild = async (path: readonly Step[]) => {
-  const existing = new Set(
-    signals.flatMap((signal) => process.rawListeners(signal))
-  );
+  const unrelated = mock.fn();
+  const existing = new Set([
+    unrelated,
+    ...signals.flatMap((signal) => process.rawListeners(signal))
+  ]);
   const listeners = (signal: (typeof signals)[number]) =>
     process
       .rawListeners(signal)
@@ -42,6 +44,9 @@ export const replayChild = async (path: readonly Step[]) => {
   const spawn = mock.method(childProcess, "spawn", () => child);
   syncBuiltinESMExports();
   try {
+    for (const signal of signals) {
+      process.on(signal, unrelated);
+    }
     const observeResult = observe(execute(process.execPath, ["--version"]));
     assert.equal(spawn.mock.callCount(), 1);
     await Array.fromAsync(path, async ({ action, values }) => {
@@ -92,6 +97,7 @@ export const replayChild = async (path: readonly Step[]) => {
         trace
       );
       for (const signal of signals) {
+        assert.equal(process.listenerCount(signal, unrelated), 1, trace);
         assert.equal(
           listeners(signal).length,
           Number(values.listeners.includes(`"${signal.slice(3)}"`)),
@@ -124,6 +130,7 @@ export const replayChild = async (path: readonly Step[]) => {
     spawn.mock.restore();
     syncBuiltinESMExports();
     for (const signal of signals) {
+      process.removeListener(signal, unrelated);
       for (const listener of listeners(signal)) {
         process.removeListener(signal, listener);
       }
