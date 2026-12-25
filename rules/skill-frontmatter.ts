@@ -4,17 +4,21 @@ import type { Rule } from "markdownlint";
 import {
   isAlias,
   isMap,
+  isNode,
   isScalar,
   LineCounter,
   parseDocument,
   visit
 } from "yaml";
-import type { Document } from "yaml";
+import type { Document, Node } from "yaml";
 
 const scalar = (node: unknown, document: Document): unknown => {
   const value = isAlias(node) ? node.resolve(document) : node;
   return isScalar(value) ? value.value : undefined;
 };
+
+const nodeLine = (node: Node, lineCounter: LineCounter) =>
+  lineCounter.linePos(node.range?.[0] ?? 0).line;
 
 /**
  * Check the YAML mapping used to load packaged skills without rewriting metadata.
@@ -56,12 +60,20 @@ export default {
         });
       }
     } else if (isMap(document.contents)) {
-      const fields = new Map(
-        document.contents.items.map(
-          ({ key, value }) =>
-            [scalar(key, document), scalar(value, document)] as const
-        )
-      );
+      const fields = new Map<string, unknown>();
+      for (const { key, value } of document.contents.items) {
+        const field = scalar(key, document);
+        if (typeof field === "string" && isNode(key)) {
+          if (fields.has(field)) {
+            onError({
+              detail: "Map keys must be unique",
+              frontMatter: true,
+              lineNumber: nodeLine(key, lineCounter)
+            });
+          }
+          fields.set(field, scalar(value, document));
+        }
+      }
       const identifier = fields.get("name");
       const normalized =
         typeof identifier === "string" ? identifier.normalize("NFKC") : "";
@@ -100,7 +112,7 @@ export default {
             onError({
               detail: `No preceding anchor for *${node.source}.`,
               frontMatter: true,
-              lineNumber: lineCounter.linePos(node.range?.[0] ?? 0).line
+              lineNumber: nodeLine(node, lineCounter)
             });
           }
         }

@@ -54,6 +54,20 @@ test("accepts a Unicode name and a description aliased to a scalar", () => {
   ).toEqual([]);
 });
 
+test.each([
+  "description: Useful\n&field name: wrong\n*field : example",
+  "name: example\n&field description: ''\n*field : Useful"
+])(
+  "rejects a duplicate skill field supplied by an alias (case %#)",
+  (fields) => {
+    expect(
+      errors(".claude/skills/example/SKILL.md", `---\n${fields}\n---\n`)
+    ).toMatchObject([
+      { errorDetail: "Map keys must be unique", lineNumber: 4 }
+    ]);
+  }
+);
+
 test("leaves ordinary Markdown alone", () => {
   expect(errors("README.md", "# Title\n")).toEqual([]);
 });
