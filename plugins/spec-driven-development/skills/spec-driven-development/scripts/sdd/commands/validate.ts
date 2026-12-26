@@ -16,6 +16,10 @@ export const cmdValidate = (args: ParsedArgs): number => {
     fail(`FAIL: Unsupported option for validate: --${option}`);
     return 1;
   }
+  if (args.positionals.length > 1) {
+    fail("FAIL: validate accepts at most one spec path");
+    return 1;
+  }
   const specPathArg = commandSpecPath(args, 0, "spec_path");
   if (specPathArg === undefined || specPathArg.length === 0) {
     return 1;

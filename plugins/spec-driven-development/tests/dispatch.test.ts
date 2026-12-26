@@ -277,6 +277,16 @@ test.each([["--kind", "typo"], ["--kind", "spec"], ["--count"]])(
   }
 );
 
+test("validate rejects a second path before scanning documents", () => {
+  const result = runCli([
+    "validate",
+    repositoryPaths.sddFixtureRoot,
+    path.dirname(repositoryPaths.sddFixtureRoot)
+  ]);
+  expect(result.status).toBe(1);
+  expect(result.stdout).toBe("");
+});
+
 test("validate still accepts help", () => {
   const result = runCli(["validate", "--help"]);
   expect(result.status).toBe(0);
