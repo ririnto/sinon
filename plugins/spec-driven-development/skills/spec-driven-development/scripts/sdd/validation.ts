@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 
 import {
   extractDocumentTitle,
@@ -147,7 +147,7 @@ export const validateFrontmatterShape = (
 ];
 
 /**
- * Validates that each SPEC call target exists on disk.
+ * Validates that each SPEC call target is a file.
  */
 export const validateSpecLinks = (
   filePath: string,
@@ -155,7 +155,13 @@ export const validateSpecLinks = (
 ): readonly string[] => {
   const errors: string[] = [];
   for (const target of extractLinkTargets(data, filePath)) {
-    if (!existsSync(target.resolved)) {
+    try {
+      if (!statSync(target.resolved).isFile()) {
+        errors.push(
+          `FAIL [${filePath}]: call target is not a file: ${target.raw}`
+        );
+      }
+    } catch {
       errors.push(`FAIL [${filePath}]: call target not found: ${target.raw}`);
     }
   }
