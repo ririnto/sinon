@@ -11,6 +11,11 @@ import { validateDocument } from "../validation.js";
  * Runs the document validation command and returns the process exit code.
  */
 export const cmdValidate = (args: ParsedArgs): number => {
+  const [option] = Object.keys(args.options);
+  if (option !== undefined) {
+    fail(`FAIL: Unsupported option for validate: --${option}`);
+    return 1;
+  }
   const specPathArg = commandSpecPath(args, 0, "spec_path");
   if (specPathArg === undefined || specPathArg.length === 0) {
     return 1;

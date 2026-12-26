@@ -9,6 +9,23 @@ import { expect, test, vi } from "vitest";
 import { main } from "../skills/spec-driven-development/scripts/sdd/cli.js";
 import { repositoryPaths } from "./test-support/paths.js";
 
+const runCli = (args: readonly string[]) =>
+  spawnSync(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      fileURLToPath(
+        new URL(
+          "../skills/spec-driven-development/scripts/sdd.ts",
+          import.meta.url
+        )
+      ),
+      ...args
+    ],
+    { encoding: "utf-8" }
+  );
+
 test("generate-diagram prints the linked fixture", () => {
   using output = vi.spyOn(console, "log").mockImplementation(() => {});
   using errors = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -233,22 +250,7 @@ test.each([
     path.join(specRoot, "SPEC.md"),
     `---\ndescription: Example.\nlast_updated: ${date}\nstatus: implemented\ncall: []\n---\n\n# Example\n`
   );
-  const result = spawnSync(
-    process.execPath,
-    [
-      "--import",
-      "tsx",
-      fileURLToPath(
-        new URL(
-          "../skills/spec-driven-development/scripts/sdd.ts",
-          import.meta.url
-        )
-      ),
-      "validate",
-      specRoot
-    ],
-    { encoding: "utf-8" }
-  );
+  const result = runCli(["validate", specRoot]);
   expect(result.status).toBe(status);
   if (status === 1) {
     expect(result.stderr).toContain("last_updated must be a calendar date");
@@ -257,3 +259,42 @@ test.each([
     expect(result.stderr).toBe("");
   }
 });
+
+test.each([["--kind", "typo"], ["--kind", "spec"], ["--count"]])(
+  "validate rejects the unsupported option %s",
+  (...options) => {
+    const [option] = options;
+    const result = runCli([
+      "validate",
+      repositoryPaths.sddFixtureRoot,
+      ...options
+    ]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      `Unsupported option for validate: ${option}`
+    );
+    expect(result.stdout).toBe("");
+  }
+);
+
+test("validate still accepts help", () => {
+  const result = runCli(["validate", "--help"]);
+  expect(result.status).toBe(0);
+  expect(result.stderr).toContain("validate [spec_path]");
+});
+
+test.each(["list-tags", "list-frontmatter"])(
+  "%s still filters documents by kind",
+  (command) => {
+    const result = runCli([
+      command,
+      repositoryPaths.sddFixtureRoot,
+      "--kind",
+      "research"
+    ]);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toContain("research");
+    expect(result.stdout).not.toContain("ingest");
+  }
+);
