@@ -180,6 +180,24 @@ test("validate reports an invalid status and exits nonzero", () => {
   expect(errors).toHaveBeenCalledWith(expect.stringContaining("status"));
 });
 
+test("validate rejects a directory named SPEC.md as a call target", () => {
+  using scratch = mkdtempDisposableSync(
+    path.join(tmpdir(), "sinon-sdd-call-target-")
+  );
+  const specRoot = path.join(scratch.path, "spec");
+  const callerPath = path.join(specRoot, "SPEC.md");
+  mkdirSync(path.join(specRoot, "callee", "SPEC.md"), { recursive: true });
+  writeFileSync(
+    callerPath,
+    '---\ndescription: Example.\nlast_updated: "2026-10-23"\nstatus: draft\ncall:\n  - ./callee/SPEC.md\n---\n\n# Caller\n'
+  );
+  using errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  expect(main(["validate", specRoot])).toBe(1);
+  expect(errors.mock.calls).toEqual([
+    [`FAIL [${callerPath}]: call target is not a file: ./callee/SPEC.md`]
+  ]);
+});
+
 test("generate-diagram prints the containing directory when the title is missing", () => {
   using scratch = mkdtempDisposableSync(
     path.join(tmpdir(), "sinon-sdd-untitled-")
