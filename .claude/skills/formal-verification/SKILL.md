@@ -18,6 +18,10 @@ pnpm check:promtool
 pnpm check:statecharts
 ```
 
+After TLC succeeds, `pnpm check:promtool` [replays the graph](scripts/replay.ts) against the runner.
+Each external event gets one turn for the runner's promise reactions before the next input.
+On a mismatch, use the reported event prefix to reproduce it.
+Extra TLC arguments select a model-only run so callers can request a custom dump or partial exploration.
 Read the counterexample trace and the transition names in the model when interpreting a TLC counterexample or updating a Mermaid projection.
 `pnpm check:statecharts` checks the Mermaid and SVG files without writing them.
 Run `pnpm fix:statecharts` to regenerate them from TLC transitions.

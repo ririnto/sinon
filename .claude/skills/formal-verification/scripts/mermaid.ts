@@ -1,58 +1,18 @@
+import { parseGraph } from "./graph.ts";
 import type { models } from "./tlc.ts";
-
-interface State {
-  readonly initial: boolean;
-  readonly values: Readonly<Record<string, string>>;
-  readonly label: string;
-}
 
 export const projectGraph = (
   graph: string,
   current: string,
   view: (typeof models)[number]["view"]
 ): string => {
-  const states = new Map<string, State>();
-  const transitions: { from: string; to: string; action: string }[] = [];
-  for (const raw of graph.split("\n")) {
-    const line = raw.trim();
-    const edge =
-      /^(?<from>-?\d+) -> (?<to>-?\d+) \[label=(?<label>"(?:\\.|[^"\\])*")/u.exec(
-        line
-      );
-    const node =
-      /^(?<id>-?\d+) \[label=(?<label>"(?:\\.|[^"\\])*")(?<options>.*)$/u.exec(
-        line
-      );
-    if (edge?.groups) {
-      transitions.push({
-        from: edge.groups.from,
-        to: edge.groups.to,
-        action: String(JSON.parse(edge.groups.label)).split("(")[0]
-      });
-    } else if (node?.groups) {
-      const values = Object.fromEntries(
-        [
-          ...String(JSON.parse(node.groups.label)).matchAll(
-            /^\/\\ (?<name>\w+) = (?<value>.+)$/gmu
-          )
-        ].map(({ groups }) => {
-          const value = groups?.value ?? "";
-          return [
-            groups?.name ?? "",
-            value.startsWith('"') ? String(JSON.parse(value)) : value
-          ];
-        })
-      );
-      states.set(node.groups.id, {
-        initial: node.groups.options.includes("style = filled"),
-        values,
-        label: view.state(values)
-      });
-    } else if (/^-?\d+ (?:->|\[)/u.test(line)) {
-      throw new Error(`Unsupported TLC graph entry: ${line}`);
-    }
-  }
-
+  const { states: nodes, transitions } = parseGraph(graph);
+  const states = new Map(
+    [...nodes].map(([id, node]) => [
+      id,
+      { ...node, label: view.state(node.values) }
+    ])
+  );
   const labels = new Set(
     [...states.values()].map(({ label }) => label).toSorted()
   );
@@ -92,7 +52,7 @@ export const projectGraph = (
     if (start.label !== end.label) {
       const arrow = `  ${ids.get(start.label)} --> ${ids.get(end.label)}`;
       const names = steps.get(arrow) ?? new Set<string>();
-      names.add(view.step(action, start.values));
+      names.add(view.step(action.split("(")[0], start.values));
       steps.set(arrow, names);
     }
   }
