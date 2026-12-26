@@ -189,7 +189,7 @@ test("validate rejects a directory named SPEC.md as a call target", () => {
   mkdirSync(path.join(specRoot, "callee", "SPEC.md"), { recursive: true });
   writeFileSync(
     callerPath,
-    '---\ndescription: Example.\nlast_updated: "2026-10-23"\nstatus: draft\ncall:\n  - ./callee/SPEC.md\n---\n\n# Caller\n'
+    "---\ndescription: Example.\nlast_updated: 2026-10-23\nstatus: draft\ncall:\n  - ./callee/SPEC.md\n---\n\n# Caller\n"
   );
   using errors = vi.spyOn(console, "error").mockImplementation(() => {});
   expect(main(["validate", specRoot])).toBe(1);
