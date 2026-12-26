@@ -52,11 +52,16 @@ const validateStringFields = (
       );
     }
   }
-  if (
-    typeof data.last_updated === "string" &&
-    !ISO_DATE_RE.test(data.last_updated)
-  ) {
-    errors.push(`FAIL [${filePath}]: last_updated must be YYYY-MM-DD`);
+  if (typeof data.last_updated === "string") {
+    if (ISO_DATE_RE.test(data.last_updated)) {
+      const timestamp = `${data.last_updated}T00:00:00.000Z`;
+      const date = new Date(timestamp);
+      if (Number.isNaN(date.getTime()) || date.toISOString() !== timestamp) {
+        errors.push(`FAIL [${filePath}]: last_updated must be a calendar date`);
+      }
+    } else {
+      errors.push(`FAIL [${filePath}]: last_updated must be YYYY-MM-DD`);
+    }
   }
   return errors;
 };

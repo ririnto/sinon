@@ -1,6 +1,8 @@
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { expect, test, vi } from "vitest";
 
@@ -215,4 +217,43 @@ test("generate-diagram prints the containing directory when the title is missing
     ['flowchart TD\n  untitled_SPEC_md["untitled"]']
   ]);
   expect(errors).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["2024-02-29", 0],
+  ["2000-02-29", 0],
+  ["1900-02-29", 1],
+  ["2026-04-31", 1],
+  ["2026-13-01", 1]
+])("validate checks last_updated calendar date %s", (date, status) => {
+  using scratch = mkdtempDisposableSync(path.join(tmpdir(), "sdd-date-"));
+  const specRoot = path.join(scratch.path, "spec");
+  mkdirSync(specRoot);
+  writeFileSync(
+    path.join(specRoot, "SPEC.md"),
+    `---\ndescription: Example.\nlast_updated: ${date}\nstatus: implemented\ncall: []\n---\n\n# Example\n`
+  );
+  const result = spawnSync(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      fileURLToPath(
+        new URL(
+          "../skills/spec-driven-development/scripts/sdd.ts",
+          import.meta.url
+        )
+      ),
+      "validate",
+      specRoot
+    ],
+    { encoding: "utf-8" }
+  );
+  expect(result.status).toBe(status);
+  if (status === 1) {
+    expect(result.stderr).toContain("last_updated must be a calendar date");
+  } else {
+    expect(result.stdout).toContain("- Passed: 1");
+    expect(result.stderr).toBe("");
+  }
 });
