@@ -44,7 +44,7 @@ For a single Markdown file, pass `--no-globs` to suppress the configured reposit
 | Harness installation, profiles, and custom lint rules | `pnpm check:test rules plugins/harness/tooling/pnpm plugins/harness/tests` | Materialized configurations, hook entry points, and lint diagnostics run against temporary consumer projects. |
 | Specification commands | `pnpm check:test plugins/spec-driven-development/tests` | Command fixtures exercise frontmatter queries, validation, links, filtering, and diagram generation. |
 | Promtool release verification and process handling | `pnpm check:test plugins/observability-assets/tests/promtool` | Shell probes exercise integrity checks and child-process behavior. |
-| Promtool lifecycle models | `pnpm check:promtool` | TLC checks bounded download and child lifecycle models. |
+| Promtool lifecycle models | `pnpm check:models` | TLC checks bounded download and child lifecycle models. |
 | Prometheus rule examples | `pnpm check:network:promtool-fixtures` | The verified official executable checks the limits and runs their expected alert cases. |
 | TypeScript source | `pnpm check:typecheck` | The root, GitHub and formal verification projects pass without emitting files. |
 | Source lint, formatting, and React effect policy | `pnpm check:ultracite` | Root source and Harness tooling pass their configured lint and formatting checks, including the React effect policy. |
@@ -65,7 +65,8 @@ See [Copy Markdownlint rules](copy-markdown-rules.md) for the copyable sources a
 The [Harness pnpm reference](../plugins/harness/docs/tools/pnpm.md) explains differences between root checks and installed profile checks.
 The [state-machine inventory](state-machines.md) maps maintained lifecycles to their source and verification.
 The [formal verification package](../.claude/skills/formal-verification/SKILL.md) records model assumptions and source mappings.
-Run `pnpm check:promtool` to check both models, or use the root `check:promtool:download` and `check:promtool:child` scripts individually.
+Run `pnpm check:models` to check both models.
+Pass `DownloadLifecycle` or `ChildLifecycle` to check one model.
 The [formal verification package](../.claude/skills/formal-verification/package.json) owns the model and chart commands and their dependencies.
 The [Observability Assets manifest](../plugins/observability-assets/package.json) owns the fixture command and the Promtool release pin.
 TLC checks the finite models without network access and removes its temporary state files after each run.

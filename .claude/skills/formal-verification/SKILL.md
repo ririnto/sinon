@@ -14,11 +14,11 @@ From the repository root, use the installed workspace dependencies.
 
 ```sh
 pnpm check:formal-layout
-pnpm check:promtool
+pnpm check:models
 pnpm check:statecharts
 ```
 
-After TLC succeeds, `pnpm check:promtool` [replays the graph](scripts/replay.ts) against the runner.
+After TLC succeeds, `pnpm check:models` [replays the graph](scripts/replay.ts) against the runner.
 Each external event gets one turn for the runner's promise reactions before the next input.
 On a mismatch, use the reported event prefix to reproduce it.
 Extra TLC arguments select a model-only run so callers can request a custom dump or partial exploration.

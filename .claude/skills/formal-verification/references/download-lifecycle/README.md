@@ -10,7 +10,7 @@ On failure, the runner must signal cancellation, wait for both requests to settl
 - [Mermaid source](DownloadLifecycle.mmd)
 - [Statechart view](../../scripts/download-lifecycle/view.ts)
 
-Run `pnpm check:promtool:download` from the repository root.
+Run `pnpm check:models DownloadLifecycle` from the repository root.
 The [replay](../../scripts/download-lifecycle/replay.ts) drives `downloadReleaseAssets` through 38 input schedules with controlled requests and response streams.
 Either asset can fail at the request, fail during the body read, or succeed.
 After each input, the replay checks both cancellation signals and whether the operation is still pending, returned the ordered payloads, or rejected with the original error.
