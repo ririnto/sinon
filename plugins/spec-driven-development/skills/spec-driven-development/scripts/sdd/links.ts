@@ -1,7 +1,7 @@
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { coerceString, isRecord } from "./infrastructure.js";
+import { isRecord } from "./infrastructure.js";
 import { URL_SCHEME_RE } from "./shared.js";
 import type { JsonRecord } from "./shared.js";
 
@@ -92,7 +92,9 @@ export const extractCallPath = (rawCall: unknown): string => {
   if (typeof rawCall === "string") {
     return rawCall;
   }
-  return isRecord(rawCall) ? coerceString(rawCall.path ?? "") : "";
+  return isRecord(rawCall) && typeof rawCall.path === "string"
+    ? rawCall.path
+    : "";
 };
 
 /**

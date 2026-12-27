@@ -217,6 +217,46 @@ test("validate rejects a directory named SPEC.md as a call target", () => {
   ]);
 });
 
+test.each([
+  ["./callee/SPEC.md", true],
+  ["path: ./callee/SPEC.md", true],
+  ["path: [./callee/SPEC.md]", false]
+])("SPEC dependency consumers accept only scalar paths: %s", (call, valid) => {
+  using scratch = mkdtempDisposableSync(
+    path.join(tmpdir(), "sinon-sdd-call-path-")
+  );
+  const specRoot = path.join(scratch.path, "spec");
+  const calleePath = path.join(specRoot, "callee", "SPEC.md");
+  mkdirSync(path.dirname(calleePath), { recursive: true });
+  writeFileSync(
+    path.join(specRoot, "SPEC.md"),
+    `---\ndescription: Example.\nlast_updated: 2026-10-23\nstatus: draft\ncall:\n  - ${call}\n---\n\n# Caller\n`
+  );
+  writeFileSync(
+    calleePath,
+    "---\ndescription: Example.\nlast_updated: 2026-10-23\nstatus: draft\ncall: []\n---\n\n# Callee\n"
+  );
+  const validation = runCli(["validate", specRoot]);
+  expect(validation.status).toBe(valid ? 0 : 1);
+  if (!valid) {
+    expect(validation.stderr).toContain(
+      "call entries must be relative SPEC.md links"
+    );
+  }
+  const diagram = runCli(["generate-diagram", specRoot]);
+  expect(diagram.status).toBe(0);
+  expect(diagram.stdout.includes("-->")).toBe(valid);
+  const inbound = runCli([
+    "list-frontmatter",
+    specRoot,
+    "--inbound-of",
+    calleePath,
+    "--jsonl"
+  ]);
+  expect(inbound.status).toBe(0);
+  expect(inbound.stdout.trim().length > 0).toBe(valid);
+});
+
 test("generate-diagram prints the containing directory when the title is missing", () => {
   using scratch = mkdtempDisposableSync(
     path.join(tmpdir(), "sinon-sdd-untitled-")
