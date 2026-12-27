@@ -9,10 +9,10 @@ The existing process tests exercise runtime behavior.
 Run the checks from the repository root after installing workspace dependencies.
 
 ```sh
-pnpm check:promtool
+pnpm check:models
 ```
 
-From the repository root, run `pnpm check:promtool:child` or `pnpm check:promtool:download` to check one model.
+From the repository root, run `pnpm check:models ChildLifecycle` or `pnpm check:models DownloadLifecycle` to check one model.
 Extra TLC arguments are forwarded and relative paths use the directory from which pnpm was invoked.
 
 ## Download lifecycle

@@ -10,7 +10,7 @@ It also checks that the runner forwards signals in order, including a signal rec
 - [Mermaid source](ChildLifecycle.mmd)
 - [Statechart view](../../scripts/child-lifecycle/view.ts)
 
-Run `pnpm check:promtool:child` from the repository root.
+Run `pnpm check:models ChildLifecycle` from the repository root.
 The [replay](../../scripts/child-lifecycle/replay.ts) drives `execute` through 202 input schedules starting with and without a known PID.
 It substitutes a child for the spawn call, invokes the runner's signal listeners, and checks forwarding attempts, cleanup and the result after each input.
 It also checks that unrelated listeners for both signals stay registered.
