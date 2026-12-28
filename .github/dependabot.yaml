@@ -21,8 +21,6 @@ updates:
     directory: /plugins/harness/tooling/kotlin
     schedule:
       interval: daily
-    cooldown:
-      default-days: 1
     groups:
       kotlin-toolchain:
         patterns:
