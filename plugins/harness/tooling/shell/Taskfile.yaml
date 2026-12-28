@@ -25,9 +25,12 @@ tasks:
     env:
       GOWORK: "off"
     vars:
-      FILES:
+      TRACKED_FILES:
         sh: >-
           git ls-files -z -- '*.sh' ':(exclude,glob)**/vendor/**' ':(exclude,glob)**/third_party/**' ':(exclude,glob)**/generated/**' ':(exclude,attr:linguist-generated)' ':(exclude,attr:linguist-generated=true)' ':(exclude,attr:linguist-vendored)' ':(exclude,attr:linguist-vendored=true)'
+      FILES:
+        ref: 'splitList "\x00" .TRACKED_FILES | compact'
     cmds:
-      - >-
-        {{if .FILES}}{{.command}} {{range (splitList "\x00" .FILES | compact)}}{{. | shellQuote}} {{end}}{{end}}
+      - for:
+          var: FILES
+        cmd: "{{.command}} {{.ITEM | shellQuote}}"

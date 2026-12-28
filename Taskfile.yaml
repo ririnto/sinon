@@ -16,8 +16,11 @@ tasks:
   shfmt:
     internal: true
     vars:
-      FILES:
+      TRACKED_FILES:
         sh: git ls-files -z -- '*.sh'
+      FILES:
+        ref: 'splitList "\x00" .TRACKED_FILES | compact'
     cmds:
-      - >-
-        {{if .FILES}}go tool shfmt {{.mode}} -- {{range (splitList "\x00" .FILES | compact)}}{{. | shellQuote}} {{end}}{{end}}
+      - for:
+          var: FILES
+        cmd: go tool shfmt {{.mode}} -- {{.ITEM | shellQuote}}
