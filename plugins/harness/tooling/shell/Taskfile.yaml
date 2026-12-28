@@ -24,16 +24,10 @@ tasks:
     internal: true
     env:
       GOWORK: "off"
-    set:
-      - pipefail
+    vars:
+      FILES:
+        sh: >-
+          git ls-files -z -- '*.sh' ':(exclude,glob)**/vendor/**' ':(exclude,glob)**/third_party/**' ':(exclude,glob)**/generated/**' ':(exclude,attr:linguist-generated)' ':(exclude,attr:linguist-generated=true)' ':(exclude,attr:linguist-vendored)' ':(exclude,attr:linguist-vendored=true)'
     cmds:
-      - |-
-        git ls-files -z -- '*.sh' \
-          ':(exclude,glob)**/vendor/**' \
-          ':(exclude,glob)**/third_party/**' \
-          ':(exclude,glob)**/generated/**' \
-          ':(exclude,attr:linguist-generated)' \
-          ':(exclude,attr:linguist-generated=true)' \
-          ':(exclude,attr:linguist-vendored)' \
-          ':(exclude,attr:linguist-vendored=true)' |
-          xargs -0 -r {{.command}}
+      - >-
+        {{if .FILES}}{{.command}} {{range (splitList "\x00" .FILES | compact)}}{{. | shellQuote}} {{end}}{{end}}
