@@ -15,7 +15,7 @@ tasks:
 
   shfmt:
     internal: true
+    set:
+      - pipefail
     cmds:
-      - |-
-        set -o pipefail
-        git ls-files -z -- '*.sh' | xargs -0 -r go tool shfmt {{.mode}} --
+      - git ls-files -z -- '*.sh' | xargs -0 -r go tool shfmt {{.mode}} --
