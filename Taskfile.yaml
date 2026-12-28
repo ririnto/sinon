@@ -15,7 +15,9 @@ tasks:
 
   shfmt:
     internal: true
-    set:
-      - pipefail
+    vars:
+      FILES:
+        sh: git ls-files -z -- '*.sh'
     cmds:
-      - git ls-files -z -- '*.sh' | xargs -0 -r go tool shfmt {{.mode}} --
+      - >-
+        {{if .FILES}}go tool shfmt {{.mode}} -- {{range (splitList "\x00" .FILES | compact)}}{{. | shellQuote}} {{end}}{{end}}
