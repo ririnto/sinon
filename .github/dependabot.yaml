@@ -5,7 +5,7 @@ updates:
     schedule:
       interval: daily
     cooldown:
-      default-days: 3
+      default-days: 1
     ignore:
       - dependency-name: "@types/node"
         update-types:
@@ -21,6 +21,8 @@ updates:
     directory: /plugins/harness/tooling/kotlin
     schedule:
       interval: daily
+    cooldown:
+      default-days: 1
     groups:
       kotlin-toolchain:
         patterns:
