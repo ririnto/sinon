@@ -24,9 +24,10 @@ tasks:
     internal: true
     env:
       GOWORK: "off"
+    set:
+      - pipefail
     cmds:
       - |-
-        set -o pipefail
         git ls-files -z -- '*.sh' \
           ':(exclude,glob)**/vendor/**' \
           ':(exclude,glob)**/third_party/**' \
