@@ -16,5 +16,5 @@ catalog:
   oxfmt: ^0.84.0
   oxlint: ^1.99.0
   tsrs: ^7.1.0
-  ultracite: ^8.4.1
+  ultracite: ^8.4.2
   vitest: ^5.1.2
