@@ -33,8 +33,8 @@ const readObject = (
     }
     try {
       document = JSON.parse(readFileSync(location, "utf-8"));
-    } catch {
-      throw new Error(`${file}: expected readable JSON`);
+    } catch (error) {
+      throw new Error(`${file}: expected readable JSON`, { cause: error });
     }
   } else {
     document = JSON.parse(
