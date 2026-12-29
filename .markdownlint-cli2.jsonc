@@ -29,13 +29,13 @@
   },
   "customRules": [
     "rules/body-title.ts",
-    "rules/no-box-drawing.ts",
-    "rules/no-em-dash.ts",
-    "rules/no-relative-skill-links.ts",
+    "plugins/harness/tooling/pnpm/rules/no-box-drawing.ts",
+    "plugins/harness/tooling/pnpm/rules/no-em-dash.ts",
+    "plugins/harness/tooling/pnpm/rules/no-relative-skill-links.ts",
     "rules/plugin-instruction-links.ts",
     "plugins/harness/tooling/pnpm/rules/prose-format.ts",
     "rules/skill-frontmatter.ts",
-    "rules/table-separators.ts"
+    "plugins/harness/tooling/pnpm/rules/table-separators.ts"
   ],
   "gitignore": true,
   "globs": ["**/*.md"],

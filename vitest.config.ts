@@ -10,9 +10,7 @@ export default defineConfig({
     exclude: [
       ...configDefaults.exclude,
       "**/.claude/worktrees/**",
-      "**/.worktrees/**",
-      "plugins/harness/tooling/pnpm/rules/no-box-drawing.test.ts",
-      "plugins/harness/tooling/pnpm/rules/no-em-dash.test.ts"
+      "**/.worktrees/**"
     ],
     include: [
       "{.github/scripts,rules}/**/*.test.ts",

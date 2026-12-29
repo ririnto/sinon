@@ -723,7 +723,10 @@ test("a copied local box drawing rule preserves its diagnostics through CLI2", a
   const directory = temporary.path;
   await waitForFixtureTasks([
     cp(
-      path.join(repositoryRoot, "rules/no-box-drawing.ts"),
+      path.join(
+        repositoryRoot,
+        "plugins/harness/tooling/pnpm/rules/no-box-drawing.ts"
+      ),
       path.join(directory, "no-box-drawing.ts")
     ),
     writeFile(
