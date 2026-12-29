@@ -18,4 +18,4 @@ node -e 'process.stdout.write("# Tree\n\n\u2500 root\n")' |
 
 The ASCII tree exits 0.
 The U+2500 fixture exits 1 and reports `docs/no-box-drawing` on line 3, column 1.
-Run `pnpm exec vitest run rules/no-box-drawing.test.ts` and your repository's Markdown check.
+In your repository, run `pnpm exec vitest run rules/no-box-drawing.test.ts` and the Markdown check.

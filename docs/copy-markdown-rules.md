@@ -41,11 +41,12 @@ In Sinon, run `pnpm check:test rules/markdownlint-cli2.test.ts` for the copied-s
 ## Character rules
 
 Copy the files for each rule you adopt into your repository's `rules/` directory.
+Sinon loads these same sources from the Harness pnpm profile.
 
 | Rule | Files |
 | --- | --- |
-| `docs/no-box-drawing` | [Rule](../rules/no-box-drawing.ts), [test](../rules/no-box-drawing.test.ts), and [license](../rules/no-box-drawing.LICENSE) |
-| `docs/no-em-dash` | [Rule](../rules/no-em-dash.ts), [prose helper](../rules/markdown-prose.ts), [test](../rules/no-em-dash.test.ts), and [license](../rules/no-em-dash.LICENSE) |
+| `docs/no-box-drawing` | [Rule](../plugins/harness/tooling/pnpm/rules/no-box-drawing.ts), [test](../plugins/harness/tooling/pnpm/rules/no-box-drawing.test.ts), and [license](../plugins/harness/tooling/pnpm/rules/no-box-drawing.LICENSE) |
+| `docs/no-em-dash` | [Rule](../plugins/harness/tooling/pnpm/rules/no-em-dash.ts), [prose helper](../plugins/harness/tooling/pnpm/rules/markdown-prose.ts), [test](../plugins/harness/tooling/pnpm/rules/no-em-dash.test.ts), and [license](../plugins/harness/tooling/pnpm/rules/no-em-dash.LICENSE) |
 
 For each rule you copy, add its TypeScript path to `customRules` and enable its ID in `config`.
 Use the [working configuration](../.markdownlint-cli2.jsonc) as a reference and keep your existing rules.
