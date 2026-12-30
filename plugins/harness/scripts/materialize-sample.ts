@@ -20,8 +20,9 @@ const samples = [
 
 type Sample = (typeof samples)[number];
 
-const isSample = (value: string): value is Sample =>
-  samples.some((sample) => sample === value);
+const sampleNames = new Set<string>(samples);
+
+const isSample = (value: string): value is Sample => sampleNames.has(value);
 
 const generated = new Set([
   ".git",
