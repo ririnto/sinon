@@ -225,10 +225,7 @@ export const siblingGaps = (
       callback = callback.parent;
     }
     const call = callback.parent;
-    if (
-      call?.type !== "CallExpression" ||
-      !call.arguments.some((argument) => argument === callback)
-    ) {
+    if (call?.type !== "CallExpression" || !call.arguments.includes(callback)) {
       return [];
     }
     const suite = registration(call, context);

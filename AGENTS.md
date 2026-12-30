@@ -17,6 +17,11 @@ Name read-only validation scripts `check:<scope>` and source-writing counterpart
 Write repository guidance and agent handoffs in English.
 Place an enforceable policy in the owning tool or check rather than repeating it in instructions.
 Keep focused checks read-only and use temporary directories for fixtures.
+Test observable behavior through actual consumers, commands, or rendered interfaces.
+Remove tests that merely compare fixed source or configuration strings or restate declared inputs.
+Document workflows, reasons, and non-obvious contracts instead of duplicating values discoverable in code, configuration, or CLI help.
+Keep code self-explanatory and omit redundant comments.
+Preserve mandatory notices, non-obvious safety constraints, and actual security or output contracts.
 Migrate callers with their replacement and retain compatibility only for an external contract.
 
 Carry authorized work to the consumer entry point and report observed evidence and limitations.
