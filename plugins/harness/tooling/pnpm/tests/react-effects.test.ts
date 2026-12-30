@@ -200,7 +200,12 @@ test("root and materialized configs report adopted policies as errors", async ({
     path.join(directory, "node_modules"),
     "dir"
   );
-  const policyCases = [
+  const policyCases: readonly (readonly [
+    string,
+    string,
+    readonly string[],
+    string
+  ])[] = [
     [
       "direct.tsx",
       'import { useEffect } from "react"; export function useDirectEffect() { useEffect(() => {}); }',
@@ -303,7 +308,7 @@ test("root and materialized configs report adopted policies as errors", async ({
       ["oxc(no-accumulating-spread)"],
       "const items = [1, 2]; const copy = [...items]; copy.reduce((acc: number[], item) => { acc.push(item); return acc; }, []);"
     ]
-  ] as const;
+  ];
   await waitForFixtureTasks(
     policyCases.flatMap(([filename, text, , negative]) => [
       writeFile(path.join(directory, filename), `${text}\n`),
@@ -337,8 +342,7 @@ test("root and materialized configs report adopted policies as errors", async ({
             (code?.startsWith("react(") === true ||
               code?.startsWith("react-hooks(") === true) &&
             !policyCases.some(
-              ([file, , codes]) =>
-                filename === file && codes.some((expected) => expected === code)
+              ([file, , codes]) => filename === file && codes.includes(code)
             )
         )
       ).toEqual([]);
