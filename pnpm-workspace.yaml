@@ -47,7 +47,7 @@ catalog:
   storybook: ^11.1.0
   tar: ^8.2.3
   tsrs: ^7.1.0
-  tsx: ^4.23.16
+  tsx: ^4.23.18
   typescript: ^7.1.2
   ultracite: ^8.4.2
   vite: ^8.4.6
