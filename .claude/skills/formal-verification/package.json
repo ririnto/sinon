@@ -5,6 +5,7 @@
   "scripts": {
     "check": "run-p check:*",
     "check:layout": "node scripts/check-layout.ts",
+    "check:lean": "lean -DwarningAsError=true assets/child-lifecycle/ChildResult.lean",
     "check:model": "node scripts/check.ts",
     "check:statecharts": "node scripts/render-statecharts.ts --check",
     "check:typecheck": "tsc",
@@ -12,6 +13,7 @@
     "render:statechart:promtool": "node scripts/render-statecharts.ts"
   },
   "devDependencies": {
+    "@lean-plugin/cli": "catalog:",
     "@tlaplus-plugin/cli": "catalog:",
     "@tsconfig/node-lts": "catalog:",
     "@types/node": "catalog:",
