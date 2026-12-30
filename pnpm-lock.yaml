@@ -186,6 +186,9 @@ catalogs:
     '@google/design.md':
       specifier: ^0.5.0
       version: 0.5.0
+    '@lean-plugin/cli':
+      specifier: ^4.38.0-2026.12.21.1
+      version: 4.38.0-2026.12.21.1
     '@oxlint/plugins':
       specifier: ^1.100.0
       version: 1.100.0
@@ -320,6 +323,9 @@ importers:
 
   .claude/skills/formal-verification:
     devDependencies:
+      '@lean-plugin/cli':
+        specifier: 'catalog:'
+        version: 4.38.0-2026.12.21.1
       '@tlaplus-plugin/cli':
         specifier: 'catalog:'
         version: 1.8.0-2026.12.21.1
@@ -560,6 +566,44 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@lean-plugin/cli@4.38.0-2026.12.21.1':
+    resolution: {integrity: sha512-7e4gNNBjPBbPUjMLNCOmPe8dz2s3cRZK9vMOzX5fNhqaAp8OSXbTkQpBK+6Na8ukQ/ZM02CN86RdFLP9SO5bZA==}
+    engines: {node: '>=24'}
+    hasBin: true
+
+  '@lean-plugin/runtime.darwin-arm64@4.38.0-rc2.1':
+    resolution: {integrity: sha512-LYMQmDdxvsrnDj4suIG+rGNaBxIi43IJsH4O/c0m2iGGHjxVuZoTpeqHaVEgUX5dhTHm720tbHCunbA1z52LPw==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@lean-plugin/runtime.darwin-x64@4.38.0-rc2.1':
+    resolution: {integrity: sha512-RonbWMPJeN9ZsBSxExiVapBEw5xBzrVkEBlXKNg+CO1l2PZvRbZ8+D0/yRAMFJSWEXf13KLdDLwVCXya8qIKVA==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@lean-plugin/runtime.linux-arm64-gnu@4.38.0-rc2.1':
+    resolution: {integrity: sha512-T4dmFgSJbc75HqQiCepCaRwI/zmjAiDWpi4aKR1QQXldwleXVvSM7Q5ihWp0i5IuQH1/YgrKyjqbVQCPH+3qgw==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@lean-plugin/runtime.linux-x64-gnu@4.38.0-rc2.1':
+    resolution: {integrity: sha512-ZafQezDw9M/jiaiMk8u8RGwELLluYGZ/KwNQ3NHjewQiBY44vai+pudNGeWR8SMSdUah4Q4UsPPW71ISCOTNKg==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@lean-plugin/runtime.part1@4.38.0-rc2.1':
+    resolution: {integrity: sha512-iwjOid2HlKcaPKPoSg5bejxvMW3YqKAYK2CT0Fm0d8D372SOzcCiOBqTMNsMocwFIHBl6DKmEujjGTiGAjal9w==}
+
+  '@lean-plugin/runtime.part2@4.38.0-rc2.1':
+    resolution: {integrity: sha512-GE3F5hgM0FA74H5oAsdJ8iWqKVowees4PE8UXWZ56D1xrtaRguf1E0zFynLazm+MkZQSqSRg032x9B8428nHKA==}
+
+  '@lean-plugin/runtime@4.38.0-rc2.1':
+    resolution: {integrity: sha512-ADSW14y0QZWVHtVu48r27BIuAMVaSJ2WgSMPKMyLwhoSgFroju7pbx4V2NBkENrR4TqbU6KTbF6tW0OU7B3MRw==}
+    engines: {node: '>=24'}
+    hasBin: true
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -2390,6 +2434,37 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@lean-plugin/cli@4.38.0-2026.12.21.1':
+    dependencies:
+      lean-plugin-runtime: '@lean-plugin/runtime@4.38.0-rc2.1'
+      zod: 4.6.7
+
+  '@lean-plugin/runtime.darwin-arm64@4.38.0-rc2.1':
+    optional: true
+
+  '@lean-plugin/runtime.darwin-x64@4.38.0-rc2.1':
+    optional: true
+
+  '@lean-plugin/runtime.linux-arm64-gnu@4.38.0-rc2.1':
+    optional: true
+
+  '@lean-plugin/runtime.linux-x64-gnu@4.38.0-rc2.1':
+    optional: true
+
+  '@lean-plugin/runtime.part1@4.38.0-rc2.1': {}
+
+  '@lean-plugin/runtime.part2@4.38.0-rc2.1': {}
+
+  '@lean-plugin/runtime@4.38.0-rc2.1':
+    dependencies:
+      '@lean-plugin/runtime.part1': 4.38.0-rc2.1
+      '@lean-plugin/runtime.part2': 4.38.0-rc2.1
+    optionalDependencies:
+      '@lean-plugin/runtime.darwin-arm64': 4.38.0-rc2.1
+      '@lean-plugin/runtime.darwin-x64': 4.38.0-rc2.1
+      '@lean-plugin/runtime.linux-arm64-gnu': 4.38.0-rc2.1
+      '@lean-plugin/runtime.linux-x64-gnu': 4.38.0-rc2.1
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:

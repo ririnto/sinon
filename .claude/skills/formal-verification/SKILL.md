@@ -1,6 +1,6 @@
 ---
 name: formal-verification
-description: Check the Promtool runner's bounded TLA+ models when asset downloads, child-process signaling, or cleanup order changes.
+description: Check the Promtool runner's TLA+ models and Lean result proof when downloads, signaling, or cleanup order changes.
 ---
 
 # Formal verification
@@ -15,6 +15,7 @@ From the repository root, use the installed workspace dependencies.
 ```sh
 pnpm check:formal-layout
 pnpm check:models
+pnpm check:proofs
 pnpm check:statecharts
 ```
 
@@ -26,3 +27,4 @@ Read the counterexample trace and the transition names in the model when interpr
 `pnpm check:statecharts` checks the Mermaid and SVG files without writing them.
 Run `pnpm fix:statecharts` to regenerate them from TLC transitions.
 The models bound the modeled interleavings and do not replace the runner's process and archive tests.
+The Lean proof checks first-signal retention and result precedence over arbitrary finite signal histories.
