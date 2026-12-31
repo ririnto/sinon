@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring Cloud Data Flow:
       version: 2.11.5
       url:

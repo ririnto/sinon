@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring Framework:
       version: 7.0.9
       url:

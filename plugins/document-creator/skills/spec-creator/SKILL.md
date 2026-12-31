@@ -2,7 +2,7 @@
 name: spec-creator
 description: Author or review a standalone SPEC.md with requirements, scenarios, and acceptance criteria.
 metadata:
-  reference:
+  reference: |-
     OpenAI instruction design:
       url: https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra.md
     OpenAI skills:

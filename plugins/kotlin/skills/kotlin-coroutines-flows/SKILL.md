@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     kotlinx.coroutines changelog:
       - version: 1.7.0
         url: https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.7.0/CHANGES.md

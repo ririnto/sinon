@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     JEP 505:
       version: JDK 25
       url: https://openjdk.org/jeps/505

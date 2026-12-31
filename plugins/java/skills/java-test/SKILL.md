@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     JUnit:
       - version: 6.1.3
         url: https://docs.junit.org/6.1.3/user-guide/

@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Alertmanager:
       - version: v0.34.1
         license: Apache-2.0

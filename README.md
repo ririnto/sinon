@@ -9,11 +9,6 @@ metadata:
       url: https://developers.openai.com/plugins/build/plugins.md
     OpenAI hooks:
       url: https://learn.chatgpt.com/docs/hooks.md
-    Codex plugin loading:
-      version: 2026-10-31 main branch
-      url:
-        - https://raw.githubusercontent.com/openai/codex/main/codex-rs/utils/plugins/src/plugin_namespace.rs
-        - https://raw.githubusercontent.com/openai/codex/main/codex-rs/core-plugins/src/loader.rs
     Codex plugin updates:
       version: 2026-10-31 main branch
       url:
@@ -46,23 +41,18 @@ It publishes curated local plugins and selected external plugins.
 Plugins under `plugins/` are maintained by Sinon.
 Selected external plugins remain maintained in their upstream repositories.
 Maintain both host catalogs independently and keep their shared entries consistent.
-Each local plugin that Codex should list provides a native Codex manifest, and a local plugin without one stays Claude-only.
-A package with a native manifest that the Claude catalog omits is listed only in the Codex catalog.
-Claude Code uses a local `.claude-plugin/plugin.json` manifest when a package provides one and otherwise its marketplace entry.
+A local package can appear in one or both catalogs.
 
 ## Plugin Layout
 
-Each host reads its own plugin metadata:
+Start with Agent Plugins and Agent Skills for local packages.
+Use one root `plugin.json` for portable metadata and `skills/<name>/SKILL.md` for each shared skill.
+Codex reads portable servers from `mcp.json`.
+Packages that need the checkout as their working directory or native launch settings keep a Codex manifest instead.
 
-- `.codex-plugin/plugin.json`: native Codex plugin manifest.
-- `.claude-plugin/plugin.json`: native Claude Code plugin manifest.
-- `.claude-plugin/marketplace.json`: Claude plugin entries and metadata.
-
-Codex discovers shared skills from `skills/` and reads the MCP file selected by its manifest.
-For host-specific MCP settings, follow the [Codex manifest](plugins/lean/.codex-plugin/plugin.json) and [Claude Code configuration](plugins/lean/.mcp.json) in the Lean package.
-Root `plugin.json` files are excluded because recognized Agent Plugin manifests shadow native manifests and skip hooks in the Codex main branch as of 2026-10-31.
-Claude Code discovers shared skills, agents, LSP configuration, and hooks from their default package paths.
-Claude-specific agents and LSP configuration retain their host contracts.
+Claude Code uses its marketplace entry and optional `.claude-plugin/plugin.json` for metadata.
+It discovers skills, agents, LSP configuration, `.mcp.json` servers and hooks at default paths.
+See [plugin compatibility](docs/plugin-compatibility.md) for supported schemas, CodeGraph startup hooks and the host verification matrix.
 
 Optional assets live beside the manifest at the plugin root.
 Common plugin assets include:
@@ -75,7 +65,6 @@ Common plugin assets include:
 - Executable `bin/`.
 
 Use each plugin's `README.md` for its runtime surfaces and scope.
-Portable skills follow OpenAI's task-focused authoring guidance, while Claude marketplace entries retain Claude's component contract.
 
 ## Standalone Oxlint Policy
 
@@ -285,7 +274,8 @@ An empty skill list means the local package exposes no discovered skills.
 Claude Code scans `skills/` alongside directories declared in the manifest and marketplace entry.
 If both the `skills/` directory and the `skills` field are absent, Claude Code loads a root `SKILL.md` as a single skill.
 If the entry sets `strict` to `false` and the plugin has a manifest, declaring skills in the entry causes a conflict.
-Codex uses its native manifest first and replaces the default `skills/` directory with valid custom roots.
+For portable manifests the report scans immediate children of `skills/`.
+For native Codex manifests valid custom roots replace the default `skills/` directory.
 Use `./` to start a relative skill path.
 Claude Code also accepts `.` and `./` for the plugin root.
 For `.codex-plugin/plugin.json`, Codex searches up to six directory levels below each root and skips hidden directories.
@@ -301,7 +291,7 @@ Keep external release metadata in the upstream plugin manifest.
 Use `yyyy.M.d-seq` for local releases, with no leading zeros in the month, day, or daily sequence.
 Start each day's sequence at 1.
 For example, the tenth release on January 9, 2026 is `2026.1.9-10`.
-`pnpm check:plugin-versions` resolves local entries by directory and checks host coverage, plugin names, and release versions against the native manifests.
+`pnpm check:plugin-versions` resolves local entries by directory and checks host coverage, plugin names, and release versions against portable and native manifests.
 PR checks also require an existing local plugin to advance its release when tracked files in its package change.
 To compare against a base commit locally, run `pnpm check:plugin-versions "$(git rev-parse origin/main)"`.
 Validate the Claude catalog with `claude plugin validate .` after catalog edits.

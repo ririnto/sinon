@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Project Reactor Core:
       version: 3.8.7
       url: https://projectreactor.io/docs/core/release/reference/aboutDoc.html

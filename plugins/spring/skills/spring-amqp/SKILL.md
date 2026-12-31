@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring AMQP:
       version: 4.1.1
       url:

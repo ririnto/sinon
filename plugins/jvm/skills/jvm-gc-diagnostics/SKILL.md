@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     jcmd:
       version: JDK 25
       url: https://docs.oracle.com/en/java/javase/25/docs/specs/man/jcmd.html

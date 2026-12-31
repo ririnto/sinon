@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring Batch 6:
       version: 6.0.5
       url:
