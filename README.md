@@ -48,7 +48,7 @@ A local package can appear in one or both catalogs.
 Start with Agent Plugins and Agent Skills for local packages.
 Use one root `plugin.json` for portable metadata and `skills/<name>/SKILL.md` for each shared skill.
 Codex reads portable servers from `mcp.json`.
-Lean and TLA+ keep native Codex manifests for launch settings that portable servers cannot express.
+Packages that need the checkout as their working directory or native launch settings keep a Codex manifest instead.
 
 Claude Code uses its marketplace entry and optional `.claude-plugin/plugin.json` for metadata.
 It discovers skills, agents, LSP configuration, `.mcp.json` servers and hooks at default paths.

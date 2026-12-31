@@ -15,7 +15,7 @@
         "path": "./plugins/agent-browser",
         "source": "local"
       },
-      "version": "2027.1.1-1"
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -28,7 +28,7 @@
         "path": "./plugins/agent-desktop",
         "source": "local"
       },
-      "version": "2027.1.1-1"
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",
@@ -53,7 +53,7 @@
         "path": "./plugins/codegraph",
         "source": "local"
       },
-      "version": "2027.1.1-1"
+      "version": "2026.12.16-1"
     },
     {
       "category": "Development",

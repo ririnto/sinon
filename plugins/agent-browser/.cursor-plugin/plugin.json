@@ -1,7 +1,7 @@
 {
   "name": "agent-browser",
   "displayName": "Agent Browser MCP",
-  "version": "2027.1.1-1",
+  "version": "2026.12.16-1",
   "description": "Browser automation MCP tools powered by agent-browser.",
   "author": {
     "name": "ririnto"

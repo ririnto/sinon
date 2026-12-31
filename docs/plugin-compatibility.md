@@ -31,7 +31,7 @@ Use Agent Plugins 1.0.0 for packages that Codex can load without losing behavior
 The published 1.1.0 specification adds portable `hooks.json`, but Codex CLI 0.180.0 rejects that manifest version before loading components.
 The portable schema requires only `$schema` and `name`.
 Sinon also needs `version` for updates and keeps the description, author and license with the package.
-See [Java](../plugins/java/plugin.json) for a skills package and [CodeGraph](../plugins/codegraph/plugin.json) for the hook exception.
+See [Java](../plugins/java/plugin.json) for a skills package and [DDGS](../plugins/ddgs/plugin.json) for a portable server.
 
 ## Shared files and host contracts
 
@@ -41,12 +41,17 @@ See [Java](../plugins/java/plugin.json) for a skills package and [CodeGraph](../
 - Portable clients discover schema-qualified `mcp.json` without a manifest path field.
   The 1.0.0 stdio schema cannot express the [Lean](../plugins/lean/mcp.json) and [TLA+](../plugins/tlaplus/mcp.json) timeouts or Lean's environment forwarding list.
   Those packages keep native Codex manifests instead of losing launch settings.
+- Portable stdio servers start in the installed package by default.
+  CodeGraph keeps its native Codex manifest because its default search must start in the checkout.
+  Agent Browser and Agent Desktop also retain native launch behavior to preserve the base for relative file arguments.
+  We inspected their tool schemas but did not exercise browser or desktop actions.
 - Claude Code documents `.claude-plugin/plugin.json` or marketplace metadata and `.mcp.json` for servers.
   Its launchers, agents and LSP files retain their host contracts.
   Successful installation through the Claude catalog does not establish support for reading Agent Plugins manifests.
 - CodeGraph shares [hook commands](../plugins/codegraph/hooks/hooks.json) between Claude Code and Codex, not a portable hook format.
   Claude Code discovers this path by default.
   OpenAI documents default discovery and a compatibility overlay, but the tested CLI needed an explicit inline `extensions.com.openai.hooks` path with a portable manifest.
+  The shipped native package uses default discovery in both hosts.
   Cursor has its own manifest and event names.
 
 ## Reproduce the host checks
@@ -73,7 +78,7 @@ cd "$HOME"
 mkdir -p "$CODEX_HOME" "$CLAUDE_CONFIG_DIR"
 git init project
 cd project
-printf 'def sample(): return 1\n' > sample.py
+printf 'def sinon_test(): return 1\n' > sample.py
 git add sample.py
 codex plugin marketplace add "$repo"
 claude plugin marketplace add "$repo"
@@ -95,7 +100,10 @@ Pass the project path in `cwds` and use the absolute `.agents/plugins/marketplac
 | Review CodeGraph before trust | `hooks/list` | `claude plugin details codegraph` | Codex listed two startup handlers and a worktree matcher, and Claude listed both event types. |
 | Start a fresh trusted local session | Review the two startup commands in `/hooks` first | Review the plugin and trust only the disposable checkout | Both built a CodeGraph index and `git check-ignore .codegraph/codegraph.db` succeeded. |
 
-Keep the session open for asynchronous handlers and inspect the index with `codegraph status`.
+Keep the session open for asynchronous handlers and inspect the index with `codegraph status` and `codegraph query sinon_test`.
+Call `codegraph_explore` through `mcpServer/tool/call` in a new Codex thread with only `query` set to `sinon_test`.
+The native server returned the function in `sample.py`.
+The portable server with working hooks searched the package cache instead and required an explicit `projectPath`.
 A short failed turn can exit before startup finishes.
 The loopback endpoint records the outgoing request without generating a model response.
 These checks do not establish automatic skill selection, model compliance, worktree event execution, Cursor behavior or support in desktop and cloud sessions.
@@ -104,7 +112,9 @@ These checks do not establish automatic skill selection, model compliance, workt
 
 Copy the marketplace and CodeGraph package to a temporary tree for each case.
 Keep the catalog identity, version, server and hook commands fixed.
-For a native manifest, use the same identity with `mcpServers` set to `./mcp.json` and omit `$schema` and `extensions`.
+Start with the shipped native package.
+For each portable variant, copy the native identity to root `plugin.json`, remove `mcpServers` and add the matching `$schema` to both `plugin.json` and `mcp.json` as in DDGS.
+For the inline variant set `extensions.com.openai.hooks` to `./hooks/hooks.json`.
 Give the native and portable manifests distinct descriptions and compare `plugin/read` with `hooks/list` after installation.
 
 | Layout | Observed result |
@@ -112,5 +122,5 @@ Give the native and portable manifests distinct descriptions and compare `plugin
 | Native only | Codex discovered both startup handlers. |
 | Root 1.0.0 without extensions | Codex read the server but reported no hooks. |
 | Same root plus native manifest, with or without native `hooks` pointing to `./hooks/hooks.json` | The root description won and Codex reported no hooks. |
-| Root 1.0.0 with the shipped inline extension and no native manifest | Codex discovered both startup handlers and ran them after trust. |
+| Root 1.0.0 with the inline extension and no native manifest | Codex discovered both startup handlers and ran them after trust. |
 | Root 1.1.0 plus native manifest | Installation failed instead of falling back. |

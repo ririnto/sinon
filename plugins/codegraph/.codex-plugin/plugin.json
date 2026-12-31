@@ -1,0 +1,10 @@
+{
+  "name": "codegraph",
+  "version": "2026.12.16-1",
+  "description": "CodeGraph indexing and MCP access for engineering repositories.",
+  "author": {
+    "name": "ririnto"
+  },
+  "license": "MIT",
+  "mcpServers": "./mcp.json"
+}
