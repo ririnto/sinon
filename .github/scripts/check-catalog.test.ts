@@ -406,3 +406,54 @@ test.concurrent("names the missing external catalog", async ({ expect }) => {
   expect(result.stderr).toContain(codexCatalog);
   expect(result.stderr).toContain("example");
 });
+
+const portable = {
+  ...manifest("example"),
+  $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+};
+
+test.concurrent("reports only direct portable skills even with a catalog override", async ({
+  expect
+}) => {
+  const result = await runCheck({
+    ...catalogs([], [{ ...codexLocal("example"), skills: "./extra" }]),
+    "plugins/example/plugin.json": portable,
+    "plugins/example/extra/other/SKILL.md": "# Other",
+    "plugins/example/skills/demo/SKILL.md": "# Demo",
+    "plugins/example/skills/demo/references/sample/SKILL.md": "# Sample"
+  });
+  expect(result.status, result.stderr).toBe(0);
+  expect(JSON.parse(result.stdout)).toMatchObject([
+    { codex: { skills: ["plugins/example/skills/demo/SKILL.md"] } }
+  ]);
+});
+
+test.concurrent.for([
+  {
+    root: { ...portable, version: "2026.12.13-1" },
+    native: false,
+    issue: "conflicting versions"
+  },
+  {
+    root: {
+      ...portable,
+      $schema: "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json"
+    },
+    native: false,
+    issue: "schema"
+  },
+  { root: portable, native: true, issue: "choose one" }
+])(
+  "rejects a portable release with $issue",
+  async ({ root, native, issue }, { expect }) => {
+    const result = await runCheck({
+      ...catalogs([], [codexLocal("example")]),
+      "plugins/example/plugin.json": root,
+      ...(native
+        ? { "plugins/example/.codex-plugin/plugin.json": manifest("example") }
+        : {})
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(issue);
+  }
+);

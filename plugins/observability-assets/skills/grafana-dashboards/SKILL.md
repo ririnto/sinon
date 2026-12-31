@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Grafana release:
       version: Grafana 13.2.3
       url: https://github.com/grafana/grafana/releases/tag/v13.2.3

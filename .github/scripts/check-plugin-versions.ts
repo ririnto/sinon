@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import { globSync, lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+export const portableSchema =
+  "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+
 const catalogs = [
   { file: ".claude-plugin/marketplace.json", host: "claude" },
   { file: ".agents/plugins/marketplace.json", host: "codex" }
@@ -229,6 +232,33 @@ const compareReleases = (
   }
 };
 
+const indexManifests = (
+  root: string,
+  host: Listing["host"],
+  packages: PackageIndex
+) => {
+  const required = new Map<string, Record<string, unknown>>();
+  const patterns = [`plugins/*/.${host}-plugin/plugin.json`];
+  if (host === "codex") {
+    patterns.push("plugins/*/plugin.json");
+  }
+  for (const manifest of globSync(patterns, { cwd: root }).toSorted()) {
+    const parent = path.dirname(manifest);
+    const portable = path.dirname(parent) === "plugins";
+    const directory = portable ? parent : path.dirname(parent);
+    const declaration = readObject(root, manifest);
+    if (portable && declaration.$schema !== portableSchema) {
+      report(`${manifest}: expected a supported Agent Plugins schema`);
+    }
+    if (required.has(directory)) {
+      report(`${directory}: choose one portable or native Codex manifest`);
+    }
+    recordPackage(packages, directory, manifest, declaration);
+    required.set(directory, declaration);
+  }
+  return required;
+};
+
 export const checkCatalogs = (root: string, base?: string): Listing[] => {
   const entries: Listing[] = [];
   const packages: PackageIndex = {
@@ -244,16 +274,8 @@ export const checkCatalogs = (root: string, base?: string): Listing[] => {
     throw new Error("plugins: symbolic links are not supported");
   }
   for (const { file, host } of catalogs) {
-    const required = new Map<string, Record<string, unknown>>();
+    const required = indexManifests(root, host, packages);
     const listed = new Set<string>();
-    for (const manifest of globSync(`plugins/*/.${host}-plugin/plugin.json`, {
-      cwd: root
-    }).toSorted()) {
-      const directory = path.dirname(path.dirname(manifest));
-      const declaration = readObject(root, manifest);
-      recordPackage(packages, directory, manifest, declaration);
-      required.set(directory, declaration);
-    }
     const catalog = readObject(root, file);
     if (host === "claude") {
       checkVersion(catalog.version, file);
@@ -289,7 +311,7 @@ export const checkCatalogs = (root: string, base?: string): Listing[] => {
           report(`${location}: duplicate listing for ${directory}`);
         } else if (listing.manifest === undefined && host === "codex") {
           report(
-            `${location}: missing native Codex manifest at ${local.localPath}`
+            `${location}: missing portable or native Codex manifest at ${local.localPath}`
           );
         }
         listed.add(directory);

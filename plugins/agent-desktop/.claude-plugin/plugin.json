@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin.json",
   "name": "agent-desktop",
-  "version": "2026.12.16-1",
+  "version": "2027.1.1-1",
   "description": "Desktop observation and automation MCP tools driven by native accessibility trees.",
   "author": {
     "name": "ririnto"

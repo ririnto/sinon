@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring Cloud Release:
       url: https://docs.spring.io/spring-cloud-release/reference/index.html
     Spring Cloud Supported Versions:

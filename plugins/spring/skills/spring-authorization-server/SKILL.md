@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring Authorization Server:
       version: 1.5.8
       url:

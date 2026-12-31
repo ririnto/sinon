@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring Statemachine:
       version: 4.0.2
       url:

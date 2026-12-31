@@ -2,7 +2,7 @@
 name: harness-install
 description: Use when installing or refreshing Harness implement and review guidance in a target repository.
 metadata:
-  reference:
+  reference: |-
     OpenAI instruction design:
       url: https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra.md
     OpenAI skills:

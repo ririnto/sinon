@@ -1,7 +1,7 @@
 {
   "name": "codegraph",
   "displayName": "CodeGraph",
-  "version": "2026.12.16-1",
+  "version": "2027.1.1-1",
   "description": "Find symbols and trace calls with automatic Git checkout indexing.",
   "author": {
     "name": "ririnto"

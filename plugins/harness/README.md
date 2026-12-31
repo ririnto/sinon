@@ -28,12 +28,12 @@ The installer selects `.claude/skills/` for Claude Code and `.agents/skills/` fo
 The skills use the instruction files selected by the active host.
 
 Claude Code loads this package through the Sinon marketplace entry and its default component paths.
-Codex uses `.codex-plugin/plugin.json` to load skills from the default `skills/` directory.
+Codex uses `plugin.json` to load skills from the default `skills/` directory.
 
 ## Package Inventory
 
 - `.claude-plugin/icon.png` is the Harness plugin listing icon.
-- `.codex-plugin/plugin.json`: Codex plugin manifest for the packaged skills.
+- `plugin.json`: Agent Plugins manifest for the packaged skills.
 - `skills/implement/SKILL.md`: implementation procedure.
 - `skills/review/SKILL.md`: review procedure.
 - `skills/harness-install/SKILL.md`: target-repository installation procedure.

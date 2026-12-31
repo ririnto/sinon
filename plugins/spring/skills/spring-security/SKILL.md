@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring Security BOM:
       - version: 7.1.1
         url:

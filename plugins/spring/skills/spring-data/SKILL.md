@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring Data Commons:
       - version: 4.1.1
         url:

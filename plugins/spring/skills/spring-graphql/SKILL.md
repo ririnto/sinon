@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring GraphQL:
       version: 2.0.5
       url:

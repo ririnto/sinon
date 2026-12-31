@@ -1,6 +1,7 @@
 {
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "kotlin",
-  "version": "2026.12.16-1",
+  "version": "2027.1.1-1",
   "description": "Kotlin development skills for idiomatic language design, coroutines, Flow, and testing workflows.",
   "author": {
     "name": "ririnto"

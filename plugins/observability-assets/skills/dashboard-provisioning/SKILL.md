@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Grafana provisioning:
       url: https://grafana.com/docs/grafana/latest/administration/provisioning/
     Grafana:

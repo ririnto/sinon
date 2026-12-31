@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Record:
       version: Java SE 25
       url: https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html

@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Netty:
       version: 4.2.18.Final
       url:

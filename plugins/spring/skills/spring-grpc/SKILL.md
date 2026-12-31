@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring gRPC:
       version: 1.1.1
       url:
