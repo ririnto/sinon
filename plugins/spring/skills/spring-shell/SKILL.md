@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring Shell:
       version: 4.0.3
       url:

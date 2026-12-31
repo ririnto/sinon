@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     JEP 454:
       version: JDK 22
       url: https://openjdk.org/jeps/454

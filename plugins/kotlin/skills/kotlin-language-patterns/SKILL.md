@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Kotlin:
       version: 2.4.20
       url: https://github.com/JetBrains/kotlin/releases/tag/v2.4.20

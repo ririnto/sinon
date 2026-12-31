@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring HATEOAS:
       version: 3.1.2
       url:

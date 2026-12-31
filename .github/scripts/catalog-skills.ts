@@ -12,7 +12,7 @@ const inspect = (root: string, relative: string) => {
 interface SkillScan {
   readonly root: string;
   readonly directory: string;
-  readonly host: "claude" | "codex";
+  readonly host: "claude" | "codex" | "portable";
   readonly report: (message: string) => void;
 }
 
@@ -34,9 +34,10 @@ const collectSkills = (
   depth: number
 ): string[] => {
   const { root, directory, host, report } = scan;
-  const direct = skillEntry(scan, relative);
+  const direct =
+    host === "portable" && depth === 0 ? undefined : skillEntry(scan, relative);
   const found = direct === undefined ? [] : [direct];
-  if (host === "claude" ? depth === 1 || direct !== undefined : depth === 6) {
+  if (host === "codex" ? depth === 6 : depth === 1 || direct !== undefined) {
     return found;
   }
   for (const child of readdirSync(path.join(root, relative)).toSorted()) {
@@ -115,6 +116,9 @@ export const skillPaths = (
   manifest?: Record<string, unknown>
 ): string[] => {
   const { host, report } = scan;
+  if (host === "portable") {
+    return readSkillRoot(scan, undefined).toSorted();
+  }
   if (
     host === "claude" &&
     manifest !== undefined &&

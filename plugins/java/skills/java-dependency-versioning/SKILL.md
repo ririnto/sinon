@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Maven Central Search:
       url: https://central.sonatype.org/search/rest-api-guide/
     Maven Central Search API status:

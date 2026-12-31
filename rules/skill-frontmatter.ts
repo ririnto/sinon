@@ -17,6 +17,28 @@ const scalar = (node: unknown, document: Document): unknown => {
   return isScalar(value) ? value.value : undefined;
 };
 
+const validName = (value: unknown, relative: string): boolean => {
+  const normalized = typeof value === "string" ? value.normalize("NFKC") : "";
+  return (
+    normalized === path.basename(path.dirname(relative)).normalize("NFKC") &&
+    normalized === normalized.toLowerCase() &&
+    /^.{1,64}$/su.test(normalized) &&
+    /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(normalized)
+  );
+};
+
+const validMetadata = (value: unknown, document: Document): boolean => {
+  const metadata = isAlias(value) ? value.resolve(document) : value;
+  return (
+    isMap(metadata) &&
+    metadata.items.every(
+      ({ key, value: entry }) =>
+        typeof scalar(key, document) === "string" &&
+        typeof scalar(entry, document) === "string"
+    )
+  );
+};
+
 const nodeLine = (node: Node, lineCounter: LineCounter) =>
   lineCounter.linePos(node.range?.[0] ?? 0).line;
 
@@ -72,18 +94,16 @@ export default {
             });
           }
           fields.set(field, scalar(value, document));
+          if (field === "metadata" && !validMetadata(value, document)) {
+            onError({
+              detail: "Expected skill metadata to map strings to strings.",
+              frontMatter: true,
+              lineNumber: nodeLine(key, lineCounter)
+            });
+          }
         }
       }
-      const identifier = fields.get("name");
-      const normalized =
-        typeof identifier === "string" ? identifier.normalize("NFKC") : "";
-      if (
-        normalized !==
-          path.basename(path.dirname(relative)).normalize("NFKC") ||
-        normalized !== normalized.toLowerCase() ||
-        !/^.{1,64}$/su.test(normalized) ||
-        !/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(normalized)
-      ) {
+      if (!validName(fields.get("name"), relative)) {
         onError({
           detail: "Expected a valid skill name matching its directory.",
           frontMatter: true,

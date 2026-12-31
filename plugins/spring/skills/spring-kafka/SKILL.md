@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring for Apache Kafka:
       version: 4.1.1
       url:

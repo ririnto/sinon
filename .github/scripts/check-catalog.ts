@@ -1,7 +1,12 @@
 import path from "node:path";
 
 import { skillPaths } from "./catalog-skills.ts";
-import { checkCatalogs, isRecord, report } from "./check-plugin-versions.ts";
+import {
+  checkCatalogs,
+  isRecord,
+  portableSchema,
+  report
+} from "./check-plugin-versions.ts";
 
 interface PackageInfo {
   source: string;
@@ -125,7 +130,10 @@ try {
             {
               root,
               directory,
-              host,
+              host:
+                host === "codex" && manifest?.$schema === portableSchema
+                  ? "portable"
+                  : host,
               report(message) {
                 report(`${label}: ${message}`);
               }

@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     jpackage:
       version: Java SE 25
       url: https://docs.oracle.com/en/java/javase/25/docs/specs/man/jpackage.html

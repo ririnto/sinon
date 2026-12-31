@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Prometheus:
       version: 3.13.5
       license: Apache-2.0

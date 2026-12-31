@@ -1,6 +1,7 @@
 {
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "spring",
-  "version": "2026.12.16-1",
+  "version": "2027.1.1-1",
   "description": "Spring development skills for Boot, Web, Data, transactions, security, messaging, Cloud, and Batch workflows.",
   "author": {
     "name": "ririnto"

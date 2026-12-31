@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Reactor Netty:
       version: 1.3.7
       url:

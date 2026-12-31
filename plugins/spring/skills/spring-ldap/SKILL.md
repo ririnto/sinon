@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring LDAP:
       version: 4.1.1
       url:

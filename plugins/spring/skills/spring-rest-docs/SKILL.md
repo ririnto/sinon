@@ -1,6 +1,6 @@
 ---
 metadata:
-  reference:
+  reference: |-
     Spring REST Docs:
       version: 4.0.1
       url:

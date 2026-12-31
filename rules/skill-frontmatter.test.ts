@@ -71,3 +71,15 @@ test.each([
 test("leaves ordinary Markdown alone", () => {
   expect(errors("README.md", "# Title\n")).toEqual([]);
 });
+
+test.each(["[]", "{1: label}", "{count: 2}", "{reference: {url: example}}"])(
+  "rejects non-string skill metadata %s",
+  (metadata) => {
+    expect(
+      errors(
+        "plugins/demo/skills/demo/SKILL.md",
+        `---\nname: demo\ndescription: Example\nmetadata: ${metadata}\n---\n`
+      )
+    ).toMatchObject([{ lineNumber: 4 }]);
+  }
+);

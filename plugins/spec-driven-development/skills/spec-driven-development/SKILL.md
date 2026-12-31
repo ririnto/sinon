@@ -2,7 +2,7 @@
 name: spec-driven-development
 description: Run or resume an explicitly requested SPEC.md lifecycle through approval, implementation, and verification.
 metadata:
-  reference:
+  reference: |-
     OpenAI instruction design:
       url: https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra.md
     OpenAI skills:
