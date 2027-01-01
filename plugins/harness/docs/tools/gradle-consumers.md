@@ -1,6 +1,7 @@
 # Gradle consumer comparison
 
-This comparison uses checked-in source from the named revisions.
+This historical comparison was first recorded on November 28, 2026.
+The observations describe the source reviewed then, not the current repository state.
 The [Gradle profile](gradle.md) defines the shared standard.
 
 ## Project selection
@@ -22,8 +23,6 @@ Coverage of external, unavailable, and undocumented consumers remains unverified
 
 ### Sinon sample
 
-The Sinon sample is inspected at `d66aeae0196a251fa49ef5da88566c7c7516356c`.
-
 - ktlint applies at the root, in both modules, and in buildSrc.
 - Root lint includes `buildSrc/src/**/*.kt`.
 - The plugin supplies `ktlintFormat`.
@@ -34,8 +33,6 @@ The Sinon sample is inspected at `d66aeae0196a251fa49ef5da88566c7c7516356c`.
 - The generic CI catalogs are under `plugins/harness/ci/`.
 
 ### File Exchange
-
-File Exchange is inspected at `7ddad96fc0f2028c140fb81d3670cb815e79186e`.
 
 - Kotlin subprojects use ktlint and take the ruleset from the Gradle-loaded buildSrc artifact.
 - buildSrc runs its own ktlint without declaring that artifact as a ruleset.
@@ -50,8 +47,6 @@ File Exchange is inspected at `7ddad96fc0f2028c140fb81d3670cb815e79186e`.
 
 ### Workgraph
 
-Workgraph is inspected at `ba1eb51392bc35590ccd164863a1b19cf33e880a`.
-
 - The bundled Gradle sample attaches the JAR containing the loaded provider.
 - Its fixture runs read-only ktlint against passing and failing inputs.
 - The sample plugin supplies `ktlintFormat`.
@@ -63,8 +58,6 @@ Workgraph is inspected at `ba1eb51392bc35590ccd164863a1b19cf33e880a`.
 - The remaining sources are `scripts/check-ktlint-consumer.ts`, `package.json`, `.husky/`, and `.github/workflows/check.yaml`.
 
 ### Regiscope
-
-Regiscope is inspected at `e51fde685b0a2e21e7e46e121236a54160cdfc9a`.
 
 - All projects attach `buildSrc/build/libs/buildSrc.jar`.
 - buildSrc also attaches its own output and adds a JAR dependency to its ktlint worker tasks.
@@ -82,7 +75,7 @@ All three external builds pin ktlint Gradle plugin `14.2.0` and engine `1.8.0`.
 Their checked hook and workflow paths invoke read-only Gradle tasks.
 The Regiscope audit records earlier dry runs and a buildSrc test and lint run.
 Those results belong to the audit's configuration.
-The comparison establishes source wiring at the revisions above.
+The comparison records the source wiring observed during that review.
 
 ## Regiscope follow-ups
 
